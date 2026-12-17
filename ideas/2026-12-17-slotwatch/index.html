@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slotwatch — release-to-manufacture clock</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#666e7a; --line:#dfe3e8;
+  --red:#c02526; --redbg:#fdecec; --amber:#9a6400; --amberbg:#fff4df; --green:#13693f; --greenbg:#e7f6ed;
+  --accent:#1d3557; --chip:#eef1f5;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f1216; --panel:#161a20; --ink:#e8ebef; --muted:#98a1ad; --line:#272d36;
+    --red:#ff6b6b; --redbg:#361a1c; --amber:#ffc46b; --amberbg:#352a15; --green:#5fd39b; --greenbg:#12302240;
+    --accent:#8fb4e8; --chip:#222933;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;-webkit-text-size-adjust:100%}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header.top{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+header.top h1{font-size:15px;margin:0;letter-spacing:.2px}
+header.top h1 span.dot{color:var(--green)}
+header.top p{margin:0;color:var(--muted);font-size:12.5px}
+.demo{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.wrap{display:grid;grid-template-columns:30% 15% 55%;gap:0;align-items:stretch;min-height:calc(100vh - 100px)}
+.col{padding:12px;border-right:1px solid var(--line)}
+.col:last-child{border-right:none}
+.colhead{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.colhead h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0;font-weight:700}
+.job{font-size:12px;color:var(--muted);margin:-6px 0 10px}
+/* inbox */
+.inbox{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden;max-height:70vh;overflow-y:auto}
+.mail{border-bottom:1px solid var(--line);padding:9px 10px;cursor:pointer;min-height:56px}
+.mail:last-child{border-bottom:none}
+.mail:hover,.mail:focus-visible{background:var(--chip);outline:none}
+.mail .r1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mail .from{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail .date{font-size:11px;color:var(--muted);flex:none}
+.mail .subj{font-size:13px;margin-top:2px}
+.mail.key .subj{font-weight:600}
+.mail .body{display:none;margin-top:7px;font-size:12.5px;color:var(--muted);border-left:2px solid var(--line);padding-left:8px;white-space:pre-line}
+.mail.open .body{display:block}
+/* middle */
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;text-align:center}
+.badge{font-size:11.5px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 10px;color:var(--muted);display:inline-flex;align-items:center;gap:7px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--green);animation:p 1.8s ease-in-out infinite}
+@keyframes p{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
+button{font-family:inherit;font-size:14px;cursor:pointer}
+.bigbtn{width:100%;max-width:230px;min-height:52px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:600;letter-spacing:.2px}
+@media (prefers-color-scheme:dark){.bigbtn{color:#0f1216}}
+.bigbtn:disabled{opacity:.55;cursor:default}
+.arrow{color:var(--muted)}
+.steps{font-size:11.5px;color:var(--muted);min-height:54px;text-align:left;width:100%;max-width:230px}
+.steps div{opacity:.25;transition:opacity .2s}
+.steps div.on{opacity:1}
+/* table */
+.tablewrap{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:720px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);font-size:12.5px;vertical-align:top}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;background:var(--chip);position:sticky;top:0}
+th.key,td.key{background:rgba(192,37,38,.045)}
+tbody tr:last-child td{border-bottom:none}
+td.cell{cursor:pointer}
+td.cell:hover{background:var(--chip)}
+.tag{font-weight:700}
+.chip{display:inline-block;font-size:10.5px;border-radius:4px;padding:1px 6px;border:1px solid transparent;white-space:nowrap}
+.chip.g{background:var(--greenbg);color:var(--green);border-color:var(--green)}
+.chip.a{background:var(--amberbg);color:var(--amber);border-color:var(--amber)}
+.chip.r{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.chip.n{background:var(--chip);color:var(--muted);border-color:var(--line)}
+.missing{color:var(--red);font-weight:700}
+.idle-r{color:var(--red);font-weight:700}
+.idle-a{color:var(--amber);font-weight:700}
+.idle-g{color:var(--green)}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:28px 16px;text-align:center;color:var(--muted);font-size:13px;background:var(--panel)}
+.skel{height:13px;background:var(--chip);border-radius:4px;margin:10px 0;animation:sk 1s ease-in-out infinite}
+@keyframes sk{0%,100%{opacity:.45}50%{opacity:1}}
+.alert{margin-top:10px;border:1px solid var(--red);background:var(--redbg);color:var(--red);border-radius:8px;padding:9px 11px;font-size:12.5px;font-weight:600}
+/* history */
+.hist{margin-top:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px;font-size:11.5px}
+.hist div{padding:3px 0;border-bottom:1px dotted var(--line)}
+.hist div:last-child{border-bottom:none}
+.hist s{color:var(--muted)}
+/* chases */
+.card{margin-top:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:12px}
+.card h3{margin:0 0 2px;font-size:13px}
+.card .sub{color:var(--muted);font-size:11.5px;margin-bottom:10px}
+.draft{border:1px solid var(--line);border-radius:7px;padding:10px;margin-bottom:10px;background:var(--bg)}
+.draft.done{opacity:.55}
+.draft .to{font-size:11.5px;color:var(--muted)}
+.draft .sl{font-weight:600;font-size:12.5px;margin:3px 0 5px}
+.draft p{margin:0;font-size:12.5px;white-space:pre-line}
+.draft textarea{width:100%;min-height:96px;font-family:inherit;font-size:12.5px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.acts button{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.acts button.pri{background:var(--green);border-color:var(--green);color:#fff}
+@media (prefers-color-scheme:dark){.acts button.pri{color:#0f1216}}
+.sent{font-size:12px;color:var(--green);font-weight:600;margin-top:8px}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .15s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(420px,92vw);background:var(--panel);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .18s ease-out;z-index:50;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.drawer header h3{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.drawer .x{min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:16px}
+.dbody{padding:14px;overflow-y:auto}
+.dval{font-size:20px;font-weight:700;margin:0 0 2px}
+.dlabel{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.srcbox{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:11px;background:var(--bg)}
+.srcbox .meta{font-size:11.5px;color:var(--muted);margin-bottom:7px}
+.srcbox .quote{font-size:13px;line-height:1.55}
+mark{background:#ffe88a;color:#15181d;padding:1px 2px;border-radius:2px}
+@media (prefers-color-scheme:dark){mark{background:#6d5a12;color:#fff6d6}}
+footer{padding:16px 14px 26px;text-align:center;color:var(--muted);font-size:11.5px}
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr}
+  .col{border-right:none;border-bottom:1px solid var(--line)}
+  .inbox{max-height:46vh}
+  .mid{flex-direction:column}
+  th{position:static}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><span class="dot">●</span> Slotwatch</h1>
+  <p>turns the email pile into a dated, sourced release-to-manufacture clock for long-lead electrical gear.</p>
+  <span class="demo">Demo data</span>
+</header>
+
+<div class="wrap">
+  <!-- SECTION 1 -->
+  <section class="col">
+    <div class="colhead"><h2>Before — the inbox</h2></div>
+    <div class="job">Cedar Point DC — Phase 2 · 14 of 40 messages</div>
+    <div class="inbox" id="inbox"></div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section class="col mid">
+    <div class="colhead" style="justify-content:center"><h2>Slotwatch</h2></div>
+    <span class="badge"><span class="pulse"></span> watching 7 orders · 0 tokens spent today</span>
+    <button class="bigbtn" id="rebuild">Rebuild the clock</button>
+    <div class="steps" id="steps">
+      <div data-s="0">reading 40 messages…</div>
+      <div data-s="1">matching tags &amp; PO numbers…</div>
+      <div data-s="2">dating每 event…</div>
+    </div>
+    <div class="arrow" aria-hidden="true">▼</div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section class="col">
+    <div class="colhead"><h2>After — the release clock</h2></div>
+    <div class="job">Cedar Point DC — Phase 2 · 7 gear lines · today 17-Dec-2026</div>
+    <div id="after">
+      <div class="empty">No clock yet.<br>Press <strong>Rebuild the clock</strong> to turn the inbox into dated, sourced rows.</div>
+    </div>
+  </section>
+</div>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-label="Where this came from">
+  <header><h3>Where this came from</h3><button class="x" id="closeDrawer" aria-label="Close">✕</button></header>
+  <div class="dbody" id="dbody"></div>
+</aside>
+
+<script>
+(function(){
+"use strict";
+
+var EMAILS=[
+ {f:"orders@gearco-mfg.com",d:"18-Sep-2026",s:"Order ack 884-2291 / MV switchgear / ETA 14-Aug-27",b:"Acknowledging PO 884-2291 for (2) sections MV switchgear.\nFactory ETA 14-Aug-27 subject to receipt of released approval drawings.",k:1},
+ {f:"pm@harlowGC.com",d:"02-Oct-2026",s:"RE: RE: FW: SWGR-01 approval dwgs — rev C attached",b:"Attaching rev C for SWGR-01, supersedes rev B from last week.\nEngineer has it now. Please don't send rev B to anyone.",k:1},
+ {f:"facilities@harlowGC.com",d:"06-Oct-2026",s:"Parking passes for Cedar Point — gate 4 only",b:"Reminder: gate 2 is closed from Monday. Trades to use gate 4.\nPasses are at the trailer."},
+ {f:"jrivera@mep-engineers.com",d:"29-Oct-2026",s:"Approved as noted — see markups",b:"SWGR-01 rev C is approved as noted, markups attached.\nVendor may release for manufacture on the noted changes.",k:1},
+ {f:"aturner@harlowGC.com",d:"30-Oct-2026",s:"RFI 118 — conduit stub-ups under MDP",b:"RFI 118 returned by the engineer. Stub-up locations shift 6 inches east.\nNo impact to gear."},
+ {f:"orders@gearco-mfg.com",d:"03-Nov-2026",s:"Release received — 884-2292 SWGR-02 in production queue",b:"Release received for SWGR-02 under 884-2292.\nDrawings clean-approved 28 Oct. Entering production queue.",k:1},
+ {f:"orders@gearco-mfg.com",d:"11-Nov-2026",s:"Slot confirmed 884-2292 — ship 14-Aug-27",b:"SWGR-02 slot confirmed in week 33. Promised ship 14-Aug-27.",k:1},
+ {f:"lunch@harlowGC.com",d:"12-Nov-2026",s:"Friday lunch order — reply by 10am",b:"Sandwich count for the trailer. Reply with your order by 10am Friday."},
+ {f:"orders@gearco-mfg.com",d:"24-Nov-2026",s:"Revised ETA 02-Oct-27 — slot moved",b:"GEN-01 under 884-2301: our genset slot moved again.\nRevised promised ship 02-Oct-27. This supersedes 11-Sep-27.",k:1},
+ {f:"dsemple@harlowGC.com",d:"01-Dec-2026",s:"Transformer T-3 submittal — any word?",b:"Did T-3 ever come back from the engineer? We sent it 12 Sep.\nI can't find a return in the thread.",k:1},
+ {f:"orders@gearco-mfg.com",d:"04-Dec-2026",s:"ATS-1 884-2305 — drawings returned, awaiting release",b:"ATS-1 approval drawings returned approved 26 Nov.\nWe have not received a release. Slot held until 24-Dec.",k:1},
+ {f:"sales@gearco-mfg.com",d:"09-Dec-2026",s:"Re: release?",b:"did anyone ever send GearCo the release? I think it's still sitting.\nThe 884-2291 line hasn't moved in our system since the ack.",k:1},
+ {f:"pm@harlowGC.com",d:"12-Dec-2026",s:"FW: FW: panel schedule markups MDP",b:"Forwarding the MDP panel schedule markups from the engineer.\nReturned approved 05-Dec, released 09-Dec per GearCo."},
+ {f:"jrivera@mep-engineers.com",d:"15-Dec-2026",s:"Out of office 22 Dec – 2 Jan",b:"I'll be out over the holidays. For urgent submittal reviews contact my office."}
+];
+
+var inbox=document.getElementById("inbox");
+EMAILS.forEach(function(e,i){
+  var d=document.createElement("div");
+  d.className="mail"+(e.k?" key":"");
+  d.tabIndex=0;
+  d.innerHTML='<div class="r1"><span class="from">'+esc(e.f)+'</span><span class="date mono">'+esc(e.d)+'</span></div>'+
+              '<div class="subj">'+esc(e.s)+'</div><div class="body">'+esc(e.b)+'</div>';
+  function t(){d.classList.toggle("open");}
+  d.addEventListener("click",t);
+  d.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();t();}});
+  inbox.appendChild(d);
+});
+
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+// source records
+function src(f,d,q,hi){return {f:f,d:d,q:q,hi:hi};}
+
+var ROWS=[
+ {tag:"SWGR-01",item:"MV switchgear, 15kV · PO 884-2291 · 62-wk",
+  out:{v:"24-Sep-26",s:src("pm@harlowGC.com","02-Oct-2026","Attaching rev C for SWGR-01, supersedes rev B. Original issue to engineer 24-Sep-26.","Original issue to engineer 24-Sep-26")},
+  ret:{v:"29-Oct-26",chip:["a","approved as noted"],s:src("jrivera@mep-engineers.com","29-Oct-2026","SWGR-01 rev C is approved as noted, markups attached. Vendor may release for manufacture on the noted changes.","approved as noted")},
+  rel:{v:"",missing:true,s:src("sales@gearco-mfg.com","09-Dec-2026","did anyone ever send GearCo the release? I think it's still sitting. The 884-2291 line hasn't moved in our system since the ack.","still sitting")},
+  slot:{v:"—",s:src("orders@gearco-mfg.com","18-Sep-2026","Factory ETA 14-Aug-27 subject to receipt of released approval drawings.","subject to receipt of released approval drawings")},
+  ship:{v:"14-Aug-27",chip:["n","at risk"],s:src("orders@gearco-mfg.com","18-Sep-2026","Acknowledging PO 884-2291 for (2) sections MV switchgear. Factory ETA 14-Aug-27.","ETA 14-Aug-27")},
+  idle:{n:34,c:"r",s:src("Slotwatch","17-Dec-2026","Approved as noted 29-Oct-26. No release event found in 40 messages. 34 days idle and counting.","No release event found")}},
+
+ {tag:"SWGR-02",item:"LV switchgear, 480V · PO 884-2292 · 48-wk",
+  out:{v:"20-Sep-26",s:src("pm@harlowGC.com","20-Sep-2026","SWGR-02 approval drawings issued to engineer today.","issued to engineer today")},
+  ret:{v:"28-Oct-26",chip:["g","approved"],s:src("jrivera@mep-engineers.com","28-Oct-2026","SWGR-02 reviewed — approved, no exceptions taken.","approved, no exceptions taken")},
+  rel:{v:"03-Nov-26",ok:true,s:src("orders@gearco-mfg.com","03-Nov-2026","Release received for SWGR-02 under 884-2292. Drawings clean-approved 28 Oct. Entering production queue.","Release received for SWGR-02")},
+  slot:{v:"11-Nov-26",s:src("orders@gearco-mfg.com","11-Nov-2026","SWGR-02 slot confirmed in week 33.","slot confirmed in week 33")},
+  ship:{v:"14-Aug-27",chip:["g","confirmed"],s:src("orders@gearco-mfg.com","11-Nov-2026","Promised ship 14-Aug-27.","Promised ship 14-Aug-27")},
+  idle:{n:0,c:"g",s:src("Slotwatch","17-Dec-2026","Released 4 days after approval. Nothing outstanding on this line.","Nothing outstanding")}},
+
+ {tag:"XFMR T-3",item:"2500kVA pad transformer · PO 884-2297 · 80-wk",
+  out:{v:"12-Sep-26",s:src("dsemple@harlowGC.com","12-Sep-2026","T-3 submittal issued to MEP for review today, 12-Sep-26.","issued to MEP for review today, 12-Sep-26")},
+  ret:{v:"—",chip:["n","awaiting engineer"],s:src("dsemple@harlowGC.com","01-Dec-2026","Did T-3 ever come back from the engineer? We sent it 12 Sep. I can't find a return in the thread.","I can't find a return in the thread")},
+  rel:{v:"",missing:true,s:src("Slotwatch","17-Dec-2026","Blocked: cannot release before approval drawings return. No return event in thread.","cannot release before approval drawings return")},
+  slot:{v:"—",s:src("orders@gearco-mfg.com","19-Sep-2026","T-3 is an 80-week item; slot cannot be held without release.","slot cannot be held without release")},
+  ship:{v:"—",chip:["r","unslotted"],s:src("orders@gearco-mfg.com","19-Sep-2026","No promised ship can be issued until release.","No promised ship")},
+  idle:{n:96,c:"r",s:src("Slotwatch","17-Dec-2026","Drawings out 12-Sep-26, no return in 96 days. Longest-lead item on the job.","no return in 96 days")}},
+
+ {tag:"XFMR T-4",item:"1500kVA pad transformer · PO 884-2298 · 72-wk",
+  out:{v:"12-Sep-26",s:src("dsemple@harlowGC.com","12-Sep-2026","T-4 issued with T-3 on 12-Sep-26.","T-4 issued with T-3 on 12-Sep-26")},
+  ret:{v:"21-Oct-26",chip:["a","revise & resubmit"],s:src("jrivera@mep-engineers.com","21-Oct-2026","T-4 returned revise and resubmit — impedance does not match the study.","revise and resubmit")},
+  rel:{v:"",missing:true,s:src("Slotwatch","17-Dec-2026","Resubmittal not yet received from vendor. Release blocked.","Resubmittal not yet received")},
+  slot:{v:"—",s:src("orders@gearco-mfg.com","22-Oct-2026","Holding tooling slot 30 days pending resubmittal.","Holding tooling slot 30 days")},
+  ship:{v:"—",chip:["r","unslotted"],s:src("orders@gearco-mfg.com","22-Oct-2026","No promised ship until resubmittal is approved.","No promised ship until resubmittal")},
+  idle:{n:57,c:"r",s:src("Slotwatch","17-Dec-2026","Returned 21-Oct-26, no resubmittal in 57 days.","no resubmittal in 57 days")}},
+
+ {tag:"GEN-01",item:"2.0MW diesel genset · PO 884-2301 · 65-wk",
+  out:{v:"01-Oct-26",s:src("pm@harlowGC.com","01-Oct-2026","GEN-01 submittal issued to engineer 01-Oct-26.","issued to engineer 01-Oct-26")},
+  ret:{v:"05-Nov-26",chip:["g","approved"],s:src("jrivera@mep-engineers.com","05-Nov-2026","GEN-01 approved as submitted.","approved as submitted")},
+  rel:{v:"08-Nov-26",ok:true,s:src("orders@gearco-mfg.com","08-Nov-2026","Release for 884-2301 received and logged.","Release for 884-2301 received")},
+  slot:{v:"13-Nov-26",s:src("orders@gearco-mfg.com","13-Nov-2026","Genset slot confirmed, line 4.","Genset slot confirmed")},
+  ship:{v:"02-Oct-27",chip:["a","3rd revision"],hist:[
+     {d:"02-Oct-27",cur:true,from:"orders@gearco-mfg.com",on:"24-Nov-2026",q:"Revised promised ship 02-Oct-27. This supersedes 11-Sep-27."},
+     {d:"11-Sep-27",from:"orders@gearco-mfg.com",on:"13-Nov-2026",q:"Slot confirmed, promised ship 11-Sep-27."},
+     {d:"02-Aug-27",from:"orders@gearco-mfg.com",on:"08-Nov-2026",q:"On release we are showing promised ship 02-Aug-27."}],
+   s:src("orders@gearco-mfg.com","24-Nov-2026","GEN-01 under 884-2301: our genset slot moved again. Revised promised ship 02-Oct-27. This supersedes 11-Sep-27.","Revised promised ship 02-Oct-27")},
+  idle:{n:0,c:"a",s:src("Slotwatch","17-Dec-2026","Released and slotted, but promised ship has moved twice — 61 days of slip since release.","moved twice")}},
+
+ {tag:"ATS-1",item:"3000A automatic transfer switch · PO 884-2305 · 44-wk",
+  out:{v:"10-Oct-26",s:src("pm@harlowGC.com","10-Oct-2026","ATS-1 drawings out to engineer 10-Oct-26.","out to engineer 10-Oct-26")},
+  ret:{v:"26-Nov-26",chip:["g","approved"],s:src("orders@gearco-mfg.com","04-Dec-2026","ATS-1 approval drawings returned approved 26 Nov.","returned approved 26 Nov")},
+  rel:{v:"",missing:true,s:src("orders@gearco-mfg.com","04-Dec-2026","We have not received a release. Slot held until 24-Dec.","We have not received a release")},
+  slot:{v:"held to 24-Dec",s:src("orders@gearco-mfg.com","04-Dec-2026","Slot held until 24-Dec.","Slot held until 24-Dec")},
+  ship:{v:"—",chip:["a","slot expiring"],s:src("orders@gearco-mfg.com","04-Dec-2026","Promised ship issues on release only.","on release only")},
+  idle:{n:21,c:"a",s:src("Slotwatch","17-Dec-2026","Approved 26-Nov-26, unreleased 21 days. Slot expires in 7 days.","Slot expires in 7 days")}},
+
+ {tag:"PNL-MDP",item:"Main distribution panel · PO 884-2309 · 30-wk",
+  out:{v:"18-Oct-26",s:src("pm@harlowGC.com","18-Oct-2026","MDP panel schedule issued for review 18-Oct-26.","issued for review 18-Oct-26")},
+  ret:{v:"05-Dec-26",chip:["a","approved as noted"],s:src("pm@harlowGC.com","12-Dec-2026","Forwarding the MDP panel schedule markups from the engineer. Returned approved 05-Dec.","Returned approved 05-Dec")},
+  rel:{v:"09-Dec-26",ok:true,s:src("pm@harlowGC.com","12-Dec-2026","released 09-Dec per GearCo.","released 09-Dec per GearCo")},
+  slot:{v:"pending",s:src("orders@gearco-mfg.com","12-Dec-2026","MDP in queue, slot confirmation to follow this week.","slot confirmation to follow")},
+  ship:{v:"—",chip:["n","awaiting slot"],s:src("orders@gearco-mfg.com","12-Dec-2026","Ship date issues with slot confirmation.","Ship date issues with slot confirmation")},
+  idle:{n:4,c:"g",s:src("Slotwatch","17-Dec-2026","Released 4 days after return. Waiting on factory slot confirmation.","Waiting on factory slot confirmation")}}
+];
+
+var DRAFTS=[
+ {id:"d1",to:"jrivera@mep-engineers.com",sl:"Cedar Point DC Ph2 — XFMR T-3 approval drawings, 96 days outstanding",
+  body:"Jose,\n\nT-3 approval drawings issued 12 Sep, 96 days outstanding; our factory slot for an 80-week item is at risk — can you confirm a return date this week?\n\nIf review is not complete by Friday we will need to log an impact to the energisation date.\n\nThanks,\nSlotwatch on behalf of Harlow GC",
+  log:"logged to XFMR T-3"},
+ {id:"d2",to:"orders@gearco-mfg.com",sl:"884-2291 SWGR-01 — release confirmation + slot",
+  body:"Hello,\n\nRelease for 884-2291 was never acknowledged; approved-as-noted markups attached 29 Oct — please confirm receipt and slot.\n\nPlease also confirm whether the 14-Aug-27 promised ship still stands given the 34-day gap.\n\nThanks,\nSlotwatch on behalf of Harlow GC",
+  log:"logged to SWGR-01"}
+];
+
+var after=document.getElementById("after");
+var btn=document.getElementById("rebuild");
+var steps=document.getElementById("steps");
+var built=false;
+
+btn.addEventListener("click",function(){
+  if(btn.disabled)return;
+  btn.disabled=true;btn.textContent=built?"Rebuilding…":"Rebuilding…";
+  after.innerHTML='<div class="empty" style="text-align:left"><div class="skel" style="width:60%"></div><div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:72%"></div><div class="skel" style="width:90%"></div></div>';
+  var sd=steps.querySelectorAll("div");
+  sd.forEach(function(x){x.classList.remove("on");});
+  var t1=setTimeout(function(){sd[0]&&sd[0].classList.add("on");},80);
+  var t2=setTimeout(function(){sd[1]&&sd[1].classList.add("on");},480);
+  var t3=setTimeout(function(){sd[2]&&sd[2].classList.add("on");},860);
+  setTimeout(function(){
+    clearTimeout(t1);clearTimeout(t2);clearTimeout(t3);
+    render();built=true;
+    btn.disabled=false;btn.textContent="Rebuild the clock";
+  },1200);
+});
+
+function cell(row,field,html,cls){
+  return '<td class="cell '+(cls||"")+'" data-row="'+row+'" data-f="'+field+'" tabindex="0">'+html+'</td>';
+}
+
+function render(){
+  var h='<div class="tablewrap"><table><thead><tr>'+
+    '<th>Tag</th><th>Item</th><th>Dwgs out</th><th>Dwgs returned</th><th class="key">Released</th><th>Slot confirmed</th><th>Promised ship</th><th>Days idle</th>'+
+    '</tr></thead><tbody>';
+  ROWS.forEach(function(r,i){
+    h+='<tr>';
+    h+='<td class="tag mono">'+esc(r.tag)+'</td>';
+    h+='<td style="color:var(--muted);min-width:170px">'+esc(r.item)+'</td>';
+    h+=cell(i,"out",'<span class="mono">'+esc(r.out.v)+'</span>');
+    h+=cell(i,"ret",'<span class="mono">'+esc(r.ret.v)+'</span><br><span class="chip '+r.ret.chip[0]+'">'+esc(r.ret.chip[1])+'</span>');
+    h+=cell(i,"rel",r.rel.missing?'<span class="missing">— not sent</span>':'<span class="mono" style="color:var(--green);font-weight:600">'+esc(r.rel.v)+'</span>',"key");
+    h+=cell(i,"slot",'<span class="mono">'+esc(r.slot.v)+'</span>');
+    var shipHtml='<span class="mono">'+esc(r.ship.v)+'</span>'+(r.ship.chip?' <span class="chip '+r.ship.chip[0]+'">'+esc(r.ship.chip[1])+'</span>':"");
+    if(r.hist){
+      shipHtml+='<div class="hist">';
+      r.ship.histRef=true;
+      r.hist.forEach(function(x){
+        shipHtml+='<div>'+(x.cur?'<strong class="mono">'+esc(x.d)+'</strong> current':'<s class="mono">'+esc(x.d)+'</s>')+
+          '<br><span style="color:var(--muted)">'+esc(x.from)+' · '+esc(x.on)+'</span></div>';
+      });
+      shipHtml+='</div>';
+    }
+    h+=cell(i,"ship",shipHtml);
+    h+=cell(i,"idle",'<span class="idle-'+r.idle.c+'">'+r.idle.n+'</span>');
+    h+='</tr>';
+  });
+  h+='</tbody></table></div>';
+  h+='<div class="alert">SWGR-01 — approved as noted 29-Oct-26, never released to the factory. 34 days idle on a 62-week item.</div>';
+
+  h+='<div class="card"><h3>Chases ready to send</h3><div class="sub">Drafted from the thread. Nothing leaves until you approve.</div>';
+  DRAFTS.forEach(function(d){
+    h+='<div class="draft" id="'+d.id+'"><div class="to">To <span class="mono">'+esc(d.to)+'</span></div>'+
+       '<div class="sl">'+esc(d.sl)+'</div>'+
+       '<p data-body>'+esc(d.body)+'</p>'+
+       '<div class="acts"><button class="pri" data-act="send" data-id="'+d.id+'">Approve &amp; send</button>'+
+       '<button data-act="edit" data-id="'+d.id+'">Edit</button>'+
+       '<button data-act="skip" data-id="'+d.id+'">Skip</button></div></div>';
+  });
+  h+='</div>';
+  after.innerHTML=h;
+  wire();
+}
+
+function wire(){
+  var cells=after.querySelectorAll("td.cell");
+  Array.prototype.forEach.call(cells,function(td){
+    function open(){openDrawer(+td.getAttribute("data-row"),td.getAttribute("data-f"));}
+    td.addEventListener("click",open);
+    td.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
+  });
+  Array.prototype.forEach.call(after.querySelectorAll("[data-act]"),function(b){
+    b.addEventListener("click",function(){action(b.getAttribute("data-act"),b.getAttribute("data-id"));});
+  });
+}
+
+var LABEL={out:"Drawings out",ret:"Drawings returned",rel:"Released to manufacture",slot:"Slot confirmed",ship:"Promised ship",idle:"Days idle"};
+
+function openDrawer(i,f){
+  var r=ROWS[i];if(!r){return;}
+  var o=r[f];if(!o||!o.s){return;}
+  var val;
+  if(f==="idle")val=o.n+" days";
+  else if(f==="rel"&&o.missing)val="— no release found";
+  else val=o.v||"—";
+  var html='<div class="dlabel">'+esc(r.tag)+' · '+esc(LABEL[f])+'</div>'+
+    '<p class="dval mono" style="'+((f==="rel"&&o.missing)||(f==="idle"&&o.c==="r")?"color:var(--red)":"")+'">'+esc(val)+'</p>'+
+    '<div style="color:var(--muted);font-size:12px">'+esc(r.item)+'</div>';
+  if(f==="ship"&&r.hist){
+    html+='<div class="srcbox"><div class="meta">Promised-ship history — never overwritten</div>';
+    r.hist.forEach(function(x){
+      html+='<div style="padding:7px 0;border-bottom:1px dotted var(--line)">'+
+        (x.cur?'<strong class="mono">'+esc(x.d)+'</strong> <span class="chip g">current</span>':'<s class="mono">'+esc(x.d)+'</s>')+
+        '<div class="meta" style="margin:4px 0 2px">'+esc(x.from)+' · '+esc(x.on)+'</div>'+
+        '<div class="quote">“'+esc(x.q)+'”</div></div>';
+    });
+    html+='</div>';
+  }
+  var s=o.s;
+  var q=esc(s.q);
+  if(s.hi){var hi=esc(s.hi);q=q.split(hi).join("<mark>"+hi+"</mark>");}
+  html+='<div class="srcbox"><div class="meta">'+(s.f==="Slotwatch"?"Derived by Slotwatch":"From <strong>"+esc(s.f)+"</strong>")+
+        ' · <span class="mono">'+esc(s.d)+'</span></div><div class="quote">“'+q+'”</div></div>'+
+        '<div style="margin-top:12px;font-size:11.5px;color:var(--muted)">Value read from the thread. Slotwatch never rewrites a dated source.</div>';
+  document.getElementById("dbody").innerHTML=html;
+  document.getElementById("drawer").classList.add("on");
+  document.getElementById("drawer").setAttribute("aria-hidden","false");
+  document.getElementById("scrim").classList.add("on");
+}
+function closeDrawer(){
+  document.getElementById("drawer").classList.remove("on");
+  document.getElementById("drawer").setAttribute("aria-hidden","true");
+  document.getElementById("scrim").classList.remove("on");
+}
+document.getElementById("closeDrawer").addEventListener("click",closeDrawer);
+document.getElementById("scrim").addEventListener("click",closeDrawer);
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDrawer();});
+
+function action(act,id){
+  var card=document.getElementById(id);if(!card)return;
+  var meta=null;
+  DRAFTS.forEach(function(d){if(d.id===id)meta=d;});
+  if(!meta)return;
+  if(act==="send"){
+    card.classList.add("done");
+    var acts=card.querySelector(".acts");if(acts)acts.remove();
+    var ta=card.querySelector("textarea");
+    if(ta){var p=document.createElement("p");p.textContent=ta.value;card.replaceChild(p,ta);}
+    if(!card.querySelector(".sent")){
+      var s=document.createElement("div");s.className="sent";s.textContent="✓ sent · "+meta.log;card.appendChild(s);
+    }
+  } else if(act==="edit"){
+    var p2=card.querySelector("[data-body]");
+    if(p2){
+      var t=document.createElement("textarea");
+      t.value=p2.textContent;t.setAttribute("data-body","");
+      card.replaceChild(t,p2);t.focus();
+      var eb=card.querySelector('[data-act="edit"]');if(eb)eb.textContent="Editing…";
+    }
+  } else if(act==="skip"){
+    card.classList.add("done");
+    var a2=card.querySelector(".acts");if(a2)a2.remove();
+    var sk=document.createElement("div");sk.className="sent";sk.style.color="var(--muted)";
+    sk.textContent="skipped · will re-draft in 7 days";card.appendChild(sk);
+  }
+}
+})();
+</script>
+</body>
+</html>

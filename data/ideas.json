@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-24T20:52:38.360Z",
+  "updated": "2026-12-17T20:52:12.465Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -1507,6 +1507,66 @@
       "sources_count": 21,
       "superseded_by": null,
       "sibling": "2026-11-24-shiftboard"
+    },
+    {
+      "id": "2026-12-17-foldable",
+      "number": 53,
+      "date": "2026-12-17",
+      "track": "build",
+      "short_name": "Foldable",
+      "verdict": "dig_deeper",
+      "score": 8.2,
+      "scores": {
+        "wow": 9,
+        "shareability": 8,
+        "buildability": 8,
+        "freshness": 9,
+        "usefulness": 7
+      },
+      "effort": "a weekend",
+      "category": "Creative tools",
+      "tags": [
+        "papercraft",
+        "image-models",
+        "printable",
+        "gemini"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Upload a photo of anything — your cat, your bike, your office chair — and Foldable gives you a true, printable cut-and-fold paper model of it (real geometry, numbered glue tabs, A4/Letter PDF), plus a gallery where people post the thing they actually folded.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-17-foldable/",
+      "sources_count": 19,
+      "superseded_by": null,
+      "sibling": "2026-12-17-slotwatch"
+    },
+    {
+      "id": "2026-12-17-slotwatch",
+      "number": 54,
+      "date": "2026-12-17",
+      "track": "venture",
+      "short_name": "Slotwatch",
+      "verdict": "dig_deeper",
+      "score": 8,
+      "scores": {
+        "pain": 8,
+        "market_pull": 7.5,
+        "timing": 8.5,
+        "gap": 8,
+        "wedge": 8
+      },
+      "effort": "3+ months",
+      "category": "Back-office automation",
+      "tags": [
+        "agents",
+        "construction",
+        "procurement",
+        "email"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the project manager / order-management lead at a non-lighting electrical manufacturer rep agency or a $10M–$100M electrical subcontractor, Slotwatch is an email agent that owns the submittal-approval-to-release-to-manufacture clock on every long-lead gear order: it reads the factory acknowledgment, the approval-drawing transmittal and every \"revised ship date\" email, keeps one live line per order (drawings out / returned / approved / released / slot confirmed / promised ship), and chases the engineer, the GC and the factory by email until each milestone has a dated, sourced answer.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-17-slotwatch/",
+      "sources_count": 29,
+      "superseded_by": null,
+      "sibling": "2026-12-17-foldable"
     }
   ]
 }

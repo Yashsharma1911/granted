@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foldable — photo to paper model</title>
+<style>
+:root{
+  --paper:#E8DCC8;
+  --ink:#1A1A1A;
+  --bg:#ffffff;
+  --muted:#6b6358;
+  --line:#e2dbcd;
+  --card:#ffffff;
+  --accent:#C8742B;
+  --sheet:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#2a2520;
+    --ink:#F3EEE5;
+    --bg:#131110;
+    --muted:#a39a8c;
+    --line:#3a342c;
+    --card:#1b1917;
+    --accent:#E0924B;
+    --sheet:#ffffff;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Apple Color Emoji",sans-serif;
+  -webkit-font-smoothing:antialiased;line-height:1.45;
+}
+header.top{
+  position:sticky;top:0;z-index:40;background:var(--bg);
+  border-bottom:1px solid var(--line);
+}
+.topin{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.02em}
+.brand .mark{width:26px;height:26px;flex:0 0 26px}
+.tag{color:var(--muted);font-weight:450;font-size:13px}
+nav{margin-left:auto;display:flex;gap:6px}
+.tab{
+  appearance:none;border:1px solid transparent;background:transparent;color:var(--muted);
+  font:inherit;font-size:14px;padding:10px 14px;border-radius:999px;cursor:pointer;min-height:44px;
+}
+.tab:hover{background:var(--paper);color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--paper);color:var(--ink);font-weight:600}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
+.screen{display:none}
+.screen.on{display:block;animation:fade .28s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.03em;margin:30px 0 8px;text-align:center}
+h2{font-size:17px;margin:0 0 10px;letter-spacing:-.01em}
+.sub{text-align:center;color:var(--muted);margin:0 auto 22px;max-width:520px;font-size:15px}
+.demo-chip{
+  display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 9px;
+}
+.center{text-align:center}
+.drop{
+  border:2px dashed var(--line);border-radius:20px;background:var(--paper);
+  padding:38px 20px;text-align:center;cursor:pointer;transition:.18s;max-width:720px;margin:0 auto;
+}
+.drop:hover,.drop.hot{border-color:var(--accent);transform:translateY(-2px)}
+.drop .big{font-size:19px;font-weight:650;letter-spacing:-.01em}
+.drop .small{color:var(--muted);font-size:13.5px;margin-top:6px}
+.drop svg{display:block;margin:0 auto 12px}
+.samples{max-width:860px;margin:26px auto 0}
+.samples .lbl{font-size:13px;color:var(--muted);text-align:center;margin-bottom:12px}
+.grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.thumb{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 6px 10px;
+  cursor:pointer;text-align:center;font:inherit;color:var(--ink);transition:.16s;min-height:96px;
+}
+.thumb:hover{border-color:var(--accent);transform:translateY(-3px)}
+.thumb svg{width:100%;height:56px;display:block}
+.thumb span{display:block;font-size:11.5px;margin-top:4px;color:var(--muted);line-height:1.25}
+/* progress */
+.progwrap{max-width:520px;margin:70px auto;text-align:center}
+.bar{height:8px;background:var(--paper);border-radius:99px;overflow:hidden;margin-top:18px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .25s linear}
+.steps{font-size:14px;color:var(--muted);margin-top:12px;min-height:20px}
+.spinner{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* result */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.stage{background:var(--paper);border-radius:14px;overflow:hidden}
+.stage svg{display:block;width:100%;height:auto}
+.rowhead{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.rowhead .demo-chip{margin-left:auto}
+.foldrow{display:flex;align-items:center;gap:12px;margin-top:14px}
+.foldrow label{font-size:13px;font-weight:600;min-width:34px}
+input[type=range]{flex:1;height:44px;accent-color:var(--accent);background:transparent}
+.pct{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:42px;text-align:right}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted);background:var(--bg)}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:8px}
+.sheet svg{display:block;width:100%;height:auto}
+.sheetfoot{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
+.stats{
+  margin-top:16px;background:var(--paper);border-radius:14px;padding:12px 14px;
+  display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;justify-content:space-between
+}
+.stats b{display:block;font-size:16px;letter-spacing:-.01em}
+.stats span{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button.b{
+  font:inherit;font-size:14.5px;font-weight:600;border-radius:12px;padding:12px 18px;min-height:46px;
+  cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--bg);transition:.15s;
+}
+button.b:hover{opacity:.86}
+button.b.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.b.ghost:hover{border-color:var(--ink);opacity:1}
+button.b.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.link{background:none;border:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline;padding:12px 4px;min-height:44px}
+/* gallery */
+.galhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:22px 0 16px}
+.galhead h1{text-align:left;margin:0;font-size:24px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;animation:fade .3s ease}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ph{aspect-ratio:1/1;border-radius:10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#6b6358}
+.ph.photo{background:
+   radial-gradient(circle at 32% 34%, #cbb9a0 0 16%, transparent 17%),
+   linear-gradient(135deg,#efe7d9 0%,#ded0b8 100%)}
+.ph.folded{background:
+   linear-gradient(135deg,#f6f1e7 0 50%, #e2d4bb 50% 100%);
+   position:relative}
+.ph.folded::after{content:"";position:absolute;inset:26%;background:linear-gradient(160deg,#d8c4a4,#bfa float);background:linear-gradient(160deg,#d8c4a4,#b79f7b);clip-path:polygon(50% 0,100% 28%,100% 74%,50% 100%,0 74%,0 28%)}
+.gmeta{margin-top:9px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.gmeta .h{font-weight:650;font-size:13.5px}
+.gmeta .o{font-size:13.5px;color:var(--muted)}
+.gmeta .t{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.badge-new{font-size:10.5px;background:var(--accent);color:#fff;border-radius:999px;padding:2px 8px;letter-spacing:.04em}
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(10,8,6,.55);display:none;align-items:center;justify-content:center;padding:18px;z-index:80}
+.scrim.on{display:flex}
+.modal{background:var(--card);border-radius:18px;padding:20px;max-width:420px;width:100%;border:1px solid var(--line);animation:fade .2s ease}
+.modal h3{margin:0 0 8px;font-size:17px}
+.modal p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.fakeup{border:2px dashed var(--line);border-radius:14px;background:var(--paper);padding:22px;text-align:center;font-size:13.5px;color:var(--muted);margin-bottom:14px}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:14px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:90;
+}
+.toast.on{opacity:1;transform:translateX(-50%)}
+footer{max-width:1280px;margin:0 auto;padding:22px 16px 34px;color:var(--muted);font-size:12.5px;text-align:center;border-top:1px solid var(--line)}
+@media (max-width:860px){
+  .split{grid-template-columns:1fr}
+  .gal{grid-template-columns:repeat(2,1fr)}
+  .grid6{grid-template-columns:repeat(3,1fr)}
+  h1{font-size:25px;margin-top:18px}
+  .tag{display:none}
+}
+@media (max-width:470px){
+  .gal{grid-template-columns:1fr}
+  .stats{gap:12px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <polygon points="4,10 16,3 28,10 16,17" fill="#E8DCC8" stroke="#C8742B" stroke-width="1.6" stroke-linejoin="round"/>
+        <polygon points="4,10 16,17 16,29 4,22" fill="#C8742B" opacity=".85"/>
+        <polygon points="28,10 16,17 16,29 28,22" fill="#C8742B" opacity=".5"/>
+      </svg>
+      Foldable
+      <span class="tag">— turn any photo into a real cut-and-fold paper model</span>
+    </div>
+    <nav>
+      <button class="tab" id="tabMake" aria-selected="true" onclick="goMake()">Make one</button>
+      <button class="tab" id="tabGal" aria-selected="false" onclick="show('gallery')">Built by others</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- SCREEN 1 -->
+  <section class="screen on" id="s-upload">
+    <h1>Drop a photo. Get a paper model that folds.</h1>
+    <p class="sub">Foldable reads the shape in your photo and prints a numbered net you cut, fold and glue. <span class="demo-chip">Demo data</span></p>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Drop a photo to start">
+      <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="6" y="12" width="36" height="26" rx="4" fill="none" stroke="#C8742B" stroke-width="2"/>
+        <circle cx="17" cy="21" r="3.2" fill="#C8742B"/>
+        <path d="M8 34l10-10 8 8 6-5 8 7" fill="none" stroke="#C8742B" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <div class="big">Drop a photo here</div>
+      <div class="small">or tap to pick one of the samples below · JPG, PNG, HEIC</div>
+    </div>
+    <div class="samples">
+      <div class="lbl">Try a sample photo</div>
+      <div class="grid6" id="samples"></div>
+    </div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section class="screen" id="s-progress">
+    <div class="progwrap">
+      <div class="spinner"></div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="steps" id="stepText">Reading the photo…</div>
+      <div style="margin-top:8px"><span class="demo-chip">Simulated · demo data</span></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section class="screen" id="s-result">
+    <div class="rowhead" style="margin-top:14px">
+      <h2 id="resTitle">Orange cat</h2>
+      <span class="chip" id="resSrc">from sample photo</span>
+      <span class="demo-chip">Demo data</span>
+    </div>
+    <div class="split">
+      <div class="panel">
+        <div class="rowhead"><h2>Folded preview</h2></div>
+        <div class="stage">
+          <svg id="foldSvg" viewBox="0 0 320 260" role="img" aria-label="Folded paper model preview"></svg>
+        </div>
+        <div class="foldrow">
+          <label for="foldRange">Fold</label>
+          <input type="range" id="foldRange" min="0" max="100" value="100" aria-label="Fold amount from flat net to folded shape">
+          <span class="pct" id="foldPct">100%</span>
+        </div>
+        <div class="chips">
+          <span class="chip">0% = flat net</span>
+          <span class="chip">100% = folded</span>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div class="btns">
+          <button class="b accent" onclick="openModal('build')">I built mine</button>
+          <button class="b ghost" onclick="goMake()">Try another</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="rowhead">
+          <h2>Cut &amp; fold net</h2>
+          <span class="chip">A4 · page 1 of 2</span>
+        </div>
+        <div class="sheet">
+          <svg id="netSvg" viewBox="0 0 420 594" role="img" aria-label="Printable net with numbered edges"></svg>
+        </div>
+        <div class="chips" style="margin-top:10px">
+          <span class="chip">— cut</span>
+          <span class="chip">- - mountain</span>
+          <span class="chip">· · · valley</span>
+        </div>
+        <div class="sheetfoot">Print at 100% · A4 · 2 pages · ~45 min build</div>
+        <div class="btns">
+          <button class="b" onclick="openModal('export')">Download PDF</button>
+          <button class="b ghost" onclick="openModal('export')">Print</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3 -->
+  <section class="screen" id="s-gallery">
+    <div class="galhead">
+      <h1>Built by others</h1>
+      <span class="chip">2,417 models folded this week</span>
+      <span class="demo-chip">Demo data</span>
+      <button class="b accent" style="margin-left:auto" onclick="openModal('build')">I built mine</button>
+    </div>
+    <div class="gal" id="gal"></div>
+  </section>
+</main>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+
+<div class="scrim" id="scrim" role="dialog" aria-modal="true">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- sample data (hard-coded) ---------- */
+var SAMPLES = {
+  cat:{name:"Orange cat",faces:14,tabs:11,height:"18.5 cm",diff:"easy",accent:"#E8893B",accent2:"#F6F1E7",accent3:"#C4682A"},
+  bike:{name:"Road bike",faces:16,tabs:13,height:"14.0 cm",diff:"tricky",accent:"#3C6E8F",accent2:"#E8DCC8",accent3:"#2A4F68"},
+  chair:{name:"Office chair",faces:15,tabs:12,height:"16.2 cm",diff:"medium",accent:"#4A4A52",accent2:"#8A8A94",accent3:"#2E2E34"},
+  espresso:{name:"Espresso machine",faces:13,tabs:10,height:"15.4 cm",diff:"easy",accent:"#B8B2A8",accent2:"#6E4A33",accent3:"#8E887E"},
+  duck:{name:"Rubber duck",faces:11,tabs:9,height:"10.8 cm",diff:"easy",accent:"#F2C33D",accent2:"#F7E089",accent3:"#D9A013"},
+  moka:{name:"Moka pot",faces:12,tabs:10,height:"13.6 cm",diff:"medium",accent:"#9AA0A6",accent2:"#3A3A3E",accent3:"#6F757A"}
+};
+var ORDER=["cat","bike","chair","espresso","duck","moka"];
+var current="cat";
+
+/* ---------- screens ---------- */
+function show(id){
+  ["upload","progress","result","gallery"].forEach(function(k){
+    var el=document.getElementById("s-"+k);
+    if(el) el.classList.toggle("on", k===id);
+  });
+  document.getElementById("tabGal").setAttribute("aria-selected", id==="gallery"?"true":"false");
+  document.getElementById("tabMake").setAttribute("aria-selected", id==="gallery"?"false":"true");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+window.show=show;
+function goMake(){ show("upload"); }
+window.goMake=goMake;
+
+/* ---------- thumbnails ---------- */
+function thumbSvg(key){
+  var s=SAMPLES[key];
+  var a=s.accent,b=s.accent2,c=s.accent3;
+  var body='<rect x="0" y="0" width="100" height="60" fill="#F4EFE4"/>';
+  if(key==="cat"){
+    body+='<ellipse cx="50" cy="42" rx="26" ry="13" fill="'+a+'"/>'+
+      '<circle cx="50" cy="24" r="13" fill="'+a+'"/>'+
+      '<polygon points="40,16 42,5 49,14" fill="'+c+'"/><polygon points="60,16 58,5 51,14" fill="'+c+'"/>'+
+      '<ellipse cx="50" cy="29" rx="7" ry="5" fill="'+b+'"/>'+
+      '<circle cx="45" cy="23" r="1.8" fill="#1A1A1A"/><circle cx="55" cy="23" r="1.8" fill="#1A1A1A"/>';
+  } else if(key==="bike"){
+    body+='<circle cx="28" cy="40" r="13" fill="none" stroke="'+c+'" stroke-width="3"/>'+
+      '<circle cx="72" cy="40" r="13" fill="none" stroke="'+c+'" stroke-width="3"/>'+
+      '<path d="M28 40 L48 22 L66 40 L48 40 Z" fill="none" stroke="'+a+'" stroke-width="3"/>'+
+      '<path d="M48 22 L62 18" stroke="'+a+'" stroke-width="3"/>';
+  } else if(key==="chair"){
+    body+='<rect x="38" y="8" width="26" height="24" rx="5" fill="'+a+'"/>'+
+      '<rect x="32" y="32" width="38" height="8" rx="4" fill="'+c+'"/>'+
+      '<rect x="48" y="40" width="5" height="9" fill="'+b+'"/>'+
+      '<path d="M34 54 L50 48 L66 54" stroke="'+b+'" stroke-width="4" fill="none"/>';
+  } else if(key==="espresso"){
+    body+='<rect x="26" y="8" width="48" height="36" rx="4" fill="'+a+'"/>'+
+      '<rect x="36" y="44" width="28" height="8" fill="'+c+'"/>'+
+      '<rect x="44" y="20" width="12" height="16" rx="2" fill="'+b+'"/>'+
+      '<circle cx="34" cy="16" r="3" fill="'+b+'"/>';
+  } else if(key==="duck"){
+    body+='<ellipse cx="48" cy="42" rx="24" ry="13" fill="'+a+'"/>'+
+      '<circle cx="64" cy="24" r="11" fill="'+a+'"/>'+
+      '<polygon points="74,23 88,26 74,30" fill="#E8762B"/>'+
+      '<circle cx="66" cy="21" r="2" fill="#1A1A1A"/>'+
+      '<ellipse cx="42" cy="40" rx="10" ry="6" fill="'+b+'"/>';
+  } else {
+    body+='<polygon points="38,30 62,30 68,54 32,54" fill="'+a+'"/>'+
+      '<polygon points="40,8 60,8 63,30 37,30" fill="'+c+'"/>'+
+      '<path d="M63 16 q12 6 0 14" stroke="'+b+'" stroke-width="3.5" fill="none"/>'+
+      '<rect x="44" y="2" width="12" height="6" rx="2" fill="'+b+'"/>';
+  }
+  return '<svg viewBox="0 0 100 60" aria-hidden="true">'+body+'</svg>';
+}
+var sampWrap=document.getElementById("samples");
+ORDER.forEach(function(k){
+  var btn=document.createElement("button");
+  btn.className="thumb";
+  btn.type="button";
+  btn.innerHTML=thumbSvg(k)+'<span>'+SAMPLES[k].name+'</span>';
+  btn.addEventListener("click",function(){ start(k); });
+  sampWrap.appendChild(btn);
+});
+
+/* ---------- drop zone ---------- */
+var drop=document.getElementById("drop");
+["dragenter","dragover"].forEach(function(e){
+  drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add("hot");});
+});
+["dragleave","drop"].forEach(function(e){
+  drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.remove("hot");});
+});
+drop.addEventListener("drop",function(){ start("cat",true); });
+drop.addEventListener("click",function(){ start("cat",true); });
+drop.addEventListener("keydown",function(ev){ if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();start("cat",true);} });
+document.addEventListener("dragover",function(e){e.preventDefault();});
+document.addEventListener("drop",function(e){e.preventDefault();});
+
+/* ---------- progress ---------- */
+var STEPS=["Reading the photo…","Fitting geometry…","Painting the panels…","Unfolding 14 faces…"];
+var timers=[];
+function start(key,dropped){
+  if(!SAMPLES[key]){ toast("That file didn't look like a photo — using a sample."); key="cat"; }
+  current=key;
+  timers.forEach(clearTimeout); timers=[];
+  var fill=document.getElementById("barFill"), txt=document.getElementById("stepText");
+  fill.style.width="0%"; txt.textContent=STEPS[0];
+  show("progress");
+  STEPS.forEach(function(s,i){
+    timers.push(setTimeout(function(){
+      txt.textContent=(i===3?("Unfolding "+SAMPLES[current].faces+" faces…"):s);
+      fill.style.width=((i+1)*25)+"%";
+    }, i*500));
+  });
+  timers.push(setTimeout(function(){ renderResult(dropped); show("result"); },2000));
+}
+
+/* ---------- geometry: flat net points vs folded points, per sample ---------- */
+/* each shape = list of {flat:[x,y,...], fold:[x,y,...], fill:key} */
+function shapesFor(key){
+  var S=SAMPLES[key], A=S.accent, B=S.accent2, C=S.accent3;
+  function P(flat,fold,fill,op){return {flat:flat,fold:fold,fill:fill,op:op||1};}
+  if(key==="cat"){
+    return [
+      // body top
+      P([60,150,180,150,210,180,90,180],[90,140,190,120,230,145,130,168],A),
+      // body side
+      P([60,180,180,180,180,220,60,220],[90,140,130,168,130,210,90,185],C),
+      // body front/chest
+      P([180,180,210,180,210,220,180,220],[130,168,230,145,230,186,130,210],B),
+      // head top
+      P([95,95,160,95,180,115,115,115],[108,78,172,62,196,84,132,100],A),
+      // head face
+      P([95,115,160,115,160,150,95,150],[108,78,132,100,132,142,108,120],B),
+      // head side
+      P([160,115,180,115,180,150,160,150],[132,100,196,84,196,126,132,142],A),
+      // ear L
+      P([100,70,118,70,109,95],[106,52,122,44,112,78],C),
+      // ear R
+      P([140,70,158,70,149,95],[162,44,178,38,170,62],C),
+      // front legs
+      P([80,220,100,220,100,250,80,250],[108,200,126,194,126,232,108,238],C),
+      P([120,220,140,220,140,250,120,250],[150,188,168,182,168,220,150,226],C),
+      // back legs
+      P([160,220,180,220,180,250,160,250],[196,170,214,164,214,202,196,208],C),
+      P([200,220,220,220,220,250,200,250],[214,164,230,158,230,196,214,202],A),
+      // tail
+      P([230,150,260,150,260,175,230,175],[228,128,266,104,270,120,232,146],C),
+      // eyes panel
+      P([108,124,148,124,148,138,108,138],[113,96,129,106,129,120,113,110],"#1A1A1A",.9)
+    ];
+  }
+  if(key==="bike"){
+    return [
+      P([50,120,230,120,230,140,50,140],[48,170,120,120,126,132,54,184],C),
+      P([70,150,190,150,190,168,70,168],[120,120,200,150,196,162,116,132],C),
+      P([70,175,150,175,150,192,70,192],[48,170,120,120,124,180,52,182],A),
+      P([160,175,240,175,240,192,160,192],[120,120,200,150,196,186,122,180],A),
+      P([60,200,120,200,120,240,60,240],[36,176,62,166,74,196,48,206],B),
+      P([140,200,200,200,200,240,140,240],[188,150,214,140,226,170,200,180],B),
+      P([80,60,140,60,140,100,80,100],[196,112,228,104,232,118,200,126],C),
+      P([160,60,220,60,220,100,160,100],[112,106,140,100,142,112,114,118],A),
+      P([210,120,250,120,250,150,210,150],[44,168,66,220,86,218,62,166],"#2A2A2E",.9),
+      P([30,120,60,120,60,150,30,150],[186,148,208,200,228,198,204,146],"#2A2A2E",.9)
+    ];
+  }
+  if(key==="chair"){
+    return [
+      P([90,40,190,40,190,120,90,120],[108,42,186,28,194,112,116,126],A),
+      P([190,40,215,55,215,135,190,120],[186,28,208,40,216,122,194,112],C),
+      P([70,140,210,140,235,165,95,165],[96,132,184,116,212,136,124,152],A),
+      P([70,165,210,165,210,185,70,185],[96,132,124,152,124,170,96,150],C),
+      P([210,165,235,165,235,185,210,185],[124,152,212,136,212,154,124,170],C),
+      P([130,195,155,195,155,230,130,230],[146,166,162,163,162,196,146,199],B),
+      P([100,240,185,240,185,255,100,255],[112,208,180,196,186,204,118,216],B),
+      P([80,250,110,250,110,262,80,262],[96,214,122,209,124,218,98,223],C),
+      P([175,250,205,250,205,262,175,262],[172,196,198,191,200,200,174,205],C),
+      P([245,60,275,60,275,110,245,110],[214,34,224,40,226,110,216,104],B)
+    ];
+  }
+  if(key==="espresso"){
+    return [
+      P([80,40,200,40,200,150,80,150],[96,56,186,38,190,146,100,164],A),
+      P([200,40,235,60,235,170,200,150],[186,38,224,58,228,166,190,146],C,.9),
+      P([80,40,200,40,235,60,115,60],[96,56,186,38,224,58,134,76],B),
+      P([110,70,170,70,170,120,110,120],[122,86,170,76,172,124,124,134],B),
+      P([80,160,215,160,240,180,105,180],[100,164,190,146,228,166,138,184],C),
+      P([80,180,215,180,215,205,80,205],[100,164,138,184,138,208,100,188],A),
+      P([215,180,240,180,240,205,215,205],[138,184,228,166,228,190,138,208],C),
+      P([120,215,160,215,160,245,120,245],[140,194,166,189,166,214,140,219],"#4A3626",.9),
+      P([60,90,90,90,90,110,60,110],[86,92,100,89,100,104,86,107],B),
+      P([250,80,280,80,280,100,250,100],[214,64,232,60,232,76,214,80],B)
+    ];
+  }
+  if(key==="duck"){
+    return [
+      P([60,150,190,150,215,175,85,175],[70,150,170,128,208,150,108,172],A),
+      P([60,175,190,175,190,215,60,215],[70,150,108,172,108,208,70,186],C),
+      P([190,175,215,175,215,215,190,215],[108,172,208,150,208,186,108,208],A),
+      P([110,60,180,60,200,80,130,80],[122,76,182,62,204,82,144,96],A),
+      P([110,80,180,80,180,135,110,135],[122,76,144,96,144,142,122,122],B),
+      P([180,80,200,80,200,135,180,135],[144,96,204,82,204,128,144,142],A),
+      P([215,85,255,95,215,110],[204,96,248,104,206,118],"#E8762B"),
+      P([80,225,110,225,110,245,80,245],[86,196,106,192,106,210,86,214],"#E8762B"),
+      P([140,225,170,225,170,245,140,245],[126,190,146,186,146,204,126,208],"#E8762B"),
+      P([126,96,154,96,154,110,126,110],[130,100,148,106,148,118,130,112],"#1A1A1A",.9)
+    ];
+  }
+  /* moka */
+  return [
+    P([90,40,190,40,190,120,90,120],[108,54,172,40,176,112,112,128],C),
+    P([190,40,220,58,220,138,190,120],[172,40,206,58,210,130,176,112],"#2A2A2E",.9),
+    P([90,40,190,40,220,58,120,58],[108,54,172,40,206,58,142,74],A),
+    P([80,135,200,135,230,155,110,155],[112,128,176,112,210,130,146,148],A),
+    P([80,155,200,155,200,230,80,230],[112,128,146,148,146,222,112,200],A),
+    P([200,155,230,155,230,230,200,230],[146,148,210,130,210,204,146,222],C),
+    P([235,70,270,70,270,130,235,130],[208,74,226,84,228,142,210,132],"#2A2A2E",.9),
+    P([120,20,170,20,170,38,120,38],[128,38,166,30,168,44,130,52],A),
+    P([100,240,210,240,210,255,100,255],[114,200,146,220,146,232,114,212],C),
+    P([130,60,160,60,160,85,130,85],[134,66,158,61,158,82,134,87],B)
+  ];
+}
+
+/* ---------- interpolate & draw folded preview ---------- */
+var shapes=[];
+function lerpPts(flat,fold,t){
+  var out=[];
+  for(var i=0;i<flat.length;i++){ out.push((flat[i]+(fold[i]-flat[i])*t).toFixed(2)); }
+  var s="";
+  for(var j=0;j<out.length;j+=2){ s+=(j?" ":"")+out[j]+","+out[j+1]; }
+  return s;
+}
+function drawFold(t){
+  var svg=document.getElementById("foldSvg");
+  var ground=t>0.55?'<ellipse cx="160" cy="236" rx="'+(70*t).toFixed(1)+'" ry="'+(12*t).toFixed(1)+'" fill="#1A1A1A" opacity="'+(0.10*t).toFixed(2)+'"/>':"";
+  var html=ground;
+  for(var i=0;i<shapes.length;i++){
+    var sh=shapes[i];
+    html+='<polygon points="'+lerpPts(sh.flat,sh.fold,t)+'" fill="'+sh.fill+'" fill-opacity="'+sh.op+'" stroke="#1A1A1A" stroke-opacity="'+(0.35-0.2*t).toFixed(2)+'" stroke-width="0.8" stroke-linejoin="round"/>';
+  }
+  svg.innerHTML=html;
+}
+
+/* ---------- net sheet ---------- */
+function buildNet(key){
+  var S=SAMPLES[key];
+  var W=420,H=594;
+  var o='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  o+='<rect x="0.5" y="0.5" width="'+(W-1)+'" height="'+(H-1)+'" fill="none" stroke="#e5e0d6"/>';
+  o+='<text x="20" y="28" font-family="system-ui,sans-serif" font-size="11" fill="#8a8275">FOLDABLE · '+S.name.toUpperCase()+' · PAGE 1/2</text>';
+
+  // grid of panels
+  var cells=[
+    [40,55,110,90],[160,55,90,90],[260,55,110,70],
+    [40,165,90,100],[140,165,110,100],[260,165,110,100],
+    [40,285,110,80],[160,285,110,110],[290,285,80,110],
+    [40,385,90,90],[140,385,110,70],[260,385,110,90],
+    [40,495,130,55],[190,495,100,55]
+  ];
+  var n=Math.min(cells.length,S.faces);
+  var lab=1;
+  for(var i=0;i<n;i++){
+    var c=cells[i],x=c[0],y=c[1],w=c[2],h=c[3];
+    // panel
+    o+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#FBF8F2" stroke="#1A1A1A" stroke-width="1.1"/>';
+    // fold line inside (alternate mountain/valley)
+    if(i%2===0){
+      o+='<line x1="'+x+'" y1="'+(y+h/2)+'" x2="'+(x+w)+'" y2="'+(y+h/2)+'" stroke="#2F6FB0" stroke-width="1" stroke-dasharray="7 4"/>';
+    }else{
+      o+='<line x1="'+(x+w/2)+'" y1="'+y+'" x2="'+(x+w/2)+'" y2="'+(y+h)+'" stroke="#C2443B" stroke-width="1" stroke-dasharray="1.5 3.5"/>';
+    }
+    // glue tab on alternating edges
+    if(i%2===0){
+      o+='<polygon points="'+(x+w)+','+(y+6)+' '+(x+w+11)+','+(y+13)+' '+(x+w+11)+','+(y+h-13)+' '+(x+w)+','+(y+h-6)+'" fill="#F2EADC" stroke="#1A1A1A" stroke-width="0.9"/>';
+    }else{
+      o+='<polygon points="'+(x+6)+','+(y+h)+' '+(x+13)+','+(y+h+10)+' '+(x+w-13)+','+(y+h+10)+' '+(x+w-6)+','+(y+h)+'" fill="#F2EADC" stroke="#1A1A1A" stroke-width="0.9"/>';
+    }
+    // edge numbers
+    var t1=lab+'-'+lab;
+    o+='<text x="'+(x+5)+'" y="'+(y+13)+'" font-family="system-ui,sans-serif" font-size="8.5" fill="#6b6358">'+t1+'</text>';
+    lab++;
+    o+='<text x="'+(x+w-20)+'" y="'+(y+h-5)+'" font-family="system-ui,sans-serif" font-size="8.5" fill="#6b6358">'+lab+'-'+lab+'</text>';
+    lab++;
+  }
+  // scale bar bottom-left
+  o+='<g><line x1="30" y1="565" x2="110" y2="565" stroke="#1A1A1A" stroke-width="2"/>'+
+     '<line x1="30" y1="559" x2="30" y2="571" stroke="#1A1A1A" stroke-width="2"/>'+
+     '<line x1="110" y1="559" x2="110" y2="571" stroke="#1A1A1A" stroke-width="2"/>'+
+     '<text x="118" y="569" font-family="system-ui,sans-serif" font-size="10" fill="#1A1A1A">5 cm</text></g>';
+  o+='<text x="'+(W-20)+'" y="569" text-anchor="end" font-family="system-ui,sans-serif" font-size="9" fill="#8a8275">'+S.faces+' faces · '+S.tabs+' tabs</text>';
+  document.getElementById("netSvg").innerHTML=o;
+}
+
+/* ---------- result render ---------- */
+function renderResult(dropped){
+  var S=SAMPLES[current];
+  document.getElementById("resTitle").textContent=S.name;
+  document.getElementById("resSrc").textContent=dropped?"from your dropped photo":"from sample photo";
+  shapes=shapesFor(current);
+  var r=document.getElementById("foldRange");
+  r.value=0; document.getElementById("foldPct").textContent="0%";
+  drawFold(0);
+  buildNet(current);
+  document.getElementById("stats").innerHTML=
+    statCell(S.faces,"faces")+statCell(S.tabs,"tabs")+statCell(S.height,"tall")+statCell(S.diff,"difficulty");
+  // auto-fold reveal
+  setTimeout(function(){ animateTo(100,700); },260);
+}
+function statCell(v,l){ return '<div><b>'+v+'</b><span>'+l+'</span></div>'; }
+
+var rafId=null;
+function animateTo(target,dur){
+  var r=document.getElementById("foldRange");
+  var from=parseFloat(r.value)||0, t0=performance.now();
+  if(rafId) cancelAnimationFrame(rafId);
+  function step(now){
+    var p=Math.min(1,(now-t0)/dur);
+    var e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    var v=from+(target-from)*e;
+    r.value=v;
+    document.getElementById("foldPct").textContent=Math.round(v)+"%";
+    drawFold(v/100);
+    if(p<1) rafId=requestAnimationFrame(step); else rafId=null;
+  }
+  rafId=requestAnimationFrame(step);
+}
+document.getElementById("foldRange").addEventListener("input",function(){
+  if(rafId){ cancelAnimationFrame(rafId); rafId=null; }
+  var v=parseFloat(this.value);
+  if(isNaN(v)) v=0;
+  document.getElementById("foldPct").textContent=Math.round(v)+"%";
+  drawFold(v/100);
+});
+
+/* ---------- gallery ---------- */
+var GAL=[
+  ["@marta_k","Bodega cat","38 min"],
+  ["@tomfolds","Vespa","1 h 20"],
+  ["@ms_rivera_class","Space shuttle","55 min"],
+  ["@binq","Fender amp","42 min"],
+  ["@paper_dad","Lego-ish dog","25 min"],
+  ["@k_ohno","Moka pot","33 min"],
+  ["@saltandfold","Rubber duck","19 min"],
+  ["@devnull_jp","Mechanical keyboard","1 h 05"],
+  ["@nina.builds","Office chair","51 min"]
+];
+function cardHTML(g,isNew){
+  return '<div class="gcard">'+
+    '<div class="pair"><div class="ph photo">photo</div><div class="ph folded">folded</div></div>'+
+    '<div class="gmeta"><span class="h">'+g[0]+'</span><span class="o">'+g[1]+'</span>'+
+    (isNew?'<span class="badge-new">new</span>':'')+
+    '<span class="t">'+g[2]+'</span></div></div>';
+}
+function renderGal(){
+  document.getElementById("gal").innerHTML=GAL.map(function(g){return cardHTML(g,g[3]);}).join("");
+}
+renderGal();
+
+/* ---------- modal ---------- */
+var scrim=document.getElementById("scrim"), box=document.getElementById("modalBox");
+function openModal(kind){
+  if(kind==="export"){
+    box.innerHTML='<h3>Prototype</h3><p>Prototype — the real app exports a print-ready PDF at true scale.</p>'+
+      '<div class="btns"><button class="b" id="mClose">Got it</button></div>';
+  }else{
+    box.innerHTML='<h3>Show your build</h3><p>Snap the finished model and post it to the shelf.</p>'+
+      '<div class="fakeup">Tap to add a photo of your build<br><span style="font-size:12px">demo upload — nothing leaves this page</span></div>'+
+      '<div class="btns"><button class="b accent" id="mPost">Post build</button><button class="b ghost" id="mClose">Cancel</button></div>';
+  }
+  scrim.classList.add("on");
+  var c=document.getElementById("mClose"); if(c) c.addEventListener("click",closeModal);
+  var p=document.getElementById("mPost");
+  if(p) p.addEventListener("click",function(){
+    GAL.push(["@you",SAMPLES[current].name,"just now",true]);
+    renderGal(); closeModal(); show("gallery"); toast("Added to the shelf");
+  });
+}
+window.openModal=openModal;
+function closeModal(){ scrim.classList.remove("on"); }
+scrim.addEventListener("click",function(e){ if(e.target===scrim) closeModal(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal(); });
+
+/* ---------- toast ---------- */
+var tEl=document.getElementById("toast"), tTimer=null;
+function toast(msg){
+  tEl.textContent=msg; tEl.classList.add("on");
+  if(tTimer) clearTimeout(tTimer);
+  tTimer=setTimeout(function(){ tEl.classList.remove("on"); },2200);
+}
+})();
+</script>
+</body>
+</html>
