@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantumproof — supplier-side quantum-safe answer pack</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#111827; --muted:#5b6472; --line:#e3e7ec;
+  --accent:#1f5eff; --accentInk:#ffffff;
+  --red:#b3261e; --redBg:#fdeceb; --amber:#8a5a00; --amberBg:#fff5e0;
+  --green:#0f6b3f; --greenBg:#e6f6ec; --chip:#eef1f6;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d1117; --panel:#151b24; --ink:#e8edf4; --muted:#9aa7b8; --line:#273040;
+    --accent:#5b8cff; --accentInk:#07101f;
+    --red:#ff9b92; --redBg:#3a1c1a; --amber:#ffc864; --amberBg:#3a2d10; --green:#79e0a8; --greenBg:#10301f;
+    --chip:#1e2633;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:1040px;margin:0 auto;padding:0 14px 90px}
+header.top{
+  position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);
+}
+.topin{max-width:1040px;margin:0 auto;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.2px}
+.logo svg{display:block}
+.prod{color:var(--muted);font-weight:500;font-size:13px}
+.spacer{flex:1}
+button{font:inherit;cursor:pointer}
+.btn{
+  border:1px solid var(--line);background:var(--chip);color:var(--ink);
+  border-radius:10px;padding:11px 14px;min-height:44px;font-weight:600;
+}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accentInk);border-color:transparent}
+.btn.big{width:100%;padding:16px;font-size:17px;border-radius:12px;margin-top:14px}
+.tabs{display:flex;gap:6px;max-width:1040px;margin:0 auto;padding:0 10px 10px;overflow-x:auto}
+.tab{
+  flex:1 1 auto;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--muted);
+  border-radius:999px;padding:10px 12px;min-height:44px;font-weight:600;font-size:14px;
+}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab[disabled]{opacity:.45;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+h1{font-size:19px;margin:14px 0 2px}
+h2{font-size:16px;margin:0 0 8px}
+p{margin:8px 0}
+.small{font-size:13px;color:var(--muted)}
+.demo{display:inline-block;font-size:11px;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:2px 8px}
+.mailhead{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.subj{font-weight:700;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.q{border-left:3px solid var(--line);padding:6px 0 6px 12px;margin:10px 0;font-size:14.5px}
+.strip{background:var(--redBg);border:1px solid var(--red);color:var(--red);border-radius:12px;padding:13px;margin-top:14px;font-size:14.5px}
+.strip b{color:inherit}
+.inputs{display:grid;gap:10px}
+.inputrow{display:flex;gap:10px;align-items:center;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.inputrow .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);flex:none;width:86px}
+.inputrow .v{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
+.lock{margin-left:auto;color:var(--muted);flex:none}
+.prog{list-style:none;margin:14px 0 0;padding:0}
+.prog li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14.5px;color:var(--muted)}
+.prog li.done{color:var(--ink)}
+.dot{width:18px;height:18px;flex:none;border-radius:50%;border:2px solid var(--line)}
+.prog li.run .dot{border-color:var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
+.prog li.done .dot{border-color:var(--green);background:var(--green)}
+@keyframes spin{to{transform:rotate(360deg)}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 8px;border-bottom:1px solid var(--line)}
+td{padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--chip)}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--muted)}
+.badge{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-vuln{background:var(--redBg);color:var(--red)}
+.b-ok{background:var(--greenBg);color:var(--green)}
+.b-amber{background:var(--amberBg);color:var(--amber)}
+.detail td{background:var(--chip);font-size:13.5px;color:var(--muted)}
+.honesty{background:var(--amberBg);border:1px solid var(--amber);border-radius:12px;padding:14px;margin-top:14px}
+.honesty h2{color:var(--amber)}
+.honesty ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+.counter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
+.counter .pill{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-weight:600}
+.cols{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media(min-width:860px){.cols{grid-template-columns:minmax(300px,380px) 1fr;align-items:start}
+ .cols>.rightcol{position:sticky;top:120px}}
+.qlist{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.qitem{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:14px;color:var(--ink);min-height:56px}
+.qitem:last-child{border-bottom:0}
+.qitem[aria-current="true"]{background:var(--chip);box-shadow:inset 3px 0 0 var(--accent)}
+.qitem .qid{font-weight:700;flex:none;width:34px}
+.qitem .qt{flex:1;font-size:14.5px}
+.answer h2{font-size:17px}
+.evid{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12.5px;margin:4px 6px 0 0;cursor:pointer}
+.evid:hover{border-color:var(--accent)}
+.ansbody{font-size:15px}
+.ansbody ul{padding-left:20px}
+label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+input[type=text],input[type=date],select{
+  width:100%;font:inherit;padding:11px;min-height:44px;border-radius:10px;
+  border:1px solid var(--line);background:var(--bg);color:var(--ink)
+}
+.ms{display:grid;grid-template-columns:1fr;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+@media(min-width:560px){.ms{grid-template-columns:2fr 1fr}}
+.err{color:var(--red);font-size:13px;margin-top:8px}
+.bottombar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;z-index:15}
+.bottombar .btn{flex:1}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(14px);bottom:86px;z-index:50;
+  background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;
+  opacity:0;transition:.25s;pointer-events:none;max-width:92vw;text-align:center
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:22px 0 10px}
+.hidden{display:none !important}
+.flash{animation:flash 1.2s ease}
+@keyframes flash{0%,100%{background:transparent}30%{background:var(--amberBg)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <div class="logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+      Quantumproof
+    </div>
+    <span class="prod">— Northwind Lending Platform v4.12.3</span>
+    <span class="spacer"></span>
+    <span class="demo">Demo data</span>
+    <button class="btn" id="rescan">Re-scan</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab1" aria-selected="true">1. The ask</button>
+    <button class="tab" role="tab" id="tab2" aria-selected="false">2. Scan</button>
+    <button class="tab" role="tab" id="tab3" aria-selected="false">3. Your answer pack</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- TAB 1 -->
+  <section id="p1">
+    <h1>An unanswerable questionnaire, answered from your own code.</h1>
+    <p class="small">Quantumproof scans your product, builds a cryptographic bill of materials, and drafts cited answers to customer quantum-safety questionnaires.</p>
+
+    <div class="card">
+      <div class="mailhead">
+        <div class="avatar">CC</div>
+        <div>
+          <div><b>Vendor Risk</b>, Cascade Community Credit Union <span class="small">&lt;vendorrisk@cascadecu.org&gt;</span></div>
+          <div class="small">to: compliance@northwind.io · today, 08:14</div>
+          <div class="subj">Quantum-Safe Encryption Readiness Questionnaire — response due in 10 business days</div>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip">📎 Nacha_Quantum_Safe_Vendor_Questionnaire.xlsx (31 questions)</span>
+        <span class="chip">📎 CISA_Post-Quantum_Questions.pdf</span>
+      </div>
+      <p>Hi — as part of our annual third-party review we need your written response on post-quantum readiness for the Northwind Lending Platform. Please answer all 31 items; the following are blocking for renewal:</p>
+      <div class="q"><b>Q4.</b> Provide a current cryptographic inventory (CBOM) for the product and version we license.</div>
+      <div class="q"><b>Q11.</b> List quantum-vulnerable algorithms in use and their dependencies.</div>
+      <div class="q"><b>Q19.</b> Provide dated milestones for your PQC migration.</div>
+      <p class="small">Responses that cite "industry-standard encryption" will be returned for rework.</p>
+    </div>
+
+    <div class="strip">
+      <b>Today:</b> 3 engineers, 6 hours, an answer that says "we use industry-standard encryption." Last time this bounced back twice and added <b>11 days</b> to the deal.
+    </div>
+
+    <button class="btn primary big" id="goScan">Scan our product →</button>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="p2" class="hidden">
+    <h1>Scan inputs</h1>
+    <p class="small">Locked to the release the customer licenses: v4.12.3. <span class="demo">Demo data</span></p>
+    <div class="card">
+      <div class="inputs">
+        <div class="inputrow"><span class="k">Repos</span><span class="v">github.com/northwind/lending-core (5 repos)</span><span class="lock" title="Fixed in this demo">🔒</span></div>
+        <div class="inputrow"><span class="k">Endpoints</span><span class="v">api.northwind.io, app.northwind.io, webhooks.northwind.io</span><span class="lock" title="Fixed in this demo">🔒</span></div>
+      </div>
+      <button class="btn primary big" id="runScan">Run scan</button>
+      <ul class="prog hidden" id="prog"></ul>
+    </div>
+
+    <div id="results" class="hidden">
+      <div class="card">
+        <h2>Cryptographic findings — 12 assets</h2>
+        <p class="small">Normalised to CycloneDX 1.6 · generated 2026-12-18 from release v4.12.3 · tap a row for detail</p>
+        <div class="tblwrap">
+          <table>
+            <thead><tr><th>Asset</th><th>Where</th><th>Algorithm</th><th>Quantum status</th><th>Evidence</th></tr></thead>
+            <tbody id="findings"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="honesty">
+        <h2>Scope and blind spots</h2>
+        <ul>
+          <li>5 of 7 repos scanned — 2 are Go services, not covered by this scanner.</li>
+          <li>No HSM or key-management inspection performed.</li>
+          <li>3 subprocessor SDKs are not visible to source analysis.</li>
+          <li>Inventory is marked <b>incomplete</b> per CycloneDX, and says so in the pack we send.</li>
+        </ul>
+      </div>
+
+      <button class="btn primary big" id="goPack">Generate answer pack →</button>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="p3" class="hidden">
+    <h1>Your answer pack</h1>
+    <div class="counter" id="counter"></div>
+    <div class="cols">
+      <div class="qlist" id="qlist"></div>
+      <div class="card rightcol answer" id="answer"></div>
+    </div>
+    <div class="honesty">
+      <h2>Attached to every answer</h2>
+      <p class="small" style="margin:4px 0 0">Scope note: 5 of 7 repos scanned (2 Go services excluded), no HSM/KMS inspection, 3 subprocessor SDKs not visible. Inventory marked incomplete per CycloneDX 1.6. We send this with the pack rather than let the customer discover it.</p>
+    </div>
+  </section>
+
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</main>
+
+<div class="bottombar hidden" id="bottombar">
+  <button class="btn" id="shareBtn">Share readiness page</button>
+  <button class="btn primary" id="exportBtn">Export to Conveyor / Vanta / Word</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(s){return document.querySelector(s);};
+  var toastT=null;
+  function toast(msg){
+    var t=$("#toast"); t.textContent=msg; t.classList.add("show");
+    if(toastT) clearTimeout(toastT);
+    toastT=setTimeout(function(){t.classList.remove("show");},2200);
+  }
+
+  /* ---------- findings ---------- */
+  var FIND=[
+    {id:"f1",asset:"JWT signing",where:"auth-service/src/token.ts",alg:"RS256 (RSA-2048)",st:"Vulnerable",k:"v",ev:"jsonwebtoken@9.0.2, 14 call sites",d:"Every session token is signed with RSA-2048; a store-now-decrypt-later adversary with a CRQC could forge tokens. Drop-in path: ML-DSA-65 behind an alg-agile verifier."},
+    {id:"f2",asset:"ACH file signing",where:"batch/sign.java",alg:"RSA-PSS 2048",st:"Vulnerable",k:"v",ev:"java.security.Signature",d:"Nacha batch files are signed nightly; signatures must stay verifiable for 7 years, so this is the longest-lived exposure in the product."},
+    {id:"f3",asset:"TLS — api.northwind.io",where:"edge",alg:"ECDHE-RSA / X25519",st:"Vulnerable, no hybrid",k:"v",ev:"cipher suite probe",d:"Classical key exchange only — recorded traffic is harvestable today. Load balancer supports X25519MLKEM768; it is a config change, not a code change."},
+    {id:"f4",asset:"TLS — app.northwind.io",where:"edge",alg:"X25519MLKEM768",st:"Hybrid PQC ready",k:"ok",ev:"cipher suite probe",d:"Hybrid key agreement negotiated in 98% of sessions. Classical half retained deliberately — hybrid stays safe if lattice assumptions weaken."},
+    {id:"f5",asset:"Database at rest",where:"RDS",alg:"AES-256-GCM",st:"Symmetric — OK",k:"ok",ev:"config",d:"Symmetric 256-bit keys retain roughly 128-bit security against Grover; no migration required."},
+    {id:"f6",asset:"Webhook HMAC",where:"webhooks/verify.py",alg:"HMAC-SHA256",st:"Symmetric — OK",k:"ok",ev:"cryptography 42.0",d:"Shared-secret authentication, not public key — unaffected by quantum attack. Rotation cadence is 90 days."},
+    {id:"f7",asset:"Partner SFTP",where:"ops/sftp.cfg",alg:"ssh-rsa host key",st:"Vulnerable",k:"v",ev:"config",d:"Two credit-union partners still pin the ssh-rsa host key, so rotation needs their change window — this is the milestone most likely to slip."},
+    {id:"f8",asset:"Code signing",where:"ci/release.yml",alg:"ECDSA P-256",st:"Vulnerable",k:"v",ev:"cosign",d:"Release artefacts are signed with P-256. Cosign supports dual signing, so ML-DSA can be added alongside without breaking existing verifiers."},
+    {id:"f9",asset:"Leaf certificate api.northwind.io",where:"ACM",alg:"RSA-2048, expires 2027-04-18",st:"Vulnerable",k:"v",ev:"cert chain",d:"Renewal in April 2027 is the natural moment to move to a shorter-lived, crypto-agile certificate profile."},
+    {id:"f10",asset:"Password hashing",where:"auth-service",alg:"Argon2id",st:"Not applicable",k:"na",ev:"argon2@0.31",d:"Memory-hard password hashing is not a quantum-vulnerable primitive; listed for completeness in the CBOM."},
+    {id:"f11",asset:"Vendor dependency: Plaid SDK",where:"package-lock.json",alg:"unknown — third party",st:"Unknown — ask vendor",k:"q",ev:"no source visibility",d:"Binary SDK, no source visibility. We report this as unknown rather than guess; a vendor attestation request is queued."},
+    {id:"f12",asset:"Legacy report export",where:"reports/pdf.cs",alg:"SHA-1 digest",st:"Deprecated",k:"q",ev:"System.Security.Cryptography",d:"SHA-1 is already classically weak — this is a today problem, not a quantum one. Fix scheduled with the reporting refactor."}
+  ];
+  function badgeCls(k){return k==="v"?"b-vuln":k==="ok"?"b-ok":"b-amber";}
+
+  function renderFindings(){
+    var tb=$("#findings"); tb.textContent="";
+    FIND.forEach(function(f){
+      var tr=document.createElement("tr");
+      tr.className="row"; tr.tabIndex=0; tr.setAttribute("data-id",f.id);
+      tr.innerHTML='<td><b>'+f.asset+'</b></td><td class="mono">'+f.where+'</td><td class="mono">'+f.alg+
+        '</td><td><span class="badge '+badgeCls(f.k)+'">'+f.st+'</span></td><td class="mono">'+f.ev+'</td>';
+      var dt=document.createElement("tr");
+      dt.className="detail hidden";
+      dt.innerHTML='<td colspan="5">'+f.d+'</td>';
+      function tog(){dt.classList.toggle("hidden");}
+      tr.addEventListener("click",tog);
+      tr.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tog();}});
+      tb.appendChild(tr); tb.appendChild(dt);
+    });
+  }
+
+  /* ---------- tabs ---------- */
+  var scanned=false, packed=false, current=1;
+  function setTab(n){
+    if(n===2&&false) return;
+    if(n===3&&!packed){toast("Run the scan first");return;}
+    current=n;
+    $("#p1").classList.toggle("hidden",n!==1);
+    $("#p2").classList.toggle("hidden",n!==2);
+    $("#p3").classList.toggle("hidden",n!==3);
+    $("#tab1").setAttribute("aria-selected",n===1);
+    $("#tab2").setAttribute("aria-selected",n===2);
+    $("#tab3").setAttribute("aria-selected",n===3);
+    $("#bottombar").classList.toggle("hidden",n!==3);
+    window.scrollTo(0,0);
+  }
+  $("#tab1").addEventListener("click",function(){setTab(1);});
+  $("#tab2").addEventListener("click",function(){setTab(2);});
+  $("#tab3").addEventListener("click",function(){setTab(3);});
+  $("#goScan").addEventListener("click",function(){setTab(2);});
+
+  /* ---------- scan ---------- */
+  var STEPS=["Source scan","Dependency scan","TLS probe","Certificate inventory","Normalising to CycloneDX"];
+  var timers=[];
+  function clearTimers(){timers.forEach(clearTimeout);timers=[];}
+  function runScan(){
+    clearTimers();
+    var ul=$("#prog"); ul.classList.remove("hidden"); ul.textContent="";
+    $("#results").classList.add("hidden");
+    $("#runScan").disabled=true; $("#runScan").textContent="Scanning…";
+    STEPS.forEach(function(s){
+      var li=document.createElement("li");
+      li.innerHTML='<span class="dot"></span><span>'+s+'</span>';
+      ul.appendChild(li);
+    });
+    var items=ul.querySelectorAll("li");
+    items[0].classList.add("run");
+    STEPS.forEach(function(s,i){
+      timers.push(setTimeout(function(){
+        items[i].classList.remove("run"); items[i].classList.add("done");
+        items[i].innerHTML='<span class="dot"></span><span>'+s+' — done</span>';
+        if(items[i+1]) items[i+1].classList.add("run");
+      },600*(i+1)));
+    });
+    timers.push(setTimeout(function(){
+      renderFindings();
+      $("#results").classList.remove("hidden");
+      $("#runScan").disabled=false; $("#runScan").textContent="Re-run scan";
+      scanned=true;
+      toast("12 cryptographic assets inventoried");
+    },3000));
+  }
+  $("#runScan").addEventListener("click",runScan);
+  $("#rescan").addEventListener("click",function(){setTab(2);runScan();});
+  $("#goPack").addEventListener("click",function(){packed=true;renderPack();setTab(3);});
+
+  /* ---------- answer pack ---------- */
+  var MS=[
+    {t:"Hybrid TLS on all public endpoints",d:"2027-06-30"},
+    {t:"Migrate ACH file signing to ML-DSA",d:"2027-12-31"},
+    {t:"Retire ssh-rsa host keys",d:"2027-03-31"}
+  ];
+  var owner="Priya Raman — VP Platform Security";
+  var q19done=false;
+
+  var QS=[
+    {id:"Q2",t:"Which regulations, standards or frameworks govern your PQC programme?",state:"green",
+     body:'<p>Northwind aligns to <b>NIST FIPS 203 (ML-KEM)</b>, <b>FIPS 204 (ML-DSA)</b> and the CNSA 2.0 timeline, and tracks the CISA/NSA/NIST post-quantum migration guidance. Our inventory is published as <b>CycloneDX 1.6 CBOM</b> and refreshed on every tagged release.</p><p>Consistent with current guidance we use <b>hybrid</b> key establishment (classical + ML-KEM) rather than PQC-only, and keep algorithm selection configurable so a primitive can be swapped without a code release if confidence in any single family — including structured lattices — changes.</p>',
+     ev:["f4"]},
+    {id:"Q4",t:"Provide a current cryptographic inventory (CBOM) for the product and version we license.",state:"green",
+     body:'<p>Attached: <b>CycloneDX 1.6</b>, <b>12 cryptographic assets</b>, generated <b>2026-12-18</b> from release <b>v4.12.3</b> — the exact build under your licence.</p><ul><li>6 quantum-vulnerable public-key assets</li><li>3 symmetric / not-applicable assets (AES-256-GCM, HMAC-SHA256, Argon2id)</li><li>1 hybrid-PQC-ready endpoint (app.northwind.io, X25519MLKEM768)</li><li>1 third-party unknown, 1 deprecated (SHA-1)</li></ul><p>The inventory carries an explicit <b>incomplete</b> flag; the scope note below lists what we could not see.</p><p><button class="btn primary" id="dlcbom">Download CBOM (cbom.json)</button></p>',
+     ev:["f1","f3","f4","f11"]},
+    {id:"Q7",t:"How will migration affect service continuity for our members?",state:"amber",
+     body:'<p><b>Needs your decision.</b> Hybrid TLS and code-signing changes are zero-downtime. However, retiring the <span class="mono">ssh-rsa</span> host key for partner SFTP requires a coordinated change window with two credit-union partners — one of which is you.</p><p>Someone at Northwind must commit to a maintenance window before this answer can be sent. Draft: "one 30-minute SFTP window, scheduled jointly, no member-facing downtime."</p>',
+     ev:["f7","f3"]},
+    {id:"Q11",t:"List quantum-vulnerable algorithms in use and their dependencies.",state:"green",
+     body:'<p>Six assets use quantum-vulnerable public-key cryptography in v4.12.3:</p><ol><li><b>JWT signing</b> — RS256 (RSA-2048), <span class="mono">jsonwebtoken@9.0.2</span>, 14 call sites</li><li><b>ACH file signing</b> — RSA-PSS 2048, <span class="mono">java.security.Signature</span></li><li><b>TLS api.northwind.io</b> — ECDHE-RSA / X25519, no hybrid</li><li><b>Partner SFTP</b> — <span class="mono">ssh-rsa</span> host key</li><li><b>Code signing</b> — ECDSA P-256 via cosign</li><li><b>Leaf certificate api.northwind.io</b> — RSA-2048, expires 2027-04-18</li></ol><p>Separately: the Plaid SDK is <b>unknown</b> (no source visibility) and legacy PDF export uses <b>SHA-1</b>, which is deprecated for classical reasons and already scheduled for removal.</p>',
+     ev:["f1","f2","f3","f7","f8","f9"]},
+    {id:"Q14",t:"Name the accountable executive owner for post-quantum readiness.",state:"amber",
+     body:'<p><b>Needs your decision.</b> We can name an owner, but that is a commitment, not a scan result. Current default in the Q19 plan is <b>'+owner+'</b>. Confirm or change it in Q19, then paste here.</p>',
+     ev:[]},
+    {id:"Q19",t:"Provide dated milestones for your PQC migration.",state:"amber",body:"",ev:["f3","f2","f7"]},
+    {id:"Q22",t:"Will migration change contract terms, SLAs or fees for us?",state:"amber",
+     body:'<p><b>Needs your decision.</b> This is commercial, not technical. Suggested position: no fee change, no SLA change; cryptographic agility language added at renewal so future algorithm swaps do not require a contract amendment.</p><p>Legal and the account owner must sign off before this leaves the building.</p>',
+     ev:[]},
+    {id:"Q28",t:"What support do you provide for customer-side implementation?",state:"green",
+     body:'<p>When an endpoint moves to hybrid key exchange we publish the change 60 days ahead, expose a staging host with the new cipher suites, and provide a one-page client compatibility matrix. No action is required from your middleware for TLS; the only coordinated item is the SFTP host-key rotation covered in Q7.</p><p>Your named solutions engineer runs a 30-minute readiness call per milestone.</p>',
+     ev:["f4","f7"]}
+  ];
+  var sel="Q4";
+
+  function fmt(d){
+    var parts=String(d).split("-");
+    if(parts.length!==3) return d;
+    var mn=["January","February","March","April","May","June","July","August","September","October","November","December"];
+    var m=parseInt(parts[1],10);
+    if(isNaN(m)||m<1||m>12) return d;
+    return parts[2].replace(/^0/,"")+" "+mn[m-1]+" "+parts[0];
+  }
+  function q19Answer(){
+    if(!q19done){
+      return '<p><b>Needs your decision.</b> Dates are a commitment. We pre-filled them from the scan — edit, assign an owner, and save.</p>'+
+      '<div id="msform">'+
+        MS.map(function(m,i){return '<div class="ms"><div><label for="t'+i+'">Milestone</label><input type="text" id="t'+i+'" value="'+m.t.replace(/"/g,"&quot;")+'"></div><div><label for="d'+i+'">Target date</label><input type="date" id="d'+i+'" value="'+m.d+'"></div></div>';}).join("")+
+        '<label for="own">Accountable owner</label><select id="own">'+
+          ["Priya Raman — VP Platform Security","Marcus Hale — CTO","Dana Okafor — Head of Compliance","Sam Whitfield — Director of Infrastructure"]
+          .map(function(o){return '<option'+(o===owner?" selected":"")+'>'+o+'</option>';}).join("")+
+        '</select>'+
+        '<div class="err hidden" id="mserr"></div>'+
+        '<p><button class="btn primary" id="saveMs">Save milestones</button></p>'+
+      '</div>';
+    }
+    return '<p>Northwind maintains a dated post-quantum migration plan for the Lending Platform, owned by <b>'+owner+'</b>:</p><ul>'+
+      MS.map(function(m){return '<li><b>'+m.t+'</b> — target <b>'+fmt(m.d)+'</b></li>';}).join("")+
+      '</ul><p>Each milestone is tracked against the CBOM: the hybrid TLS item closes finding <i>TLS — api.northwind.io</i>, the signing item closes <i>ACH file signing</i>, and the host-key item closes <i>Partner SFTP</i>. Progress is re-measured by scan on every release, not self-reported.</p>';
+  }
+
+  function counts(){
+    var g=QS.filter(function(q){return q.state==="green";}).length;
+    return {g:g,a:QS.length-g};
+  }
+  function renderCounter(){
+    var c=counts();
+    $("#counter").innerHTML='<span class="pill">'+c.g+' of 8 answered from evidence</span>'+
+      '<span class="pill">'+c.a+' need a human</span>'+
+      '<span class="pill">est. '+(c.a===0?"14":c.a<=2?"22":"35")+' minutes vs 6 hours</span>'+
+      '<span class="demo">Demo data</span>';
+  }
+  function renderList(){
+    var l=$("#qlist"); l.textContent="";
+    QS.forEach(function(q){
+      var b=document.createElement("button");
+      b.className="qitem"; b.type="button";
+      b.setAttribute("aria-current",q.id===sel);
+      b.innerHTML='<span class="qid">'+q.id+'</span><span class="qt">'+q.t+'</span>'+
+        '<span class="badge '+(q.state==="green"?"b-ok":"b-amber")+'">'+(q.state==="green"?"Answered from scan":"Needs your decision")+'</span>';
+      b.addEventListener("click",function(){sel=q.id;renderList();renderAnswer();});
+      l.appendChild(b);
+    });
+  }
+  function renderAnswer(){
+    var q=QS.filter(function(x){return x.id===sel;})[0];
+    var a=$("#answer");
+    var body=q.id==="Q19"?q19Answer():q.body;
+    var evs=(q.ev||[]).map(function(id){
+      var f=FIND.filter(function(x){return x.id===id;})[0];
+      return f?'<span class="evid" data-ev="'+f.id+'">🔗 '+f.asset+' · '+f.alg+'</span>':"";
+    }).join("");
+    a.innerHTML='<div class="small">'+q.id+' · '+(q.state==="green"?'<span class="badge b-ok">Answered from scan</span>':'<span class="badge b-amber">Needs your decision</span>')+'</div>'+
+      '<h2>'+q.t+'</h2><div class="ansbody">'+body+'</div>'+
+      (evs?'<div style="margin-top:12px"><div class="small">Evidence from scan</div>'+evs+'</div>':'');
+
+    var dl=document.getElementById("dlcbom");
+    if(dl) dl.addEventListener("click",function(){toast("cbom.json (CycloneDX 1.6) prepared — demo, no file written");});
+
+    var save=document.getElementById("saveMs");
+    if(save) save.addEventListener("click",saveMilestones);
+
+    Array.prototype.forEach.call(a.querySelectorAll(".evid"),function(el){
+      el.addEventListener("click",function(){
+        var id=el.getAttribute("data-ev");
+        setTab(2);
+        if(!scanned){renderFindings();$("#results").classList.remove("hidden");$("#prog").classList.add("hidden");scanned=true;}
+        var row=document.querySelector('tr.row[data-id="'+id+'"]');
+        if(row){
+          row.classList.remove("flash");
+          void row.offsetWidth;
+          row.classList.add("flash");
+          var nx=row.nextElementSibling;
+          if(nx&&nx.classList.contains("detail")) nx.classList.remove("hidden");
+          row.scrollIntoView({block:"center"});
+        }
+      });
+    });
+  }
+  function saveMilestones(){
+    var err=document.getElementById("mserr");
+    var next=[],bad="";
+    for(var i=0;i<MS.length;i++){
+      var t=(document.getElementById("t"+i).value||"").trim();
+      var d=(document.getElementById("d"+i).value||"").trim();
+      if(!t){bad="Give every milestone a name — a bank will not accept a blank line.";break;}
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){bad="Milestone "+(i+1)+" needs a real date (YYYY-MM-DD).";break;}
+      var y=parseInt(d.slice(0,4),10);
+      if(y<2026||y>2040){bad="Milestone "+(i+1)+": pick a date between 2026 and 2040.";break;}
+      next.push({t:t,d:d});
+    }
+    if(bad){err.textContent=bad;err.classList.remove("hidden");return;}
+    err.classList.add("hidden");
+    MS=next;
+    owner=document.getElementById("own").value;
+    q19done=true;
+    QS.forEach(function(q){if(q.id==="Q19")q.state="green";});
+    renderCounter();renderList();renderAnswer();
+    toast("Q19 saved — answered from evidence");
+  }
+  function renderPack(){renderCounter();renderList();renderAnswer();}
+
+  $("#shareBtn").addEventListener("click",function(){toast("Read-only readiness page link copied (demo)");});
+  $("#exportBtn").addEventListener("click",function(){toast("Exported to Conveyor, Vanta and .docx (demo)");});
+
+  renderCounter();
+})();
+</script>
+</body>
+</html>

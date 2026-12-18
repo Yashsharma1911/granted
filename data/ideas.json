@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T20:52:12.465Z",
+  "updated": "2026-12-18T20:51:02.980Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -1567,6 +1567,66 @@
       "sources_count": 29,
       "superseded_by": null,
       "sibling": "2026-12-17-foldable"
+    },
+    {
+      "id": "2026-12-18-quantumproof",
+      "number": 55,
+      "date": "2026-12-18",
+      "track": "venture",
+      "short_name": "Quantumproof",
+      "verdict": "dig_deeper",
+      "score": 8.2,
+      "scores": {
+        "pain": 8,
+        "market_pull": 8,
+        "timing": 9,
+        "gap": 8,
+        "wedge": 8
+      },
+      "effort": "2-4 weeks",
+      "category": "Compliance automation",
+      "tags": [
+        "compliance",
+        "security",
+        "fintech",
+        "agents"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the one person who owns inbound security questionnaires at a 30-400 person fintech or banking software vendor, Quantumproof scans the product's repos, dependencies and TLS endpoints, generates a versioned CycloneDX CBOM plus a dated PQC migration roadmap, and auto-answers the Nacha and CISA/NSA \"post-quantum questions to ask your vendors\" sets as a shareable, re-usable evidence pack.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-18-quantumproof/",
+      "sources_count": 19,
+      "superseded_by": null,
+      "sibling": "2026-12-18-upgrade"
+    },
+    {
+      "id": "2026-12-18-upgrade",
+      "number": 56,
+      "date": "2026-12-18",
+      "track": "build",
+      "short_name": "Upgrade",
+      "verdict": "dig_deeper",
+      "score": 8,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 8,
+        "freshness": 8,
+        "usefulness": 8
+      },
+      "effort": "a weekend",
+      "category": "Developer tools",
+      "tags": [
+        "dependencies",
+        "audio",
+        "changelogs",
+        "devtools"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "Drop your package.json and Upgrade reads back a 90-second, two-voice radio briefing of everything that actually changed in your dependencies since the versions you pinned — breaking changes first — plus a shareable \"how far behind you are\" card and a weekly episode you can subscribe to.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-18-upgrade/",
+      "sources_count": 12,
+      "superseded_by": null,
+      "sibling": "2026-12-18-quantumproof"
     }
   ]
 }

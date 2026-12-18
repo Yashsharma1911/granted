@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Upgrade Radio — your stack's weekly changelog</title>
+<style>
+:root{
+  --bg:#0b0d10; --panel:#12161b; --panel2:#171c23; --line:#242c36;
+  --text:#e8edf3; --muted:#8b97a6; --accent:#5ee0a0; --accent2:#7aa2ff;
+  --red:#ff5f56; --amber:#f2b13c; --green:#3ecf8e;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f5f7fa; --panel:#ffffff; --panel2:#f0f3f7; --line:#dde3ea;
+    --text:#111820; --muted:#5b6673; --accent:#0f9d62; --accent2:#2f5fd0;
+    --red:#d93025; --amber:#b57300; --green:#0f9d62;
+    --shadow:0 8px 24px rgba(17,24,32,.10);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  -webkit-text-size-adjust:100%;
+  line-height:1.45;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 40px}
+header.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0 6px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.02em}
+.dot-live{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(255,95,86,.6);animation:pulse 2.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,95,86,.55)}70%{box-shadow:0 0 0 10px rgba(255,95,86,0)}100%{box-shadow:0 0 0 0 rgba(255,95,86,0)}}
+.tag{font-size:12px;color:var(--muted);font-weight:400}
+.demo-chip{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+
+.statusbar{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  border:1px solid var(--line);background:var(--panel);border-radius:10px;
+  padding:8px 12px;font-size:12.5px;color:var(--muted);margin:8px 0 18px;
+}
+.statusbar .sep{opacity:.4}
+.btn{
+  font:inherit;font-size:13px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--text);padding:10px 14px;cursor:pointer;
+  min-height:44px;display:inline-flex;align-items:center;gap:8px;
+}
+.btn:hover{border-color:var(--accent2)}
+.btn.primary{background:var(--accent);color:#06130d;border-color:transparent;font-weight:700}
+@media (prefers-color-scheme: light){.btn.primary{color:#fff}}
+.btn.ghost{background:transparent}
+.btn[disabled],.btn.disabled{opacity:.45;cursor:not-allowed}
+.btn.disabled:hover{border-color:var(--line)}
+.small{font-size:11.5px;color:var(--muted)}
+
+/* SCREEN 1 */
+#screen1{min-height:62vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:16px}
+.hero-h{font-size:clamp(20px,5vw,30px);margin:0;letter-spacing:-.03em}
+.hero-s{color:var(--muted);font-size:14px;margin:0 0 4px;max-width:520px}
+.drop{
+  width:100%;max-width:640px;border:2px dashed var(--line);border-radius:16px;
+  background:linear-gradient(180deg,var(--panel),transparent);
+  padding:38px 20px;cursor:pointer;transition:.18s;
+}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--panel2);transform:translateY(-2px)}
+.drop h2{margin:10px 0 6px;font-size:17px}
+.drop p{margin:0;color:var(--muted);font-size:12.5px}
+.linklike{background:none;border:0;color:var(--accent2);font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer;padding:12px;min-height:44px}
+.term{
+  width:100%;max-width:640px;text-align:left;background:#05070a;border:1px solid var(--line);
+  border-radius:12px;padding:14px;font-size:12.5px;color:var(--accent);min-height:96px
+}
+@media (prefers-color-scheme: light){.term{background:#0b0d10;color:#5ee0a0}}
+.term div{opacity:0;animation:fadein .25s forwards}
+@keyframes fadein{to{opacity:1}}
+.bar{height:5px;background:#1d2630;border-radius:4px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+
+/* SCREEN 2 */
+.hide{display:none !important}
+h1.report{font-size:clamp(19px,4.4vw,30px);letter-spacing:-.03em;margin:4px 0 2px}
+h1.report b{color:var(--red)}
+.sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){.grid{grid-template-columns:1.25fr .95fr;align-items:start}}
+.colhead{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:14px}
+.colhead span{color:var(--muted);font-size:11.5px;font-weight:400}
+
+.card{
+  border:1px solid var(--line);background:var(--panel);border-radius:14px;
+  padding:13px 13px 12px;margin-bottom:10px;box-shadow:var(--shadow);position:relative;overflow:hidden
+}
+.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--lvl,var(--line))}
+.card.red{--lvl:var(--red)}.card.amber{--lvl:var(--amber)}.card.green{--lvl:var(--green)}
+.crow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.rank{font-size:11px;color:var(--muted);width:18px}
+.pkg{font-weight:700;font-size:15px;letter-spacing:-.01em}
+.vers{font-size:12px;color:var(--muted)}
+.vers .old{text-decoration:line-through;opacity:.7}
+.vers .new{color:var(--accent)}
+.pill{
+  margin-left:auto;font-size:11.5px;font-weight:700;border-radius:999px;padding:5px 10px;
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap
+}
+.pill.red{background:rgba(255,95,86,.14);color:var(--red);border:1px solid rgba(255,95,86,.35)}
+.pill.amber{background:rgba(242,177,60,.14);color:var(--amber);border:1px solid rgba(242,177,60,.35)}
+.pill.green{background:rgba(62,207,142,.14);color:var(--green);border:1px solid rgba(62,207,142,.35)}
+.why{margin:9px 0 8px;font-size:13px;color:var(--text);opacity:.92;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5}
+.why code{background:var(--panel2);padding:1px 5px;border-radius:5px;font-size:12px}
+.rn{font-size:12px;color:var(--accent2);text-decoration:none;display:inline-block;padding:6px 0;min-height:32px}
+.rn:hover{text-decoration:underline}
+.meter{height:4px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:2px}
+.meter i{display:block;height:100%;background:var(--lvl)}
+details.more{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:4px 13px}
+details.more summary{cursor:pointer;padding:12px 0;font-size:13px;list-style:none;min-height:44px;display:flex;align-items:center}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary:before{content:"▸ ";color:var(--muted)}
+details.more[open] summary:before{content:"▾ "}
+.mini{display:flex;gap:9px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px;flex-wrap:wrap}
+.mini .pkg{font-size:13px}
+
+/* Listen panel */
+.listen{position:sticky;top:12px;border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.lhead{display:flex;align-items:center;gap:12px}
+.play{
+  width:56px;height:56px;min-width:56px;border-radius:50%;border:0;cursor:pointer;
+  background:var(--accent);color:#06130d;display:flex;align-items:center;justify-content:center
+}
+@media (prefers-color-scheme: light){.play{color:#fff}}
+.play:active{transform:scale(.96)}
+.ep{font-size:13.5px;font-weight:700}
+.eptime{font-size:11.5px;color:var(--muted)}
+.wave{display:flex;align-items:flex-end;gap:2px;height:38px;margin:12px 0 4px}
+.wave i{flex:1;background:var(--line);border-radius:2px;min-height:4px;transition:background .2s}
+.wave i.on{background:var(--accent)}
+.wave i.cur{background:var(--accent2)}
+.transcript{max-height:46vh;overflow:auto;margin-top:8px;padding-right:4px}
+@media(min-width:900px){.transcript{max-height:52vh}}
+.line{
+  display:grid;grid-template-columns:62px 1fr;gap:9px;padding:8px;border-radius:10px;
+  font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:13.5px;line-height:1.5;
+  color:var(--muted);transition:.2s;cursor:pointer
+}
+.line .spk{font-family:ui-monospace,monospace;font-size:10.5px;letter-spacing:.04em;padding-top:2px}
+.line.a .spk{color:var(--accent2)}
+.line.b .spk{color:var(--amber)}
+.line.active{background:var(--panel2);color:var(--text)}
+.line.done{color:var(--muted);opacity:.75}
+.notice{font-size:11.5px;color:var(--muted);margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50;overflow:auto}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;max-width:660px;width:100%;box-shadow:var(--shadow)}
+.sheet h3{margin:2px 0 10px;font-size:15px}
+.sharecard{
+  aspect-ratio:1200/630;width:100%;border-radius:12px;overflow:hidden;color:#e8edf3;
+  background:radial-gradient(900px 400px at 110% -20%,#1d3a2d 0%,#0b0d10 60%);
+  border:1px solid #242c36;padding:4.2% 4.6%;display:flex;flex-direction:column;justify-content:space-between
+}
+.sc-top{display:flex;align-items:center;gap:8px;font-size:clamp(9px,1.5vw,13px);color:#8b97a6}
+.sc-big{font-size:clamp(26px,7.2vw,62px);font-weight:800;letter-spacing:-.04em;line-height:1;color:#fff}
+.sc-big em{font-style:normal;color:#ff5f56}
+.sc-sub{font-size:clamp(9px,1.7vw,15px);color:#8b97a6;margin-top:.4em}
+.dots{display:flex;gap:1.1%;margin:3% 0}
+.dots i{flex:1;aspect-ratio:1;border-radius:50%;max-width:16px}
+.sc-off{display:flex;gap:3%;font-size:clamp(8px,1.5vw,13px)}
+.sc-off div{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:2.5% 3%}
+.sc-off b{display:block;color:#fff;font-size:clamp(9px,1.7vw,15px)}
+.sc-foot{display:flex;justify-content:space-between;align-items:center;font-size:clamp(8px,1.4vw,12px);color:#8b97a6}
+.sheet-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:26px;background:var(--accent);color:#06130d;
+  padding:12px 18px;border-radius:999px;font-size:13px;font-weight:700;z-index:60;box-shadow:var(--shadow)
+}
+@media (prefers-color-scheme: light){.toast{color:#fff}}
+footer{margin-top:26px;text-align:center;font-size:11.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><span class="dot-live"></span>Upgrade Radio</div>
+    <span class="tag">— your stack's weekly changelog, as a 90-second two-host briefing</span>
+    <span class="demo-chip">Demo data</span>
+  </header>
+
+  <div class="statusbar" id="statusbar">
+    <span id="statusText">Last checked: never</span>
+    <span class="sep" id="statusSep" hidden>•</span>
+    <span id="nextEp" hidden>Next episode: Monday</span>
+    <button class="btn disabled" id="subBtn" disabled style="margin-left:auto;min-height:36px;padding:6px 12px;font-size:12px">Subscribe to weekly <span class="small">coming soon</span></button>
+  </div>
+
+  <!-- SCREEN 1 -->
+  <section id="screen1">
+    <h1 class="hero-h">What broke while you were shipping?</h1>
+    <p class="hero-s">Drop your <code>package.json</code>. We diff it against every release since your last pin and hand you a 90-second briefing.</p>
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="Drop your package.json">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <h2>Drop your package.json</h2>
+      <p>or tap to choose a file — nothing leaves your browser</p>
+    </div>
+    <button class="linklike" id="tryExample">Try an example (my-app)</button>
+    <div class="term hide" id="term" aria-live="polite">
+      <div id="termLines"></div>
+      <div class="bar"><i id="progBar"></i></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section id="screen2" class="hide">
+    <h1 class="report">You are <b>312 releases behind</b> across 24 dependencies.</h1>
+    <p class="sub">repo <strong>my-app</strong> · pinned 14 months ago · 4 red, 4 amber, 16 green</p>
+    <div class="grid">
+      <div>
+        <h2 class="colhead">This will bite you <span>ranked by blast radius</span></h2>
+        <div id="cards"></div>
+        <details class="more">
+          <summary>+7 more, mostly patches</summary>
+          <div id="rest"></div>
+        </details>
+        <div style="margin-top:14px"><button class="btn primary" id="shareBtn">Copy my Stack Report card</button></div>
+      </div>
+
+      <aside class="listen">
+        <div class="lhead">
+          <button class="play" id="playBtn" aria-label="Play briefing">
+            <svg id="playIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <div>
+            <div class="ep">Episode 1 — Your stack, this week</div>
+            <div class="eptime"><span id="timeLbl">01:28</span> · HOST A &amp; HOST B · <span id="playState">ready</span></div>
+          </div>
+        </div>
+        <div class="wave" id="wave" aria-hidden="true"></div>
+        <div class="transcript" id="transcript"></div>
+        <div class="notice" id="voiceNote">Spoken with your device's built-in voices. Tap a line to jump.</div>
+      </aside>
+    </div>
+    <footer>Prototype by Granted, inspired by your bookmarks</footer>
+  </section>
+
+  <footer id="foot1">Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var DEPS=[
+ {n:"next",o:"14.2.3",v:"16.1.0",s:94,l:"red",w:"Two majors behind. App Router caching defaults inverted in 15; <code>fetch</code> is no longer cached by default — your data-fetching pages will change behaviour silently."},
+ {n:"react",o:"18.2.0",v:"19.2.1",s:88,l:"red",w:"<code>useRef</code> now requires an argument; legacy string refs and <code>propTypes</code> removed. Expect type errors before runtime errors."},
+ {n:"zod",o:"3.22.4",v:"4.0.9",s:81,l:"red",w:"v4 rewrote error maps. Every custom <code>errorMap</code> and <code>.refine</code> message needs revisiting."},
+ {n:"tailwindcss",o:"3.4.1",v:"4.1.2",s:76,l:"amber",w:"v4 moved config into CSS. Your <code>tailwind.config.js</code> is no longer read."},
+ {n:"eslint",o:"8.57.0",v:"9.18.0",s:61,l:"amber",w:"Flat config is now the only config."},
+ {n:"prisma",o:"5.9.1",v:"6.4.0",s:58,l:"amber",w:"Minimum Node 18.18; <code>findUnique</code> throws differently."},
+ {n:"vite",o:"5.1.4",v:"7.0.2",s:52,l:"amber",w:"Two majors; plugin API changed in 6."},
+ {n:"@types/node",o:"20.11.0",v:"24.3.0",s:44,l:"amber",w:"Four majors, but only type-level. Mostly safe; a few stricter stream types."},
+ {n:"axios",o:"1.6.7",v:"1.7.9",s:19,l:"green",w:"Patches plus one CVE fix in 1.6.8 — you were exposed for 94 days."},
+ {n:"date-fns",o:"3.3.1",v:"3.6.0",s:12,l:"green",w:"Minor additions, no removals."},
+ {n:"dotenv",o:"16.4.1",v:"16.4.7",s:8,l:"green",w:"3 patches. Nothing to do."},
+ {n:"clsx",o:"2.1.0",v:"2.1.1",s:3,l:"green",w:"1 patch."}
+];
+var SORTED=DEPS.slice().sort(function(a,b){return b.s-a.s;});
+var TOP=SORTED.slice(0,5), REST=SORTED.slice(5);
+
+var SCRIPT_LINES=[
+ {s:"A",t:"Good morning. You are three hundred and twelve releases behind. That's not a stack, that's a time capsule."},
+ {s:"B",t:"Twenty-four dependencies, fourteen months of drift. Four of them are red. Let's start with the one that will hurt."},
+ {s:"A",t:"Next dot js. You're on fourteen point two, the world is on sixteen point one. Two majors."},
+ {s:"B",t:"The important part: in fifteen, caching defaults flipped. Fetch is no longer cached by default. Nothing crashes. Your pages just quietly get slower and fresher at the same time."},
+ {s:"A",t:"The worst kind of bug. The polite kind."},
+ {s:"B",t:"React is next. Eighteen point two to nineteen point two. useRef now demands an argument, string refs are gone, propTypes is gone."},
+ {s:"A",t:"Good news, TypeScript yells before your users do. Budget an afternoon, not a weekend."},
+ {s:"B",t:"Zod jumped to four. They rewrote error maps. Every custom errorMap and every refine message needs another look."},
+ {s:"A",t:"If your form validation copy matters to anyone in marketing, that's a conversation."},
+ {s:"B",t:"Tailwind four moved configuration into CSS. Your tailwind config dot js is sitting there being ignored. Beautifully. Silently."},
+ {s:"A",t:"Everything else is amber or green. ESLint wants flat config, Prisma wants Node eighteen point eighteen, Vite changed its plugin API."},
+ {s:"B",t:"And one last thing, and it's the small one. Axios. One point six point seven to one point seven point nine."},
+ {s:"A",t:"Patches, mostly. But one of them, in one point six point eight, was a CVE fix."},
+ {s:"B",t:"You were exposed for ninety-four days. Start there. See you Monday."}
+];
+
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+/* ---------- Screen 1 ---------- */
+var drop=$("drop"), term=$("term"), termLines=$("termLines"), progBar=$("progBar"), started=false;
+
+function startScan(){
+  if(started) return; started=true;
+  drop.style.opacity=".4"; drop.style.pointerEvents="none";
+  $("tryExample").disabled=true;
+  $("statusText").textContent="Last checked: never → checking now…";
+  term.classList.remove("hide");
+  var msgs=["$ upgrade-radio scan ./package.json","reading 24 dependencies…","fetching 312 releases…","scoring blast radius…","writing episode…"];
+  var i=0;
+  (function step(){
+    if(i<msgs.length){
+      var d=document.createElement("div");
+      d.textContent=msgs[i];
+      termLines.appendChild(d);
+      progBar.style.width=Math.round((i+1)/msgs.length*100)+"%";
+      i++; setTimeout(step,240);
+    }else{
+      setTimeout(showReport,220);
+    }
+  })();
+}
+function showReport(){
+  $("screen1").classList.add("hide");
+  $("foot1").classList.add("hide");
+  $("screen2").classList.remove("hide");
+  $("statusText").textContent="Last checked: just now";
+  $("statusSep").hidden=false; $("nextEp").hidden=false;
+  window.scrollTo(0,0);
+}
+drop.addEventListener("click",startScan);
+drop.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();startScan();}});
+drop.addEventListener("dragover",function(e){e.preventDefault();drop.classList.add("over");});
+drop.addEventListener("dragleave",function(){drop.classList.remove("over");});
+drop.addEventListener("drop",function(e){e.preventDefault();drop.classList.remove("over");startScan();});
+$("tryExample").addEventListener("click",startScan);
+["dragover","drop"].forEach(function(ev){window.addEventListener(ev,function(e){e.preventDefault();});});
+
+/* ---------- Cards ---------- */
+function cardHTML(d,rank){
+  return '<article class="card '+d.l+'">'+
+    '<div class="crow"><span class="rank">'+rank+'</span>'+
+    '<span class="pkg">'+esc(d.n)+'</span>'+
+    '<span class="vers"><span class="old">'+d.o+'</span> → <span class="new">'+d.v+'</span></span>'+
+    '<span class="pill '+d.l+'">blast radius '+d.s+'</span></div>'+
+    '<p class="why">'+d.w+'</p>'+
+    '<a class="rn" href="#" onclick="return false;">release notes ↗</a>'+
+    '<div class="meter"><i style="width:'+d.s+'%"></i></div>'+
+    '</article>';
+}
+$("cards").innerHTML=TOP.map(function(d,i){return cardHTML(d,i+1);}).join("");
+$("rest").innerHTML=REST.map(function(d){
+  return '<div class="mini"><span class="pill '+d.l+'">'+d.s+'</span>'+
+   '<span class="pkg">'+esc(d.n)+'</span>'+
+   '<span class="vers"><span class="old">'+d.o+'</span> → <span class="new">'+d.v+'</span></span>'+
+   '<span class="small" style="flex-basis:100%">'+d.w.replace(/<\/?code>/g,"")+'</span>'+
+   '<a class="rn" href="#" onclick="return false;">release notes ↗</a></div>';
+}).join("");
+
+/* ---------- Transcript + wave ---------- */
+var tEl=$("transcript");
+tEl.innerHTML=SCRIPT_LINES.map(function(l,i){
+  return '<div class="line '+(l.s==="A"?"a":"b")+'" data-i="'+i+'" role="button" tabindex="0">'+
+    '<span class="spk">HOST '+l.s+'</span><span>'+esc(l.t)+'</span></div>';
+}).join("");
+
+var wave=$("wave"), BARS=48, heights=[];
+for(var i=0;i<BARS;i++){
+  var h=18+Math.round(Math.abs(Math.sin(i*0.7))*62+ (i%5)*3);
+  heights.push(h);
+  var b=document.createElement("i"); b.style.height=h+"%"; wave.appendChild(b);
+}
+var waveBars=wave.querySelectorAll("i");
+
+/* ---------- Playback ---------- */
+var synth=window.speechSynthesis||null;
+var voices=[], vA=null, vB=null, idx=0, playing=false, paused=false, fallbackTimer=null;
+var supported=!!(synth&&typeof SpeechSynthesisUtterance!=="undefined");
+
+function pickVoices(){
+  try{ voices=synth?synth.getVoices()||[]:[]; }catch(e){ voices=[]; }
+  var en=voices.filter(function(v){return /^en/i.test(v.lang||"");});
+  var pool=en.length?en:voices;
+  vA=pool[0]||null;
+  vB=null;
+  for(var i=1;i<pool.length;i++){ if(pool[i].name!==(vA&&vA.name)){ vB=pool[i]; break; } }
+  var note=$("voiceNote");
+  if(!supported){ note.textContent="Your browser has no speech synthesis — the transcript still plays line by line."; }
+  else if(vA&&vB){ note.textContent="Voices: HOST A = "+vA.name+" · HOST B = "+vB.name+". Tap a line to jump."; }
+  else { note.textContent="Only one system voice found — hosts are separated by pitch. Tap a line to jump."; }
+}
+if(supported){
+  pickVoices();
+  if(typeof synth.onvoiceschanged!=="undefined"){ synth.onvoiceschanged=pickVoices; }
+}else{ pickVoices(); }
+
+function setIcon(isPlaying){
+  $("playIcon").innerHTML = isPlaying
+    ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>'
+    : '<path d="M8 5v14l11-7z"/>';
+}
+function markLine(i){
+  var lines=tEl.querySelectorAll(".line");
+  for(var k=0;k<lines.length;k++){
+    lines[k].classList.toggle("active",k===i);
+    lines[k].classList.toggle("done",k<i);
+  }
+  var cur=lines[i];
+  if(cur){
+    var top=cur.offsetTop-tEl.clientHeight/2+cur.clientHeight/2;
+    tEl.scrollTo({top:top<0?0:top,behavior:"smooth"});
+  }
+  var frac=(i+1)/SCRIPT_LINES.length;
+  for(var b=0;b<waveBars.length;b++){
+    waveBars[b].classList.toggle("on", b/waveBars.length<frac);
+    waveBars[b].classList.toggle("cur", Math.floor(frac*waveBars.length)===b);
+  }
+  var total=88, el=Math.round(frac*total);
+  $("timeLbl").textContent=fmt(el)+" / 01:28";
+}
+function fmt(s){var m=Math.floor(s/60),r=s%60;return (m<10?"0":"")+m+":"+(r<10?"0":"")+r;}
+
+function speakLine(i){
+  if(i>=SCRIPT_LINES.length){ finish(); return; }
+  idx=i; markLine(i);
+  var l=SCRIPT_LINES[i];
+  if(!supported){
+    fallbackTimer=setTimeout(function(){ if(playing&&!paused) speakLine(i+1); }, 1200+l.t.length*32);
+    return;
+  }
+  var u=new SpeechSynthesisUtterance(l.t);
+  if(l.s==="A"){ if(vA) u.voice=vA; u.pitch=vB?1:1.15; u.rate=1.04; }
+  else { if(vB) u.voice=vB; else if(vA) u.voice=vA; u.pitch=vB?1:0.78; u.rate=1.0; }
+  u.onend=function(){ if(playing&&!paused){ speakLine(i+1); } };
+  u.onerror=function(){ if(playing&&!paused){ setTimeout(function(){speakLine(i+1);},120); } };
+  try{ synth.speak(u); }catch(e){ fallbackTimer=setTimeout(function(){ if(playing&&!paused) speakLine(i+1); },1400); }
+}
+function finish(){
+  playing=false; paused=false; setIcon(false);
+  $("playState").textContent="finished";
+  tEl.querySelectorAll(".line").forEach(function(n){n.classList.remove("active");n.classList.add("done");});
+  for(var b=0;b<waveBars.length;b++){waveBars[b].classList.remove("cur");waveBars[b].classList.add("on");}
+  $("timeLbl").textContent="01:28 / 01:28";
+  idx=0;
+}
+function hardStop(){
+  clearTimeout(fallbackTimer);
+  if(supported){ try{ synth.cancel(); }catch(e){} }
+}
+$("playBtn").addEventListener("click",function(){
+  if(!playing){
+    playing=true; paused=false; setIcon(true); $("playState").textContent="on air";
+    hardStop();
+    setTimeout(function(){ speakLine(idx>=SCRIPT_LINES.length?0:idx); },60);
+  } else if(!paused){
+    paused=true; setIcon(false); $("playState").textContent="paused";
+    if(supported){ try{ synth.pause(); }catch(e){} }
+    clearTimeout(fallbackTimer);
+  } else {
+    paused=false; setIcon(true); $("playState").textContent="on air";
+    if(supported){
+      try{ synth.resume(); }catch(e){}
+      setTimeout(function(){ if(playing&&!paused&&!synth.speaking){ speakLine(idx); } },260);
+    } else { speakLine(idx); }
+  }
+});
+tEl.addEventListener("click",function(e){
+  var row=e.target.closest(".line"); if(!row) return;
+  jump(parseInt(row.getAttribute("data-i"),10));
+});
+tEl.addEventListener("keydown",function(e){
+  if(e.key!=="Enter"&&e.key!==" ") return;
+  var row=e.target.closest(".line"); if(!row) return;
+  e.preventDefault(); jump(parseInt(row.getAttribute("data-i"),10));
+});
+function jump(i){
+  if(isNaN(i)) return;
+  hardStop(); paused=false; playing=true; setIcon(true); $("playState").textContent="on air";
+  setTimeout(function(){ speakLine(i); },80);
+}
+window.addEventListener("beforeunload",hardStop);
+markLine(-1);
+$("timeLbl").textContent="01:28";
+
+/* ---------- Share card ---------- */
+function dotsHTML(){
+  var out="",c;
+  for(var i=0;i<24;i++){
+    c = i<4 ? "#ff5f56" : (i<8 ? "#f2b13c" : "#3ecf8e");
+    out+='<i style="background:'+c+'"></i>';
+  }
+  return out;
+}
+$("shareBtn").addEventListener("click",function(){
+  hardStop(); playing=false; paused=false; setIcon(false); $("playState").textContent="paused";
+  var m=document.createElement("div");
+  m.className="modal"; m.setAttribute("role","dialog"); m.setAttribute("aria-label","Share card");
+  m.innerHTML='<div class="sheet">'+
+    '<h3>Your Stack Report card</h3>'+
+    '<div class="sharecard">'+
+      '<div><div class="sc-top">● UPGRADE RADIO · repo my-app</div>'+
+      '<div class="sc-big" style="margin-top:.35em"><em>312</em> releases behind</div>'+
+      '<div class="sc-sub">across 24 dependencies · pinned 14 months ago</div></div>'+
+      '<div class="dots">'+dotsHTML()+'</div>'+
+      '<div class="sc-off">'+
+        TOP.slice(0,3).map(function(d){return '<div><b>'+esc(d.n)+'</b>'+d.o+' → '+d.v+' · blast '+d.s+'</div>';}).join("")+
+      '</div>'+
+      '<div class="sc-foot"><span>upgrade.radio</span><span>Episode 1 · 01:28</span></div>'+
+    '</div>'+
+    '<div class="sheet-actions"><button class="btn primary" id="copyImg">Copy image</button>'+
+    '<button class="btn ghost" id="closeModal">Close</button>'+
+    '<span class="small" style="align-self:center">Demo data · export is simulated</span></div>'+
+  '</div>';
+  document.body.appendChild(m);
+  m.addEventListener("click",function(e){ if(e.target===m) m.remove(); });
+  m.querySelector("#closeModal").addEventListener("click",function(){m.remove();});
+  m.querySelector("#copyImg").addEventListener("click",function(){
+    var t=document.createElement("div"); t.className="toast"; t.textContent="Copied ✓";
+    document.body.appendChild(t);
+    setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },1600);
+  });
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){ var m=document.querySelector(".modal"); if(m) m.remove(); }
+});
+})();
+</script>
+</body>
+</html>
