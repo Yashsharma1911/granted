@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headroom — Large-Load Intake &amp; Readiness Screening</title>
+<style>
+:root{
+--bg:#f6f7f9;--panel:#ffffff;--ink:#12161c;--muted:#5d6775;--line:#e2e6ec;
+--accent:#1f6f4f;--accent-ink:#ffffff;--chip:#eef1f5;--warn:#b4530a;--bad:#a81f2d;--good:#1f6f4f;
+--shadow:0 1px 2px rgba(10,20,30,.06),0 8px 24px rgba(10,20,30,.07);
+}
+@media (prefers-color-scheme:dark){
+:root{--bg:#0e1116;--panel:#161b22;--ink:#e8edf3;--muted:#99a4b2;--line:#262d37;
+--accent:#3fa37a;--accent-ink:#06130e;--chip:#1e252e;--warn:#e2944a;--bad:#ef6b75;--good:#4fbd8e;
+--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+header.top{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar{max-width:1180px;margin:0 auto;padding:10px 14px}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{width:26px;height:26px;flex:0 0 auto}
+.brand h1{font-size:16px;margin:0;letter-spacing:-.2px}
+.brand p{margin:0;font-size:13px;color:var(--muted)}
+.demo{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+nav.tabs{display:flex;gap:6px;max-width:1180px;margin:8px auto 0;padding:0 14px 8px;overflow-x:auto}
+nav.tabs button{flex:0 0 auto;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:14px 14px 60px}
+section[hidden]{display:none}
+.lead{font-size:13px;color:var(--muted);margin:2px 0 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+/* inbox */
+.mail{padding:14px;border-bottom:1px solid var(--line)}
+.mail:last-child{border-bottom:0}
+.mail h3{margin:0;font-size:15px}
+.mrow{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.mmeta{font-size:12px;color:var(--muted)}
+.msub{font-size:13px;font-weight:600;margin:3px 0 6px}
+.mbody{font-size:13.5px;color:var(--muted);white-space:pre-wrap;margin:0}
+.attach{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--muted);background:var(--chip);border-radius:8px;padding:4px 8px}
+.sticky-cta{position:sticky;bottom:0;padding:12px 0 14px;background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:20}
+button.primary{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;font-size:16px;cursor:pointer;box-shadow:var(--shadow)}
+button.primary[disabled]{opacity:.75;cursor:progress}
+.scanline{height:4px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:10px}
+.scanline i{display:block;height:100%;width:0%;background:var(--accent);transition:width .15s linear}
+.scanmsg{font-size:12px;color:var(--muted);margin-top:6px;min-height:18px;text-align:center}
+/* summary strip */
+.strip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.stat{flex:1 1 150px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:19px;letter-spacing:-.3px}
+.stat span{font-size:12px;color:var(--muted)}
+.qhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:13.5px;color:var(--muted);cursor:pointer;user-select:none}
+.toggle input{width:20px;height:20px;accent-color:var(--accent)}
+.tablewrap{overflow-x:auto;border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:860px;background:var(--panel)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;background:var(--panel);position:sticky;top:0}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--chip)}
+tr.dim{opacity:.32}
+.score{display:flex;align-items:center;gap:8px;min-width:120px}
+.score b{font-variant-numeric:tabular-nums;width:26px}
+.bar{flex:1;height:8px;border-radius:5px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 7px;border-radius:7px;background:var(--chip);color:var(--muted);margin:2px 3px 2px 0;line-height:1.35}
+.chip.red{background:rgba(168,31,45,.13);color:var(--bad)}
+.chip.amber{background:rgba(180,83,10,.14);color:var(--warn)}
+.ok{color:var(--good);font-weight:700}
+.wn{color:var(--warn);font-weight:700}
+.no{color:var(--bad);font-weight:700}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(8,12,18,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:50;transform:translateX(102%);transition:transform .25s ease;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dhead{padding:14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.dhead h2{margin:0;font-size:16px}
+.dhead p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.xbtn{margin-left:auto;min-width:44px;min-height:44px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;font-size:18px;cursor:pointer}
+.dbody{padding:14px;overflow:auto;flex:1}
+.fld{padding:9px 0;border-bottom:1px dashed var(--line)}
+.fld .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.fld .v{font-size:14px}
+.fld.miss .v{color:var(--muted);font-style:italic}
+.ask{font-size:12.5px;color:var(--warn);margin-top:3px}
+.dfoot{padding:12px 14px;border-top:1px solid var(--line);background:var(--panel)}
+button.sec{width:100%;min-height:48px;border-radius:11px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+pre.email{white-space:pre-wrap;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:11px;margin:10px 0 0;max-height:300px;overflow:auto}
+.copied{font-size:12px;color:var(--good);margin-top:6px;min-height:16px}
+/* packet */
+.packet{padding:18px}
+.phead{display:flex;gap:12px;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px;flex-wrap:wrap}
+.phead h2{margin:0;font-size:18px}
+.phead .sub{font-size:12.5px;color:var(--muted)}
+.pscore{margin-left:auto;text-align:right}
+.pscore b{font-size:34px;line-height:1;letter-spacing:-1px;color:var(--good)}
+.pscore span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+h4.sec{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:18px 0 8px}
+.grid2{display:grid;grid-template-columns:1fr;gap:0}
+@media(min-width:620px){.grid2{grid-template-columns:1fr 1fr;gap:0 22px}}
+.prow{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.prow span{color:var(--muted);flex:0 0 46%}
+.prow b{font-weight:600}
+.subscore{display:flex;align-items:center;gap:10px;padding:7px 0}
+.subscore span{flex:0 0 44%;font-size:13px;color:var(--muted)}
+.rec{margin-top:16px;padding:12px;border-radius:11px;background:rgba(31,111,79,.10);border:1px solid rgba(31,111,79,.3);font-size:14px}
+.rec b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--good);margin-bottom:3px}
+table.audit{min-width:0;width:100%}
+table.audit td,table.audit th{font-size:12.5px;padding:7px 8px}
+button.ghost{margin-top:16px;min-height:46px;padding:0 18px;border-radius:10px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-weight:600;cursor:not-allowed}
+footer{text-align:center;font-size:12px;color:var(--muted);padding:22px 14px 30px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 17V8M17 17V8M7 12.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <div>
+        <h1>Headroom</h1>
+        <p>Turns scattered large-load inquiries into one ranked, screened queue.</p>
+      </div>
+      <span class="demo">Demo data</span>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-inbox" aria-selected="true" aria-controls="p-inbox">Inbox (before)</button>
+    <button role="tab" id="tab-queue" aria-selected="false" aria-controls="p-queue">Queue (after)</button>
+    <button role="tab" id="tab-packet" aria-selected="false" aria-controls="p-packet">Packet</button>
+  </nav>
+</header>
+
+<main>
+  <section id="p-inbox" role="tabpanel" aria-labelledby="tab-inbox">
+    <p class="lead">Prairie Ridge Electric Cooperative · largeload@prairieridge.coop · 7 unread inquiries, no two in the same format.</p>
+    <div class="card" id="mailList"></div>
+    <div class="sticky-cta">
+      <button class="primary" id="scoreBtn">Score all 7 inquiries</button>
+      <div class="scanline" hidden id="scanWrap"><i id="scanBar"></i></div>
+      <div class="scanmsg" id="scanMsg"></div>
+    </div>
+  </section>
+
+  <section id="p-queue" role="tabpanel" aria-labelledby="tab-queue" hidden>
+    <div class="strip" id="strip"></div>
+    <div class="qhead">
+      <label class="toggle"><input type="checkbox" id="hideWeak"> Hide inquiries below score 40</label>
+      <span class="demo">Scored locally · demo data</span>
+    </div>
+    <div class="tablewrap card">
+      <table id="qTable">
+        <thead><tr>
+          <th>Project</th><th>Entity / parent</th><th>MW init → final</th><th>Site control</th><th>Ramp</th><th>Credit evidence</th><th>Readiness</th><th>Flags</th>
+        </tr></thead>
+        <tbody id="qBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">Tap any row to open the 18-field screening schema and draft a chase email for the missing fields.</p>
+  </section>
+
+  <section id="p-packet" role="tabpanel" aria-labelledby="tab-packet" hidden>
+    <div class="card packet" id="packet"></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Project screening detail">
+  <div class="dhead">
+    <div><h2 id="dTitle">—</h2><p id="dSub">—</p></div>
+    <button class="xbtn" id="dClose" aria-label="Close">✕</button>
+  </div>
+  <div class="dbody" id="dBody"></div>
+  <div class="dfoot"><button class="sec" id="chaseBtn">Draft chase email</button></div>
+</aside>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+
+<script>
+(function(){
+"use strict";
+
+var SCHEMA = [
+ "Legal entity","Parent / guarantor","Project address / APN","Site control document","Initial MW",
+ "Final MW","Quarterly MW ramp","Target energization","Load shape / duty cycle","Curtailability",
+ "Redundancy / backup generation","Power quality requirements","Credit rating or evidence","Deposit willingness",
+ "Interconnection voltage","On-site generation / storage","Permitting status","Parallel requests at other utilities"
+];
+
+var P = [
+{id:"northline",name:"Northline Compute",score:82,mwi:90,mwf:240,entity:"Northline Compute LLC / Northline Holdings Inc.",
+ site:"ok",siteTxt:"✓ Lease option",ramp:"Quarterly, 8 quarters",credit:"BBB+ parent guarantee",flags:[],
+ from:"d.ruiz@northlinecompute.com",date:"Dec 16",
+ subj:"Northline Compute — Prairie Ridge service inquiry (90 MW initial)",
+ attach:"Northline_PrairieRidge_Summary.pdf · 6 pages",
+ body:"Attaching our standard service inquiry package. Initial demand 90 MW energizing Q3 2027, stepping to 240 MW at full build in eight quarters (quarterly ramp table on page 3). Site is the 212-acre Tract B at 4411 County Road 9, APN 18-224-003, held under a recorded lease option through March 2028. Load is AI training and inference: flat base with roughly 15% swing, no curtailment commitment at this stage, 2N on-site diesel for ride-through only. Parent is Northline Holdings (BBB+, S&P); we can provide a parent guarantee and are prepared to post a screening deposit on your schedule. Requesting 345 kV service. Happy to meet your engineering team in January.",
+ fields:{1:"Northline Compute LLC",2:"Northline Holdings Inc. (BBB+, S&P)",3:"4411 County Road 9 · APN 18-224-003",4:"Recorded lease option through Mar 2028",5:"90 MW",6:"240 MW",7:"8 quarters: 90/120/140/165/185/205/225/240",8:"Q3 2027",9:"Flat base, ±15% swing (AI training + inference)",10:null,11:"2N diesel, ride-through only",12:null,13:"Parent guarantee, BBB+ S&P",14:"Willing to post screening deposit",15:"345 kV",16:null,17:null,18:null},
+ asks:{10:"Will any portion of the load accept interruption, and under what notice and duration terms?",12:"What are your voltage sag ride-through and harmonic limits at the point of delivery?",16:"Is any on-site generation or storage planned to serve load, or is it backup only?",17:"Current permitting status: zoning, air permit for backup generation, and local approvals.",18:"Do you have a substantially similar request pending with another utility for this load?"},
+ subs:[["Location & site control",92],["Load definition",88],["Investment / credit",86],["Timing realism",78],["Flexibility",54]]},
+
+{id:"stonefield",name:"Stonefield Industrial",score:64,mwi:60,mwf:60,entity:"Stonefield Industrial Growers LP / no parent named",
+ site:"ok",siteTxt:"✓ Deed recorded",ramp:"Single step",credit:"Bank letter, no rating",flags:[["RAMP MISSING","amber"]],
+ from:"p.oyelaran@stonefieldgrowers.com",date:"Dec 15",
+ subj:"Service inquiry — Stonefield greenhouse expansion, Phase II",
+ attach:"County_conditional_use_approval.pdf",
+ body:"Following up on our November call. Stonefield Industrial Growers owns the 94-acre parcel at 7720 State Route 41 outright, deed recorded 2019, APN 21-109-044. Phase II adds controlled-environment greenhouse and a packing line, roughly 60 MW total at full operation. Conditional use permit was approved by the county on October 2 and our air permit is not required at this load. We have a letter from Farmers &amp; Merchants confirming the construction facility. What we do not yet have is an hourly load profile — the lighting vendor is still finalising the schedule — and we do not know what deposit you would require. Can you tell us the next step?",
+ fields:{1:"Stonefield Industrial Growers LP",2:null,3:"7720 State Route 41 · APN 21-109-044",4:"Fee ownership, deed recorded 2019",5:"60 MW",6:"60 MW",7:null,8:null,9:null,10:null,11:null,12:null,13:"Bank facility letter (Farmers & Merchants)",14:null,15:null,16:null,17:"County conditional use approved Oct 2",18:null},
+ asks:{2:"Is there a parent or guarantor entity behind the LP, or does the LP stand alone?",7:"Quarterly MW ramp from first energization to full 60 MW.",8:"Target first-energization date and in-service date for full load.",9:"Hourly or at minimum seasonal load shape for horticultural lighting and packing line.",10:"Can lighting load be curtailed or shifted, and with how much notice?",11:"Is any backup generation planned on site?",12:"Any power quality or voltage requirements for the packing line drives?",14:"Are you willing to post a screening deposit to enter feasibility study?",15:"Preferred interconnection voltage at the point of delivery.",16:"Any on-site solar or storage planned for this phase?",18:"Any parallel service request pending with another provider?"},
+ subs:[["Location & site control",95],["Load definition",38],["Investment / credit",58],["Timing realism",40],["Flexibility",45]]},
+
+{id:"halberd",name:"Halberd Digital Infrastructure",score:51,mwi:45,mwf:45,entity:"Halberd Digital Infra LLC / parent undisclosed",
+ site:"warn",siteTxt:"⚠ LOI only",ramp:"Single step",credit:"None provided",flags:[["RAMP MISSING","amber"]],
+ from:"trey@halberddigital.io",date:"Dec 17",
+ subj:"45MW flexible load — fast interconnect?",
+ attach:null,
+ body:"Hey — we run digital asset and flex compute sites and are looking at the old Kessler feed area. 45 MW, single phase of build, we can be live fast and we are fully curtailable: you call, we drop to zero in under two minutes, and we will sign up for whatever interruptible tariff you have. We have an LOI on a 30-acre site near the Kessler substation, not signed yet, seller wants certainty on power first. Realistically we would energize inside 10 months. I know you will ask about credit — we are privately held and do not publish financials, but we can talk about a deposit. What is your process?",
+ fields:{1:"Halberd Digital Infra LLC",2:null,3:"~30 acres near Kessler substation (no APN)",4:"Unsigned LOI only",5:"45 MW",6:"45 MW",7:null,8:"~10 months from agreement",9:"Continuous, digital asset mining",10:"Full curtailment, <2 min to zero",11:null,12:null,13:null,14:"Open to discussing a deposit",15:null,16:null,17:null,18:null},
+ asks:{2:"Name the parent or ultimate beneficial owner of Halberd Digital Infra LLC.",3:"Exact parcel address and APN for the Kessler-area site.",4:"Executed option or purchase agreement — an unsigned LOI is not site control.",7:"Quarterly MW ramp, even for a single-phase build.",11:"Any backup generation or storage on site?",12:"Harmonic and flicker limits your equipment can tolerate.",13:"Audited financials, a letter of credit, or a guarantor for the 45 MW obligation.",15:"Preferred interconnection voltage.",17:"Zoning and local approval status for the site.",18:"Any similar request pending with another utility in the region?"},
+ subs:[["Location & site control",30],["Load definition",62],["Investment / credit",22],["Timing realism",55],["Flexibility",96]]},
+
+{id:"vireo",name:"Vireo Data Partners",score:38,mwi:150,mwf:150,entity:"Vireo Data Partners II LLC / parent undisclosed",
+ site:"warn",siteTxt:"⚠ Contested APN",ramp:"Not given",credit:"None provided",
+ flags:[["DUPLICATE PARCEL — matches Vireo / Cardinal","red"],["RAMP MISSING","amber"]],
+ from:"interconnect@vireodata.com",date:"Dec 18",
+ subj:"RE: 150 MW campus — APN 18-224-017",
+ attach:null,
+ body:"Please log a new load service request for Vireo Data Partners II LLC, 150 MW, at APN 18-224-017 on County Road 9. We expect to energize in phases but phasing is not finalised internally so please treat the full 150 MW as the request for study purposes. We understand there may be a prior filing associated with this parcel; that was a different sponsor and we believe it is no longer active. We are not in a position to share ownership or financial detail at this stage but can do so under NDA. Please confirm receipt and your study timeline so we can brief our investment committee this month.",
+ fields:{1:"Vireo Data Partners II LLC",2:null,3:"County Road 9 · APN 18-224-017",4:null,5:"150 MW",6:"150 MW",7:null,8:null,9:null,10:null,11:null,12:null,13:null,14:null,15:null,16:null,17:null,18:"Acknowledges prior filing on same APN; status disputed"},
+ asks:{2:"Name the parent and ultimate beneficial owner of Vireo Data Partners II LLC.",4:"Recorded deed, executed option or lease demonstrating site control at APN 18-224-017.",7:"Quarterly MW ramp to 150 MW.",8:"Target energization date.",9:"Load shape and duty cycle.",10:"Any curtailable portion of the load?",11:"Backup generation plans.",12:"Power quality requirements.",13:"Credit rating, audited financials or letter of credit.",14:"Willingness to post a screening deposit.",15:"Requested interconnection voltage.",16:"On-site generation or storage.",17:"Permitting status at the parcel.",18:"Written confirmation of the relationship, if any, to the earlier request logged 3 weeks ago on APN 18-224-017 (Project Cardinal LLC)."},
+ subs:[["Location & site control",24],["Load definition",30],["Investment / credit",12],["Timing realism",28],["Flexibility",20]]},
+
+{id:"meridian",name:"Meridian AI Campus",score:31,mwi:500,mwf:500,entity:"Meridian AI Campus Co / parent undisclosed",
+ site:"no",siteTxt:"✗ None",ramp:"Not given",credit:"None provided",
+ flags:[["NO SITE CONTROL","red"],["RAMP MISSING","amber"]],
+ from:"k.almeida@meridianaicampus.com",date:"Dec 18",
+ subj:"Threshold question + 500 MW campus timeline",
+ attach:null,
+ body:"Two things. First, a question: your tariff mentions a 10 MW threshold for large load review — does that apply per meter or per campus? Second, we are developing a 500 MW AI training campus and need target energization 14 months out, which we know is aggressive. We are evaluating three sites in your territory and have not signed on any of them yet; site selection depends in part on what you tell us about available headroom. Load would be built out continuously rather than in discrete phases. Our equity partner is well known but we are not naming them until the site is locked. What do you need from us to get into a study queue?",
+ fields:{1:"Meridian AI Campus Co",2:null,3:null,4:null,5:"500 MW",6:"500 MW",7:null,8:"14 months from inquiry",9:"Continuous AI training",10:null,11:null,12:null,13:null,14:null,15:null,16:null,17:null,18:null},
+ asks:{2:"Name the equity partner or guarantor behind Meridian AI Campus Co.",3:"Specific parcel address and APN for the preferred site.",4:"Recorded site control document or executed option on the chosen parcel.",7:"Quarterly MW ramp from first energization to 500 MW.",9:"Expected load shape, minimum turndown and coincidence with system peak.",10:"Any curtailable portion of the load?",11:"Backup generation plans.",12:"Power quality requirements.",13:"Credit rating, audited financials or letter of credit.",14:"Willingness to post a screening deposit.",15:"Requested interconnection voltage.",16:"On-site generation or storage.",17:"Permitting status.",18:"Confirmation of any substantially similar request pending at another utility for this same load."},
+ subs:[["Location & site control",6],["Load definition",34],["Investment / credit",18],["Timing realism",22],["Flexibility",25]]},
+
+{id:"cardinal",name:"Project Cardinal LLC",score:24,mwi:300,mwf:300,entity:"Project Cardinal LLC / end user undisclosed",
+ site:"no",siteTxt:"✗ None",ramp:"Not given",credit:"None provided",
+ flags:[["DUPLICATE PARCEL — matches Vireo / Cardinal","red"],["NO SITE CONTROL","red"],["RAMP MISSING","amber"]],
+ from:"gwen.tasker@axlersiteselect.com",date:"Nov 27",
+ subj:"FW: FW: Project Cardinal — power availability",
+ attach:null,
+ body:"Forwarding the thread below for your review. ----- Original message ----- Gwen, as discussed the client is looking at about 300MW, maybe more depending on how phase two lands, in the general County Road 9 corridor — we had looked at the 18-224 parcels. Timing is 2027-ish. They are not ready to be named and we are not taking site control until power is confirmed. Can you get the co-op to tell us what is available on that corridor? ----- End ----- Please treat Project Cardinal LLC as the requesting entity for now. Let me know what the co-op needs and I will relay. Gwen Tasker, Principal, Axler Site Selection Advisors.",
+ fields:{1:"Project Cardinal LLC (shell)",2:null,3:"\u201cCounty Road 9 corridor, 18-224 parcels\u201d — no APN",4:null,5:"~300 MW (\u201cmaybe more\u201d)",6:null,7:null,8:"\u201c2027-ish\u201d",9:null,10:null,11:null,12:null,13:null,14:null,15:null,16:null,17:null,18:null},
+ asks:{2:"Identify the end user behind Project Cardinal LLC.",3:"A specific APN, not a corridor.",4:"Recorded site control or executed option.",6:"Confirm final MW at full build, not \u201cmaybe more\u201d.",7:"Quarterly MW ramp.",8:"A dated target energization, not a year range.",9:"Load shape and duty cycle.",10:"Any curtailable portion?",11:"Backup generation plans.",12:"Power quality requirements.",13:"Credit evidence for the end user, not the consultant.",14:"Willingness to post a screening deposit.",15:"Requested interconnection voltage.",16:"On-site generation or storage.",17:"Permitting status.",18:"Relationship, if any, to the Vireo Data Partners II request on APN 18-224-017."},
+ subs:[["Location & site control",10],["Load definition",14],["Investment / credit",8],["Timing realism",20],["Flexibility",15]]},
+
+{id:"broker",name:"Anonymous (broker)",score:11,mwi:1000,mwf:1000,entity:"Undisclosed / \u201cFortune 50 client\u201d",
+ site:"no",siteTxt:"✗ None",ramp:"Not given",credit:"None provided",
+ flags:[["EXCEEDS SYSTEM PEAK (requested 1,000 MW vs 680 MW peak)","red"],["BROKER — end user undisclosed","red"],["NO SITE CONTROL","red"],["RAMP MISSING","amber"]],
+ from:"deals@continentalpowerbrokers.net",date:"Dec 17",
+ subj:"1,000 MW requirement — response needed within 5 business days",
+ attach:null,
+ body:"Good afternoon. I represent a Fortune 50 client with an immediate 1,000 MW requirement and I am canvassing utilities across four states. I cannot name the client or the site at this stage; both are under strict NDA and the client will not sign anything before seeing indicative capacity numbers. What I need from you is a written statement of available capacity, indicative delivered price, and earliest energization, within five business days. Whoever responds fastest gets shortlisted. I would note that my client is prepared to move quickly and has the balance sheet to back it. Please reply to this address only.",
+ fields:{1:null,2:null,3:null,4:null,5:"1,000 MW",6:null,7:null,8:"\u201cEarliest possible\u201d",9:null,10:null,11:null,12:null,13:null,14:null,15:null,16:null,17:null,18:null},
+ asks:{1:"Name the legal entity that would sign a service agreement.",2:"Name the parent or guarantor.",3:"Parcel address and APN.",4:"Site control document.",6:"Final MW at full build.",7:"Quarterly MW ramp.",8:"A dated target energization.",9:"Load shape and duty cycle.",10:"Curtailable portion, if any.",11:"Backup generation plans.",12:"Power quality requirements.",13:"Credit evidence for the named end user.",14:"Willingness to post a screening deposit.",15:"Requested interconnection voltage.",16:"On-site generation or storage.",17:"Permitting status.",18:"Confirm how many other utilities hold this same 1,000 MW request."},
+ subs:[["Location & site control",2],["Load definition",10],["Investment / credit",5],["Timing realism",12],["Flexibility",8]]}
+];
+
+var INBOX_ORDER = ["cardinal","northline","broker","halberd","vireo","stonefield","meridian"];
+function byId(id){for(var i=0;i<P.length;i++){if(P[i].id===id)return P[i];}return null;}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function col(s){return s>=70?"var(--good)":s>=40?"var(--warn)":"var(--bad)";}
+
+/* ---------- inbox ---------- */
+(function renderInbox(){
+  var h="";
+  for(var i=0;i<INBOX_ORDER.length;i++){
+    var p=byId(INBOX_ORDER[i]); if(!p)continue;
+    h+='<article class="mail"><div class="mrow"><h3>'+esc(p.name)+'</h3><span class="mmeta">'+esc(p.from)+' · '+esc(p.date)+'</span></div>'+
+       '<div class="msub">'+esc(p.subj)+'</div><p class="mbody">'+esc(p.body)+'</p>'+
+       (p.attach?'<span class="attach"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.5 12 21a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg>'+esc(p.attach)+'</span>':'')+
+       '</article>';
+  }
+  document.getElementById("mailList").innerHTML=h;
+})();
+
+/* ---------- tabs ---------- */
+var tabs=[["tab-inbox","p-inbox"],["tab-queue","p-queue"],["tab-packet","p-packet"]];
+function show(which){
+  for(var i=0;i<tabs.length;i++){
+    var on=tabs[i][0]==="tab-"+which;
+    document.getElementById(tabs[i][0]).setAttribute("aria-selected",on?"true":"false");
+    document.getElementById(tabs[i][1]).hidden=!on;
+  }
+  window.scrollTo(0,0);
+}
+for(var t=0;t<tabs.length;t++){
+  (function(name){
+    document.getElementById("tab-"+name).addEventListener("click",function(){show(name);});
+  })(tabs[t][0].slice(4));
+}
+
+/* ---------- scoring animation ---------- */
+var scoreBtn=document.getElementById("scoreBtn"),scanWrap=document.getElementById("scanWrap"),
+    scanBar=document.getElementById("scanBar"),scanMsg=document.getElementById("scanMsg"),scanning=false;
+var STEPS=["Parsing 7 inquiry bodies…","Extracting 18 screening fields…","Cross-checking parcel APNs…","Duplicate found: APN 18-224 (Vireo / Cardinal)","Comparing requested MW to 680 MW system peak…","Ranking by readiness…"];
+scoreBtn.addEventListener("click",function(){
+  if(scanning)return; scanning=true;
+  scoreBtn.disabled=true; scoreBtn.textContent="Scoring…"; scanWrap.hidden=false;
+  var n=0,total=STEPS.length;
+  scanMsg.textContent=STEPS[0]; scanBar.style.width="8%";
+  var iv=setInterval(function(){
+    n++;
+    if(n<total){scanMsg.textContent=STEPS[n];scanBar.style.width=Math.round((n+1)/total*100)+"%";}
+    else{
+      clearInterval(iv); scanBar.style.width="100%"; scanMsg.textContent="7 of 7 scored.";
+      setTimeout(function(){
+        scanning=false; scoreBtn.disabled=false; scoreBtn.textContent="Re-score all 7 inquiries";
+        scanWrap.hidden=true; scanBar.style.width="0%"; scanMsg.textContent="";
+        show("queue");
+      },320);
+    }
+  },240);
+});
+
+/* ---------- queue ---------- */
+(function strip(){
+  var items=[["7","inquiries received"],["2,185 MW","total requested"],["680 MW","current system peak"],["2","study-ready (score ≥ 70)"],["3","missing site control"],["1","likely duplicate parcel"]];
+  var h="";
+  for(var i=0;i<items.length;i++){h+='<div class="stat"><b>'+items[i][0]+'</b><span>'+items[i][1]+'</span></div>';}
+  document.getElementById("strip").innerHTML=h;
+})();
+
+var ranked=P.slice().sort(function(a,b){return b.score-a.score;});
+(function renderQueue(){
+  var h="";
+  for(var i=0;i<ranked.length;i++){
+    var p=ranked[i],sc=p.site==="ok"?'<span class="ok">'+p.siteTxt+'</span>':p.site==="warn"?'<span class="wn">'+p.siteTxt+'</span>':'<span class="no">'+p.siteTxt+'</span>';
+    var fl=""; if(!p.flags.length){fl='<span class="chip">no blocking flags</span>';}
+    for(var f=0;f<p.flags.length;f++){fl+='<span class="chip '+p.flags[f][1]+'">'+esc(p.flags[f][0])+'</span>';}
+    h+='<tr data-id="'+p.id+'" tabindex="0"'+(p.score<40?' data-weak="1"':'')+'>'+
+      '<td><b>'+esc(p.name)+'</b></td><td>'+esc(p.entity)+'</td>'+
+      '<td>'+p.mwi+' → '+(p.mwf?p.mwf:"?")+'</td><td>'+sc+'</td><td>'+esc(p.ramp)+'</td><td>'+esc(p.credit)+'</td>'+
+      '<td><div class="score"><b>'+p.score+'</b><span class="bar"><i style="width:'+p.score+'%;background:'+col(p.score)+'"></i></span></div></td>'+
+      '<td>'+fl+'</td></tr>';
+  }
+  document.getElementById("qBody").innerHTML=h;
+})();
+
+document.getElementById("hideWeak").addEventListener("change",function(e){
+  var rows=document.querySelectorAll('#qBody tr[data-weak="1"]');
+  for(var i=0;i<rows.length;i++){rows[i].className=e.target.checked?"dim":"";}
+});
+
+document.getElementById("qBody").addEventListener("click",function(e){
+  var tr=e.target.closest?e.target.closest("tr"):null; if(tr&&tr.getAttribute("data-id"))open(tr.getAttribute("data-id"));
+});
+document.getElementById("qBody").addEventListener("keydown",function(e){
+  if(e.key!=="Enter"&&e.key!==" ")return;
+  var tr=e.target.closest?e.target.closest("tr"):null;
+  if(tr&&tr.getAttribute("data-id")){e.preventDefault();open(tr.getAttribute("data-id"));}
+});
+
+/* ---------- drawer ---------- */
+var drawer=document.getElementById("drawer"),scrim=document.getElementById("scrim"),
+    dBody=document.getElementById("dBody"),chaseBtn=document.getElementById("chaseBtn"),current=null;
+
+function open(id){
+  var p=byId(id); if(!p){return;}
+  current=p;
+  document.getElementById("dTitle").textContent=p.name;
+  var missing=0; for(var k=1;k<=18;k++){if(!p.fields[k])missing++;}
+  document.getElementById("dSub").textContent="Readiness "+p.score+"/100 · "+(18-missing)+" of 18 fields filled · "+missing+" gaps";
+  var h="";
+  for(var i=1;i<=18;i++){
+    var v=p.fields[i];
+    if(v){h+='<div class="fld"><div class="k">'+i+'. '+esc(SCHEMA[i-1])+'</div><div class="v">'+esc(v)+'</div></div>';}
+    else{h+='<div class="fld miss"><div class="k">'+i+'. '+esc(SCHEMA[i-1])+'</div><div class="v">missing</div><div class="ask">Ask: '+esc(p.asks[i]||"Please provide this field.")+'</div></div>';}
+  }
+  dBody.innerHTML=h;
+  chaseBtn.hidden=false; chaseBtn.textContent="Draft chase email";
+  drawer.classList.add("on"); drawer.setAttribute("aria-hidden","false"); scrim.classList.add("on");
+}
+function close(){drawer.classList.remove("on");drawer.setAttribute("aria-hidden","true");scrim.classList.remove("on");}
+document.getElementById("dClose").addEventListener("click",close);
+scrim.addEventListener("click",close);
+document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+
+function emailFor(p){
+  var gaps=[],i;
+  for(i=1;i<=18;i++){if(!p.fields[i])gaps.push(p.asks[i]||SCHEMA[i-1]);}
+  var top=gaps.slice(0,6);
+  var body="Subject: "+p.name+" — information required before study queue placement\n\n"+
+  "Hello,\n\nThank you for your inquiry regarding "+p.mwi+" MW"+(p.mwf&&p.mwf!==p.mwi?" (growing to "+p.mwf+" MW)":"")+
+  " of service in Prairie Ridge Electric Cooperative territory.\n\n"+
+  "We screen every large-load request against the same 18-field standard so that projects are compared on equal terms. Your submission is complete on "+(18-gaps.length)+
+  " of 18 fields. Your current readiness score is "+p.score+"/100; a score of 70 is required to advance to a G&T feasibility study.\n\n"+
+  "To move forward we need the following, which are the only items outstanding"+(gaps.length>6?" (top priority first; full list of "+gaps.length+" gaps attached)":"")+":\n\n";
+  for(i=0;i<top.length;i++){body+="  "+(i+1)+". "+top[i]+"\n";}
+  if(p.id==="vireo"||p.id==="cardinal"){body+="\nPlease note: APN 18-224 is associated with more than one active request in our intake log. We will not place either request into study until the relationship between the two sponsors is documented in writing.\n";}
+  if(p.id==="broker"){body+="\nPlease also note: a 1,000 MW request exceeds our current system peak of 680 MW. We cannot issue indicative capacity or pricing to an undisclosed end user, and we do not respond to canvass requests on a five-day deadline.\n";}
+  body+="\nOnce these items are received we will re-score within two business days and confirm your position in the queue. Requests are ranked by readiness, not by date received.\n\n"+
+  "Regards,\nLarge Load Intake\nPrairie Ridge Electric Cooperative\nlargeload@prairieridge.coop";
+  return body;
+}
+
+chaseBtn.addEventListener("click",function(){
+  if(!current)return;
+  var p=current;
+  var gaps=0,i; for(i=1;i<=18;i++){if(!p.fields[i])gaps++;}
+  var wrap=document.createElement("div");
+  if(gaps===0){
+    wrap.innerHTML='<h4 class="sec">Nothing to chase</h4><p class="hint">All 18 fields are filled. Advance to feasibility study.</p>';
+  }else{
+    wrap.innerHTML='<h4 class="sec">Chase email — '+esc(p.name)+' · '+gaps+' missing field'+(gaps>1?"s":"")+'</h4>'+
+      '<pre class="email" id="mailBox">'+esc(emailFor(p))+'</pre>'+
+      '<button class="sec" id="copyBtn" style="margin-top:8px">Copy email text</button><div class="copied" id="copied"></div>';
+  }
+  dBody.insertBefore(wrap,dBody.firstChild);
+  dBody.scrollTop=0;
+  chaseBtn.hidden=true;
+  var cb=document.getElementById("copyBtn");
+  if(cb){cb.addEventListener("click",function(){
+    var box=document.getElementById("mailBox"),msg=document.getElementById("copied");
+    try{
+      var r=document.createRange(); r.selectNodeContents(box);
+      var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      var ok=document.execCommand&&document.execCommand("copy");
+      msg.textContent=ok?"Copied to clipboard.":"Text selected — press ⌘/Ctrl+C to copy.";
+    }catch(err){msg.textContent="Select the text above and press ⌘/Ctrl+C to copy.";}
+  });}
+});
+
+/* ---------- packet ---------- */
+(function packet(){
+  var p=byId("northline"); if(!p)return;
+  var audit=[
+    ["Legal entity, parent, credit","Northline Compute — Prairie Ridge service inquiry","Dec 16, 2026"],
+    ["Parcel, APN, site control","Northline_PrairieRidge_Summary.pdf, p.1","Dec 16, 2026"],
+    ["Initial / final MW, quarterly ramp","Northline_PrairieRidge_Summary.pdf, p.3","Dec 16, 2026"],
+    ["Load shape, redundancy, voltage","Northline Compute — inquiry body","Dec 16, 2026"],
+    ["Deposit willingness","Northline Compute — inquiry body","Dec 16, 2026"],
+    ["Curtailability, permitting, parallel requests","Not yet supplied — chase sent","—"]
+  ];
+  var h='<div class="phead"><div><h2>Large-Load Screening Packet</h2>'+
+    '<div class="sub">Prairie Ridge Electric Cooperative · Northline Compute LLC · prepared Dec 19, 2026</div></div>'+
+    '<div class="pscore"><b>'+p.score+'</b><span>Readiness / 100</span></div></div>';
+
+  h+='<h4 class="sec">18-field screening schema</h4><div class="grid2">';
+  for(var i=1;i<=18;i++){
+    var v=p.fields[i];
+    h+='<div class="prow"><span>'+i+'. '+esc(SCHEMA[i-1])+'</span><b>'+(v?esc(v):'<em style="color:var(--warn);font-weight:600">outstanding</em>')+'</b></div>';
+  }
+  h+='</div>';
+
+  h+='<h4 class="sec">Component sub-scores</h4>';
+  for(var s=0;s<p.subs.length;s++){
+    h+='<div class="subscore"><span>'+esc(p.subs[s][0])+'</span><span class="bar" style="flex:1"><i style="width:'+p.subs[s][1]+'%;background:'+col(p.subs[s][1])+'"></i></span><b style="width:30px;text-align:right;font-variant-numeric:tabular-nums">'+p.subs[s][1]+'</b></div>';
+  }
+
+  h+='<div class="rec"><b>Recommended next step</b>Advance to G&amp;T feasibility study; collect $50,000 screening fee. Curtailability, permitting status and parallel-request confirmation to be supplied before study kickoff.</div>';
+
+  h+='<h4 class="sec">Audit trail</h4><div class="tablewrap"><table class="audit"><thead><tr><th>Fields</th><th>Source</th><th>Date</th></tr></thead><tbody>';
+  for(var a=0;a<audit.length;a++){h+='<tr><td>'+esc(audit[a][0])+'</td><td>'+esc(audit[a][1])+'</td><td>'+esc(audit[a][2])+'</td></tr>';}
+  h+='</tbody></table></div>';
+  h+='<button class="ghost" disabled>Export PDF</button> <span class="hint">Disabled in prototype · demo data</span>';
+  document.getElementById("packet").innerHTML=h;
+})();
+})();
+</script>
+</body>
+</html>

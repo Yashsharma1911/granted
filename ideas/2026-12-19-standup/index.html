@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Standup — your app's reviews, read aloud</title>
+<style>
+:root{
+  --bg:#0b0d12; --panel:#13161f; --panel2:#181c27; --line:#242938;
+  --text:#eef1f7; --dim:#9aa3b8; --faint:#6a7387;
+  --accent:#7c5cff; --accent2:#2dd4bf; --warn:#ffb020; --crit:#ff6b8a;
+  --radius:16px;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f5f6fa; --panel:#ffffff; --panel2:#f0f2f7; --line:#e1e4ee;
+    --text:#131722; --dim:#5b6479; --faint:#8a92a6;
+    --accent:#5b3df5; --accent2:#0d9488; --warn:#b26a00; --crit:#d62b52;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; line-height:1.45;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+header.top{
+  display:flex;align-items:center;gap:10px;padding:14px 16px;
+  border-bottom:1px solid var(--line);position:sticky;top:0;
+  background:var(--bg);z-index:30;
+}
+.logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,var(--accent),var(--accent2));flex:none;display:flex;align-items:center;justify-content:center}
+.logo span{display:block;width:3px;height:12px;background:#fff;border-radius:2px;box-shadow:5px 0 0 rgba(255,255,255,.75),-5px 0 0 rgba(255,255,255,.5)}
+.brand{font-weight:700;letter-spacing:-.01em}
+.tag{color:var(--dim);font-size:13px}
+@media(max-width:520px){.tag{font-size:12px}}
+.badge{margin-left:auto;font-size:11px;color:var(--faint);border:1px solid var(--line);padding:3px 8px;border-radius:999px;white-space:nowrap}
+
+.screen{display:none;animation:fade .35s ease}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* screen 1 */
+.hero{min-height:62vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:36px 0 28px}
+.hero h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+.hero p{margin:0 0 22px;color:var(--dim);font-size:14px;max-width:360px}
+.inputrow{width:100%;max-width:460px}
+input[type=text],input[type=email]{
+  width:100%;padding:15px 14px;border-radius:14px;border:1px solid var(--line);
+  background:var(--panel);color:var(--text);font-size:16px;outline:none;
+}
+input::placeholder{color:var(--faint)}
+input:focus{border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 20px}
+.chip{
+  border:1px solid var(--line);background:var(--panel);color:var(--text);
+  padding:11px 14px;border-radius:999px;font-size:14px;cursor:pointer;min-height:44px;
+}
+.chip:hover{border-color:var(--accent)}
+.chip.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.btn{
+  border:none;border-radius:14px;padding:15px 22px;font-size:16px;font-weight:650;
+  background:var(--accent);color:#fff;cursor:pointer;min-height:50px;width:100%;max-width:460px;
+}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn.sm{width:auto;padding:12px 16px;font-size:14px;min-height:44px}
+.loading{margin-top:18px;height:22px;color:var(--dim);font-size:13px}
+.bar{height:3px;background:var(--panel2);border-radius:3px;overflow:hidden;max-width:460px;margin:10px auto 0;width:100%}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s linear}
+.err{color:var(--crit);font-size:13px;min-height:18px;margin-top:8px}
+
+/* screen 2 */
+.appbar{display:flex;align-items:center;gap:12px;padding:18px 0 10px}
+.icon{width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:27px;flex:none}
+.appname{font-weight:700;font-size:18px;letter-spacing:-.01em}
+.meta{color:var(--dim);font-size:12.5px}
+.down{color:var(--crit)}
+.back{margin-left:auto;background:none;border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:8px 12px;font-size:12px;cursor:pointer;min-height:40px}
+
+.player{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:6px}
+.wave{display:flex;align-items:center;gap:2px;height:76px;margin-bottom:12px;overflow:hidden}
+.wave b{flex:1;min-width:2px;background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:2px;height:8%;transition:height .12s ease;opacity:.45}
+.wave.live b{opacity:1}
+.ctl{display:flex;align-items:center;gap:12px}
+.play{width:52px;height:52px;border-radius:50%;border:none;background:var(--accent);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+.play svg{width:20px;height:20px;fill:#fff}
+.time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--dim);min-width:74px}
+.prog{flex:1;height:4px;background:var(--panel2);border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+.speed{font-size:12px;color:var(--faint);border:1px solid var(--line);background:none;color:var(--dim);border-radius:999px;padding:8px 10px;cursor:pointer;min-height:40px}
+
+.transcript{margin-top:14px;max-height:290px;overflow-y:auto;border-top:1px solid var(--line);padding-top:12px;scroll-behavior:smooth}
+.line{display:flex;gap:10px;padding:9px 10px;border-radius:12px;opacity:.5;transition:opacity .2s,background .2s}
+.line.active{opacity:1;background:var(--panel2)}
+.line.past{opacity:.72}
+.who{font-size:10.5px;font-weight:800;letter-spacing:.08em;flex:none;width:62px;padding-top:3px}
+.who.p{color:var(--accent2)}
+.who.c{color:var(--warn)}
+.say{font-size:14.5px}
+.say em{font-style:normal;color:var(--text);background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:4px;padding:0 3px}
+
+h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);margin:26px 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+.card>button{width:100%;text-align:left;background:none;border:none;color:var(--text);padding:15px;cursor:pointer;display:flex;gap:12px;align-items:flex-start;min-height:56px;font:inherit}
+.kind{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:4px 8px;border-radius:999px;flex:none;margin-top:2px}
+.k-bug{background:color-mix(in srgb,var(--crit) 18%,transparent);color:var(--crit)}
+.k-ask{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
+.k-new{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.ctitle{font-weight:620;font-size:15px}
+.csub{color:var(--dim);font-size:12.5px}
+.chev{margin-left:auto;color:var(--faint);transition:transform .2s;flex:none}
+.card.open .chev{transform:rotate(180deg)}
+.body{display:none;padding:0 15px 8px}
+.card.open .body{display:block}
+.rev{border-top:1px solid var(--line);padding:12px 0}
+.revtop{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--dim);flex-wrap:wrap}
+.stars{color:var(--warn);letter-spacing:1px}
+.revbody{font-size:14px;margin-top:5px}
+.revbody .tr{display:block;color:var(--faint);font-size:12.5px;margin-top:3px}
+
+.sharebtn{margin:18px 0 6px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.sheet.on{display:flex}
+.sheetin{background:var(--panel);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));border:1px solid var(--line);max-height:92vh;overflow-y:auto;animation:up .25s ease}
+@keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+@media(min-width:560px){.sheet{align-items:center}.sheetin{border-radius:20px}}
+.clip{background:linear-gradient(160deg,#1b1930,#101420);border:1px solid #2b3047;border-radius:18px;padding:18px;color:#fff}
+.clip .wave{height:42px;margin:12px 0}
+.quote{font-size:20px;font-weight:650;letter-spacing:-.01em;line-height:1.3;margin:4px 0 10px}
+.attrib{font-size:13px;color:#b9c0d4}
+.wordmark{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7d86a3;margin-top:14px}
+.row2{display:flex;gap:10px;margin-top:14px}
+.row2 .btn{flex:1}
+.sub{display:flex;gap:8px;margin-top:16px;align-items:center;border-top:1px solid var(--line);padding-top:14px}
+.sub input{flex:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;background:#101420;color:#fff;border:1px solid #2b3047;padding:12px 16px;border-radius:12px;font-size:13.5px;z-index:90;opacity:0;pointer-events:none;transition:opacity .25s,bottom .25s;max-width:90vw;text-align:center}
+.toast.on{opacity:1;bottom:36px}
+footer{color:var(--faint);font-size:12px;text-align:center;padding:30px 16px 34px}
+.done{color:var(--accent2);font-weight:650;font-size:14px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><span></span></div>
+  <div>
+    <div class="brand">Standup</div>
+    <div class="tag">Your app's reviews, read aloud as a 60-second morning standup</div>
+  </div>
+  <div class="badge">Demo data</div>
+</header>
+
+<!-- SCREEN 1 -->
+<section id="s1" class="screen on">
+  <div class="wrap hero">
+    <h1>Paste your App Store link.</h1>
+    <p>We read every new review overnight and hand you a two-voice briefing before your first meeting.</p>
+    <div class="inputrow">
+      <input id="url" type="text" inputmode="url" autocomplete="off" placeholder="https://apps.apple.com/us/app/...">
+      <div class="err" id="err"></div>
+      <div class="chips">
+        <button class="chip" data-app="pocket">Pocket Weather</button>
+        <button class="chip" data-app="splitly">Splitly — bill splitter</button>
+        <button class="chip" data-app="zenbox">Zenbox Focus</button>
+      </div>
+      <button class="btn" id="go">Play my standup</button>
+      <div class="loading" id="load"></div>
+      <div class="bar"><i id="barfill"></i></div>
+    </div>
+  </div>
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</section>
+
+<!-- SCREEN 2 -->
+<section id="s2" class="screen">
+  <div class="wrap">
+    <div class="appbar">
+      <div class="icon" id="appIcon">🌤️</div>
+      <div>
+        <div class="appname" id="appName">Pocket Weather</div>
+        <div class="meta" id="appMeta"></div>
+      </div>
+      <button class="back" id="back">← New app</button>
+    </div>
+
+    <div class="player">
+      <div class="wave" id="wave"></div>
+      <div class="ctl">
+        <button class="play" id="play" aria-label="Play episode">
+          <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <div class="time"><span id="cur">0:00</span> / <span id="tot">0:58</span></div>
+        <div class="prog"><i id="progFill"></i></div>
+        <button class="speed" id="speed">1×</button>
+      </div>
+      <div class="transcript" id="transcript"></div>
+    </div>
+
+    <h2 class="sec">What we heard</h2>
+    <div id="cards"></div>
+
+    <button class="btn sharebtn" id="share">Share this clip</button>
+  </div>
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</section>
+
+<div class="sheet" id="sheet">
+  <div class="sheetin">
+    <div class="clip">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="icon" id="clipIcon" style="width:38px;height:38px;font-size:20px;border-radius:11px">🌤️</div>
+        <div style="font-weight:650" id="clipName">Pocket Weather</div>
+      </div>
+      <div class="wave" id="clipWave"></div>
+      <div class="quote" id="clipQuote"></div>
+      <div class="attrib" id="clipAttrib"></div>
+      <div class="wordmark">standup.fm</div>
+    </div>
+    <div class="row2">
+      <button class="btn" id="copyLink">Copy link</button>
+      <button class="btn ghost" id="dl">Download clip</button>
+    </div>
+    <div class="sub" id="subRow">
+      <input id="email" type="email" placeholder="you@company.com" autocomplete="off">
+      <button class="btn sm" id="subBtn">Subscribe</button>
+    </div>
+    <div style="text-align:center;margin-top:12px">
+      <button class="btn ghost sm" id="closeSheet">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+var S=function(id){return document.getElementById(id);};
+
+var DATA={
+ pocket:{
+  name:"Pocket Weather", emoji:"🌤️", bg:"linear-gradient(140deg,#4f8cff,#9ad8ff)",
+  meta:'v3.2.1 · 128 new reviews this week · ★ 4.1 <span class="down">(down 0.3)</span>',
+  slug:"pocket-weather-dec19", dur:58,
+  quote:"Widget froze on the lock screen for the third update in a row.",
+  attrib:"— 1★, Canada",
+  script:[
+   ["p","Good morning. 128 new reviews, rating down three tenths since 3.2.1 shipped Tuesday."],
+   ["c","Here's the one you don't want to hear. Three stars down to one: <em>\u201cWidget froze on the lock screen for the third update in a row. I paid for this.\u201d</em> — kbrennan_, Canada, two days ago."],
+   ["p","That widget freeze shows up in nine reviews, seven of them since 3.2.1."],
+   ["c","All seven mention the lock screen specifically. Nobody complains about the home screen widget."],
+   ["p","The feature six people asked for again: an hourly rain graph."],
+   ["c","You've ignored it since March. One of them has now asked three times, politely, which is worse."],
+   ["p","Three people in Germany can't change the units. That's new — all three on 3.2.1, all three in German."],
+   ["c","Celsius is not optional in Germany, in case that's unclear."],
+   ["p","Quieter stuff: two reviews love the new radar colours, one wants a watch complication."],
+   ["c","And someone called it <em>\u201cthe only weather app that isn't an ad\u201d</em>. Enjoy that one."],
+   ["p","If you ship one thing today, ship the lock screen widget fix. It's the only issue dragging the average."],
+   ["c","That's the week. Go fix the widget."]
+  ],
+  cards:[
+   {kind:"k-bug",label:"Repeated bug",title:"Widget freeze on lock screen",sub:"9 mentions · started v3.2.1",revs:[
+    {a:"kbrennan_",f:"🇨🇦",s:1,d:"Dec 17",v:"3.2.1",t:"Widget froze on the lock screen for the third update in a row. I paid for this. Tapping it does nothing until I reboot."},
+    {a:"marcotwo",f:"🇺🇸",s:2,d:"Dec 16",v:"3.2.1",t:"Lock screen widget stuck on yesterday's temperature all day. Home screen one is fine, so it's not my connection."},
+    {a:"Hanne.V",f:"🇳🇱",s:1,d:"Dec 15",v:"3.2.1",t:"Since the update the lock screen widget shows a blank square until I open the app. Was perfect before."}
+   ]},
+   {kind:"k-ask",label:"Most asked for",title:"Hourly rain graph",sub:"6 mentions · since March",revs:[
+    {a:"trailsandtea",f:"🇬🇧",s:4,d:"Dec 18",v:"3.2.1",t:"Third time asking: please add an hourly rain graph. I need to know if it rains at 4pm, not that there's a 40% chance today."},
+    {a:"dmitr_ko",f:"🇩🇪",s:4,d:"Dec 14",v:"3.2.0",t:"Great app, but a precipitation timeline for the next 12 hours would make it the only one I need."},
+    {a:"sailor_pete",f:"🇮🇪",s:3,d:"Dec 12",v:"3.2.0",t:"No rain graph in 2025? Dark Sky had this a decade ago. Everything else is lovely."}
+   ]},
+   {kind:"k-new",label:"New this week",title:"German unit switcher broken",sub:"3 mentions · all v3.2.1",revs:[
+    {a:"LenaM_",f:"🇩🇪",s:2,d:"Dec 17",v:"3.2.1",t:"Einheiten lassen sich seit dem Update nicht mehr umstellen – alles bleibt in Fahrenheit.",tr:"Units can't be changed since the update — everything stays in Fahrenheit."},
+    {a:"j.hauser",f:"🇩🇪",s:2,d:"Dec 16",v:"3.2.1",t:"Der Schalter für Celsius reagiert nicht. Bitte schnell beheben.",tr:"The Celsius toggle doesn't respond. Please fix quickly."},
+    {a:"bergfex88",f:"🇦🇹",s:3,d:"Dec 16",v:"3.2.1",t:"Settings open, I tap Celsius, nothing happens. German system language if that helps."}
+   ]}
+  ]
+ },
+ splitly:{
+  name:"Splitly — bill splitter", emoji:"🧾", bg:"linear-gradient(140deg,#22c55e,#a7f3d0)",
+  meta:'v2.8.0 · 74 new reviews this week · ★ 3.8 <span class="down">(down 0.5)</span>',
+  slug:"splitly-dec19", dur:44,
+  quote:"Marked as paid in Splitly, never arrived in my bank. I had to chase a friend for £60.",
+  attrib:"— 1★, United Kingdom",
+  script:[
+   ["p","Morning. 74 reviews this week, rating down half a star. It's all one thing."],
+   ["c","<em>\u201cMarked as paid in Splitly, never arrived in my bank. I had to chase a friend for sixty pounds.\u201d</em> — tomhicks, United Kingdom, yesterday."],
+   ["p","Payment sync is in eleven reviews. Nine are UK bank links, two are French."],
+   ["c","People trusted the green checkmark. That's the part that stings."],
+   ["p","Five people want receipt scanning back — it disappeared in 2.8.0."],
+   ["c","Two reviews say the new group screen is 'finally readable'. Keep that."],
+   ["p","Priority: fix the sync status, or stop showing 'paid' until the bank confirms."],
+   ["c","Done. Go unbreak trust before lunch."]
+  ],
+  cards:[
+   {kind:"k-bug",label:"Repeated bug",title:"Payments show as settled but never sync",sub:"11 mentions · started v2.8.0",revs:[
+    {a:"tomhicks",f:"🇬🇧",s:1,d:"Dec 18",v:"2.8.0",t:"Marked as paid in Splitly, never arrived in my bank. I had to chase a friend for £60. Embarrassing."},
+    {a:"claire.bnt",f:"🇫🇷",s:2,d:"Dec 17",v:"2.8.0",t:"Le virement apparaît comme effectué mais rien sur mon compte. Deux fois cette semaine.",tr:"The transfer shows as completed but nothing in my account. Twice this week."},
+    {a:"nadia_k",f:"🇬🇧",s:1,d:"Dec 16",v:"2.8.0",t:"Bank link keeps silently disconnecting, so balances are wrong for days. No notification at all."}
+   ]},
+   {kind:"k-ask",label:"Most asked for",title:"Bring back receipt scanning",sub:"5 mentions · since v2.8.0",revs:[
+    {a:"bruncharty",f:"🇺🇸",s:3,d:"Dec 15",v:"2.8.0",t:"Where did receipt scan go? Typing eight line items at a dinner table is not a feature."},
+    {a:"m.oyelaran",f:"🇨🇦",s:4,d:"Dec 14",v:"2.7.4",t:"Loved scanning receipts. Please return it — splitting a grocery run takes five minutes now."}
+   ]},
+   {kind:"k-new",label:"New this week",title:"Group screen praised",sub:"2 mentions · v2.8.0",revs:[
+    {a:"deepa.rr",f:"🇮🇳",s:5,d:"Dec 17",v:"2.8.0",t:"The new group screen is finally readable. I can see who owes what without scrolling sideways."},
+    {a:"jonas_eh",f:"🇸🇪",s:4,d:"Dec 16",v:"2.8.0",t:"Nice redesign. Sync aside, this is the clearest splitter I've used."}
+   ]}
+  ]
+ },
+ zenbox:{
+  name:"Zenbox Focus", emoji:"🧘", bg:"linear-gradient(140deg,#8b5cf6,#f0abfc)",
+  meta:'v1.9.2 · 52 new reviews this week · ★ 4.4 <span class="down">(down 0.2)</span>',
+  slug:"zenbox-focus-dec19", dur:39,
+  quote:"Can't even see the timer before it asks for $59 a year. Deleted in 40 seconds.",
+  attrib:"— 1★, Australia",
+  script:[
+   ["p","Good morning. 52 reviews, rating off by two tenths. Onboarding is the story."],
+   ["c","<em>\u201cCan't even see the timer before it asks for fifty-nine dollars a year. Deleted in forty seconds.\u201d</em> — ruby.mcq, Australia, today."],
+   ["p","Eight reviews mention the paywall landing before the first session."],
+   ["c","Four of them say they would have paid later. You lost the 'later'."],
+   ["p","Four people want Apple Health or Calendar to auto-start a focus block."],
+   ["c","And the ambient sounds are genuinely loved. Six reviews, unprompted."],
+   ["p","One change: let them finish one session first, then ask."],
+   ["c","That's it. Short week. Lucky you."]
+  ],
+  cards:[
+   {kind:"k-bug",label:"Repeated complaint",title:"Paywall before first session",sub:"8 mentions · since v1.9.0",revs:[
+    {a:"ruby.mcq",f:"🇦🇺",s:1,d:"Dec 19",v:"1.9.2",t:"Can't even see the timer before it asks for $59 a year. Deleted in 40 seconds."},
+    {a:"keiko_t",f:"🇯🇵",s:2,d:"Dec 18",v:"1.9.2",t:"最初の画面がいきなり課金案内。まず使わせてほしい。",tr:"The very first screen is a payment prompt. Let me try it first."},
+    {a:"ollie.park",f:"🇬🇧",s:2,d:"Dec 16",v:"1.9.1",t:"I would happily have subscribed after a week. Being asked at second one made me close it."}
+   ]},
+   {kind:"k-ask",label:"Most asked for",title:"Calendar / Health auto-start",sub:"4 mentions · since October",revs:[
+    {a:"s.varga",f:"🇭🇺",s:4,d:"Dec 15",v:"1.9.1",t:"If a 'Deep work' event starts in my calendar, Zenbox should start the timer. That's the whole dream."},
+    {a:"mint_arlo",f:"🇺🇸",s:4,d:"Dec 13",v:"1.9.0",t:"Please write focus minutes to Apple Health. I want them next to my sleep data."}
+   ]},
+   {kind:"k-new",label:"Loved this week",title:"Ambient sound pack",sub:"6 mentions · v1.9.2",revs:[
+    {a:"fenn_w",f:"🇳🇿",s:5,d:"Dec 18",v:"1.9.2",t:"The rain-on-tent loop is the only one that doesn't have a seam. I've had it on for three hours."},
+    {a:"carlos.mv",f:"🇪🇸",s:5,d:"Dec 17",v:"1.9.2",t:"Los sonidos nuevos son preciosos. Trabajo mejor con el bosque de noche.",tr:"The new sounds are beautiful. I work better with the night forest one."}
+   ]}
+  ]
+ }
+};
+
+var NBARS=60, cur="pocket", playing=false, t=0, rate=1, tick=null, animTick=null, sheetTick=null;
+var bars=[], clipBars=[], lineEls=[], marks=[];
+
+/* build waveforms */
+function buildWave(el,arr,n){
+  el.innerHTML="";arr.length=0;
+  for(var i=0;i<n;i++){var b=document.createElement("b");el.appendChild(b);arr.push(b);}
+}
+buildWave(S("wave"),bars,NBARS);
+buildWave(S("clipWave"),clipBars,34);
+
+function idle(arr){for(var i=0;i<arr.length;i++){arr[i].style.height=(8+Math.abs(Math.sin(i*0.5))*10)+"%";}}
+function animate(arr,energy){
+  for(var i=0;i<arr.length;i++){
+    var base=Math.abs(Math.sin(i*0.37+t*1.4))*0.6+Math.random()*0.45;
+    arr[i].style.height=Math.max(8,Math.min(100,base*100*energy))+"%";
+  }
+}
+idle(bars);idle(clipBars);
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function stars(n){var o="";for(var i=0;i<5;i++)o+=i<n?"★":"☆";return o;}
+
+function renderApp(key){
+  var d=DATA[key];if(!d)return;
+  cur=key;
+  S("appIcon").textContent=d.emoji;S("appIcon").style.background=d.bg;
+  S("clipIcon").textContent=d.emoji;S("clipIcon").style.background=d.bg;
+  S("clipName").textContent=d.name;
+  S("appName").textContent=d.name;
+  S("appMeta").innerHTML=d.meta;
+  S("clipQuote").textContent="\u201c"+d.quote+"\u201d";
+  S("clipAttrib").textContent=d.attrib;
+  S("tot").textContent=fmt(d.dur);
+
+  // transcript + timing marks
+  var tr=S("transcript");tr.innerHTML="";lineEls=[];marks=[];
+  var weights=[],total=0,i;
+  for(i=0;i<d.script.length;i++){var w=Math.max(2.2,d.script[i][1].replace(/<[^>]+>/g,"").length/14);weights.push(w);total+=w;}
+  var acc=0;
+  for(i=0;i<d.script.length;i++){
+    marks.push(acc/total*d.dur);
+    acc+=weights[i];
+    var row=document.createElement("div");row.className="line";
+    var who=d.script[i][0];
+    row.innerHTML='<div class="who '+who+'">'+(who==="p"?"PRODUCER":"CRITIC")+'</div><div class="say">'+d.script[i][1]+'</div>';
+    tr.appendChild(row);lineEls.push(row);
+  }
+  // cards
+  var holder=S("cards");holder.innerHTML="";
+  d.cards.forEach(function(c){
+    var card=document.createElement("div");card.className="card";
+    var revs="";
+    c.revs.forEach(function(r){
+      revs+='<div class="rev"><div class="revtop"><span class="stars">'+stars(r.s)+'</span><span>'+r.f+' '+esc(r.a)+'</span><span>·</span><span>v'+esc(r.v)+'</span><span>·</span><span>'+esc(r.d)+'</span></div>'+
+        '<div class="revbody">\u201c'+esc(r.t)+'\u201d'+(r.tr?'<span class="tr">↳ '+esc(r.tr)+'</span>':'')+'</div></div>';
+    });
+    card.innerHTML='<button type="button"><span class="kind '+c.kind+'">'+c.label+'</span>'+
+      '<span><span class="ctitle">'+esc(c.title)+'</span><br><span class="csub">'+esc(c.sub)+'</span></span>'+
+      '<span class="chev">▾</span></button><div class="body">'+revs+'</div>';
+    card.querySelector("button").addEventListener("click",function(){card.classList.toggle("open");});
+    holder.appendChild(card);
+  });
+  reset();
+}
+
+function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);}
+
+function reset(){
+  stop();t=0;S("cur").textContent="0:00";S("progFill").style.width="0%";
+  lineEls.forEach(function(e){e.className="line";});
+  if(lineEls[0])lineEls[0].classList.add("active");
+  S("transcript").scrollTop=0;idle(bars);S("wave").classList.remove("live");
+}
+
+function highlight(){
+  var idx=0;
+  for(var i=0;i<marks.length;i++){if(t>=marks[i])idx=i;}
+  for(var j=0;j<lineEls.length;j++){
+    lineEls[j].className="line"+(j===idx?" active":(j<idx?" past":""));
+  }
+  var el=lineEls[idx];
+  if(el){
+    var tr=S("transcript");
+    var top=el.offsetTop-tr.clientHeight/2+el.clientHeight/2;
+    tr.scrollTop=Math.max(0,top);
+  }
+}
+
+function stop(){
+  playing=false;
+  if(tick){clearInterval(tick);tick=null;}
+  if(animTick){clearInterval(animTick);animTick=null;}
+  S("playIcon").innerHTML='<path d="M8 5v14l11-7z"/>';
+  S("play").setAttribute("aria-label","Play episode");
+  S("wave").classList.remove("live");idle(bars);
+}
+
+function start(){
+  if(playing)return;
+  var dur=DATA[cur].dur;
+  if(t>=dur)t=0;
+  playing=true;
+  S("playIcon").innerHTML='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
+  S("play").setAttribute("aria-label","Pause episode");
+  S("wave").classList.add("live");
+  animTick=setInterval(function(){animate(bars,0.9);},90);
+  tick=setInterval(function(){
+    t+=0.1*rate;
+    if(t>=dur){t=dur;S("cur").textContent=fmt(dur);S("progFill").style.width="100%";highlight();stop();toast("Episode finished · 58s");return;}
+    S("cur").textContent=fmt(t);
+    S("progFill").style.width=(t/dur*100)+"%";
+    highlight();
+  },100);
+}
+
+/* screen 1 */
+var sel="pocket";
+Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(c){
+  c.addEventListener("click",function(){
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(x){x.classList.remove("sel");});
+    c.classList.add("sel");
+    sel=c.getAttribute("data-app");
+    S("err").textContent="";
+    run(sel);
+  });
+});
+
+S("go").addEventListener("click",function(){
+  var v=S("url").value.trim();
+  if(v===""){run(sel);return;}
+  if(v.indexOf("apps.apple.com")===-1){
+    S("err").textContent="That doesn't look like an App Store link — try a demo app below.";
+    return;
+  }
+  S("err").textContent="";
+  run(sel);
+});
+
+var LABELS=["Fetching storefronts…","Reading 128 reviews across 6 storefronts…","Writing the script, casting two voices…"];
+var busy=false;
+function run(key){
+  if(busy)return;busy=true;
+  S("load").textContent=LABELS[0];S("barfill").style.width="12%";
+  setTimeout(function(){S("load").textContent=LABELS[1];S("barfill").style.width="55%";},400);
+  setTimeout(function(){S("load").textContent=LABELS[2];S("barfill").style.width="88%";},800);
+  setTimeout(function(){
+    S("barfill").style.width="100%";
+    renderApp(key);
+    S("s1").classList.remove("on");S("s2").classList.add("on");
+    window.scrollTo(0,0);
+    S("load").textContent="";S("barfill").style.width="0%";busy=false;
+    setTimeout(start,220);
+  },1200);
+}
+
+S("back").addEventListener("click",function(){
+  stop();S("s2").classList.remove("on");S("s1").classList.add("on");window.scrollTo(0,0);
+});
+S("play").addEventListener("click",function(){playing?stop():start();});
+S("speed").addEventListener("click",function(){
+  rate=rate===1?1.5:(rate===1.5?2:1);
+  S("speed").textContent=rate+"×";
+});
+
+/* share */
+function openSheet(){
+  S("sheet").classList.add("on");
+  if(sheetTick)clearInterval(sheetTick);
+  S("clipWave").classList.add("live");
+  sheetTick=setInterval(function(){animate(clipBars,0.85);},110);
+}
+function closeSheet(){
+  S("sheet").classList.remove("on");
+  if(sheetTick){clearInterval(sheetTick);sheetTick=null;}
+  idle(clipBars);
+}
+S("share").addEventListener("click",openSheet);
+S("closeSheet").addEventListener("click",closeSheet);
+S("sheet").addEventListener("click",function(e){if(e.target===S("sheet"))closeSheet();});
+
+var toastTimer=null;
+function toast(msg){
+  var el=S("toast");el.textContent=msg;el.classList.add("on");
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){el.classList.remove("on");},2400);
+}
+S("copyLink").addEventListener("click",function(){
+  toast("Link copied · standup.fm/e/"+DATA[cur].slug);
+});
+S("dl").addEventListener("click",function(){toast("Clip saved");});
+S("subBtn").addEventListener("click",function(){
+  var v=S("email").value.trim();
+  if(v.indexOf("@")===-1||v.length<5){toast("Enter a valid email address");return;}
+  S("subRow").innerHTML='<div class="done">You\'re on the Monday list ✓</div>';
+});
+
+renderApp("pocket");
+document.querySelector('.chip[data-app="pocket"]').classList.add("sel");
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T20:51:02.980Z",
+  "updated": "2026-12-19T20:52:23.313Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -1627,6 +1627,66 @@
       "sources_count": 12,
       "superseded_by": null,
       "sibling": "2026-12-18-quantumproof"
+    },
+    {
+      "id": "2026-12-19-standup",
+      "number": 57,
+      "date": "2026-12-19",
+      "track": "build",
+      "short_name": "Standup",
+      "verdict": "dig_deeper",
+      "score": 7.9,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 8,
+        "freshness": 8,
+        "usefulness": 7.5
+      },
+      "effort": "a weekend",
+      "category": "Creative tools",
+      "tags": [
+        "voice",
+        "appstore",
+        "indie",
+        "audio"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "Paste any App Store link and Standup turns this week's new reviews into a 60-second two-voice audio standup — your harshest 1-star read straight to your face, the one bug that keeps repeating, and the feature three people asked for — plus a shareable waveform card and a weekly episode you can keep listening to.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-19-standup/",
+      "sources_count": 14,
+      "superseded_by": null,
+      "sibling": "2026-12-19-headroom"
+    },
+    {
+      "id": "2026-12-19-headroom",
+      "number": 58,
+      "date": "2026-12-19",
+      "track": "venture",
+      "short_name": "Headroom",
+      "verdict": "dig_deeper",
+      "score": 7.2,
+      "scores": {
+        "pain": 8,
+        "market_pull": 7,
+        "timing": 9,
+        "gap": 6,
+        "wedge": 6
+      },
+      "effort": "3+ months",
+      "category": "Back-office automation",
+      "tags": [
+        "energy",
+        "agents",
+        "utilities",
+        "intake"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the key-accounts manager or engineering supervisor at a 10k–200k-meter electric cooperative or municipal utility, Headroom is an inbox-and-form agent that turns every incoming data-center / large-load inquiry into a scored, complete, comparable readiness file — pulling the missing data out of the developer by email, flagging the same project shopped at neighbouring utilities, and producing the one-page packet that goes to the G&T, the board and the study engineer.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-19-headroom/",
+      "sources_count": 20,
+      "superseded_by": null,
+      "sibling": "2026-12-19-standup"
     }
   ]
 }
