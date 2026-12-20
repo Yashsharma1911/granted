@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19T20:52:23.313Z",
+  "updated": "2026-12-20T20:52:28.643Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -1687,6 +1687,66 @@
       "sources_count": 20,
       "superseded_by": null,
       "sibling": "2026-12-19-standup"
+    },
+    {
+      "id": "2026-12-20-pending",
+      "number": 59,
+      "date": "2026-12-20",
+      "track": "venture",
+      "short_name": "Pending",
+      "verdict": "dig_deeper",
+      "score": 8,
+      "scores": {
+        "pain": 8,
+        "market_pull": 8,
+        "timing": 8,
+        "gap": 7.5,
+        "wedge": 8.5
+      },
+      "effort": "2-4 weeks",
+      "category": "Back-office automation",
+      "tags": [
+        "insurance",
+        "agents",
+        "back-office",
+        "compliance"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the commercial-lines service manager at a 10–75 person independent P&C agency, Pending is an email-and-download agent that opens a tracked case for every client service request (endorsement, cancellation, audit dispute, COI with a coverage change), chases the carrier underwriter on a clock until the endorsement is actually ISSUED, and closes the case only when the issued document matches what the client asked for — producing a dated, E&O-grade evidence trail per request.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-20-pending/",
+      "sources_count": 23,
+      "superseded_by": null,
+      "sibling": "2026-12-20-graveyard"
+    },
+    {
+      "id": "2026-12-20-graveyard",
+      "number": 60,
+      "date": "2026-12-20",
+      "track": "build",
+      "short_name": "Graveyard",
+      "verdict": "dig_deeper",
+      "score": 7.6,
+      "scores": {
+        "wow": 8,
+        "shareability": 7,
+        "buildability": 9,
+        "freshness": 7,
+        "usefulness": 7
+      },
+      "effort": "a weekend",
+      "category": "Developer tools",
+      "tags": [
+        "github-actions",
+        "cron",
+        "agents",
+        "devtools"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "Paste any public GitHub repo and Graveyard shows every scheduled workflow on a 24-hour clock with what actually happened: how many hours late each cron fired, the slots GitHub silently dropped, the runs that passed while changing nothing — plus a shareable \"Cron Graveyard\" card and a weekly re-check.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-20-graveyard/",
+      "sources_count": 15,
+      "superseded_by": null,
+      "sibling": "2026-12-20-pending"
     }
   ]
 }

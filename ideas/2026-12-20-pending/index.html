@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pending — the open-request board</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#666e7a; --line:#e2e6ec;
+  --red:#c62828; --redbg:#fdecec; --amber:#8a6100; --amberbg:#fff6e0;
+  --orange:#b1420a; --orangebg:#ffeee3; --green:#1b6e3c; --greenbg:#e7f6ec;
+  --accent:#14425f; --accent2:#1f6a95; --chip:#eef1f5;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101317; --panel:#171b21; --ink:#e9edf2; --muted:#98a2af; --line:#262c35;
+    --red:#ff8d85; --redbg:#36191a; --amber:#ffc85c; --amberbg:#352a11;
+    --orange:#ff9d63; --orangebg:#36210f; --green:#7fdca0; --greenbg:#12301e;
+    --accent:#9cd3f2; --accent2:#7fc0e6; --chip:#1f252d;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+header.top{
+  position:sticky; top:0; z-index:40; background:var(--panel);
+  border-bottom:1px solid var(--line); padding:10px 14px;
+}
+.brandrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{width:26px;height:26px;flex:0 0 auto}
+h1{font-size:16px;margin:0;letter-spacing:-.01em}
+h1 span{font-weight:400;color:var(--muted)}
+.demo{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.btn{
+  font:inherit;font-size:13px;border:1px solid var(--line);background:var(--chip);color:var(--ink);
+  border-radius:9px;padding:9px 12px;min-height:40px;cursor:pointer;
+}
+.btn:hover{border-color:var(--accent2)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (prefers-color-scheme: dark){.btn.primary{color:#0d1117}}
+.btn:active{transform:translateY(1px)}
+.spacer{flex:1}
+
+/* Section 1 */
+.before{padding:12px 14px 2px;max-width:1180px;margin:0 auto}
+.mail{
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  filter:saturate(.25); opacity:.92;
+}
+.mailbar{display:flex;gap:6px;align-items:center;padding:7px 10px;background:var(--chip);border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.msg{display:flex;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.25;color:var(--muted)}
+.msg:last-child{border-bottom:0}
+.msg b{color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38%}
+.msg i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.msg em{font-style:normal;font-size:11px;opacity:.8}
+.cap{font-size:12px;color:var(--muted);margin:7px 2px 0;display:flex;align-items:center;gap:6px}
+.cap .arrow{color:var(--accent2);font-weight:700}
+
+/* Stat bar */
+.wrap{max-width:1180px;margin:0 auto;padding:0 14px 90px}
+.statbar{
+  margin-top:14px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red);
+  border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:13px;
+}
+.statbar b{font-size:15px}
+.statbar .sep{color:var(--line)}
+.statbar .ams{color:var(--muted)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:12px 0 4px;-webkit-overflow-scrolling:touch}
+.chip{
+  flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:99px;padding:8px 13px;font-size:13px;min-height:38px;cursor:pointer;
+}
+.chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (prefers-color-scheme: dark){.chip[aria-pressed="true"]{color:#0d1117}}
+
+/* Table */
+.board{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead th{
+  text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);
+  padding:9px 10px;border-bottom:1px solid var(--line);background:var(--chip);white-space:nowrap;
+}
+tbody tr{border-bottom:1px solid var(--line);cursor:pointer}
+tbody tr:last-child{border-bottom:0}
+tbody tr:hover{background:var(--chip)}
+td{padding:11px 10px;vertical-align:top;font-size:13.5px}
+.insured{font-weight:650;white-space:nowrap}
+.req{color:var(--ink)}
+.carrier,.sent{color:var(--muted);white-space:nowrap;font-size:12.5px}
+.age{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.age.r{color:var(--red)} .age.o{color:var(--orange)} .age.a{color:var(--amber)} .age.g{color:var(--green)}
+.badge{display:inline-block;border-radius:6px;padding:3px 7px;font-size:11.5px;font-weight:650;line-height:1.3}
+.b-red{background:var(--redbg);color:var(--red)}
+.b-amber{background:var(--amberbg);color:var(--amber)}
+.b-orange{background:var(--orangebg);color:var(--orange)}
+.b-green{background:var(--greenbg);color:var(--green)}
+.ev{color:var(--muted);font-size:12px;white-space:nowrap}
+.mm{display:inline-block;margin-left:6px;background:var(--orangebg);color:var(--orange);border:1px solid currentColor;border-radius:99px;font-size:10px;font-weight:700;padding:1px 6px;letter-spacing:.04em}
+.hide-sm{}
+.empty{padding:36px 16px;text-align:center;color:var(--muted);font-size:14px}
+
+/* Drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,14,20,.5);opacity:0;pointer-events:none;transition:opacity .22s;z-index:50}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;top:0;right:0;height:100%;width:min(520px,100%);background:var(--panel);
+  border-left:1px solid var(--line);transform:translateX(102%);transition:transform .26s ease;
+  z-index:60;display:flex;flex-direction:column;
+}
+.drawer.on{transform:none}
+.dhead{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.dhead h2{margin:0;font-size:16px}
+.dhead p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.x{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:9px;width:40px;height:40px;font-size:18px;cursor:pointer;flex:0 0 auto}
+.dbody{overflow:auto;padding:14px;flex:1;-webkit-overflow-scrolling:touch}
+.dfoot{border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;background:var(--panel)}
+.dfoot .btn{flex:1}
+
+.tl{list-style:none;margin:0;padding:0 0 0 20px;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 16px 12px}
+.tl li::before{content:"";position:absolute;left:-27px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--accent2);border:2px solid var(--panel)}
+.tl li.warn::before{background:var(--orange)}
+.tl li.bad::before{background:var(--red)}
+.tl li.ok::before{background:var(--green)}
+.tstamp{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.ttitle{font-weight:650;font-size:13.5px;margin:2px 0 4px}
+.quote{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:12.5px;white-space:pre-wrap;color:var(--ink)}
+.fields{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12.5px;background:var(--chip);border:1px dashed var(--line);border-radius:8px;padding:9px 10px}
+.fields dt{color:var(--muted)}
+.fields dd{margin:0;font-weight:600}
+.diff{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:6px}
+.diff table{width:100%}
+.diff th{font-size:10.5px;padding:6px 8px}
+.diff td{font-size:12.5px;padding:7px 8px;border-top:1px solid var(--line)}
+.diff td.lbl{color:var(--muted);width:34%}
+.diff tr.bad td.val{background:var(--redbg);color:var(--red);font-weight:700}
+.note{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* Modal */
+.modal{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:rgba(10,14,20,.55);padding:0}
+.modal.on{display:flex}
+.sheet{background:var(--panel);width:min(680px,100%);max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;border:1px solid var(--line);padding:16px}
+@media(min-width:700px){.modal{align-items:center;padding:20px}.sheet{border-radius:14px}}
+.sheet h3{margin:0 0 4px;font-size:16px}
+.sheet .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+.mail-preview{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;background:var(--chip);white-space:pre-wrap}
+.pack{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel)}
+.pack h4{margin:0 0 2px;font-size:15px}
+.pack .meta{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+.pack ol{margin:0;padding-left:18px;font-size:12.5px}
+.pack ol li{margin-bottom:7px}
+.pack .stamp{font-size:11px;color:var(--muted)}
+.rowbtns{display:flex;gap:8px;margin-top:12px}
+.rowbtns .btn{flex:1}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translate(-50%,24px);background:var(--accent);color:#fff;
+  padding:11px 16px;border-radius:10px;font-size:13.5px;z-index:90;opacity:0;transition:.25s;pointer-events:none;max-width:92vw;text-align:center
+}
+@media (prefers-color-scheme: dark){.toast{color:#0d1117}}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* Digest */
+.digest{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.digest .from{font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:12px}
+.digest h3{margin:0 0 2px;font-size:17px}
+.bucket{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.bucket:last-of-type{border-bottom:0}
+.bucket b{font-variant-numeric:tabular-nums}
+.callout{border-left:3px solid var(--orange);background:var(--orangebg);color:var(--orange);border-radius:0 8px 8px 0;padding:9px 11px;font-size:12.5px;margin:4px 0}
+.callout b{display:block;color:var(--orange)}
+.oldest{border-left:3px solid var(--red);background:var(--redbg);color:var(--red);border-radius:0 8px 8px 0;padding:9px 11px;font-size:13px;font-weight:600;margin-top:10px}
+h4.sec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+footer{text-align:center;color:var(--muted);font-size:11.5px;padding:18px 14px 30px}
+@media (max-width:760px){
+  .hide-sm{display:none}
+  td{padding:10px 8px;font-size:13px}
+  thead th{padding:8px}
+  .insured{white-space:normal}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brandrow">
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5V12l3.6 2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <h1>Pending <span>· the open-service-request clock — Harbor &amp; Finch Insurance</span></h1>
+    <span class="demo">Demo data</span>
+    <span class="spacer"></span>
+    <button class="btn" id="digestBtn" aria-pressed="false">Monday digest</button>
+  </div>
+</header>
+
+<section class="before" id="beforeStrip">
+  <div class="mail" aria-label="Inbox snippets">
+    <div class="mailbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp;service@harborfinch.com — Inbox (unsorted)</div>
+    <div class="msg"><b>Luis Delgado</b><i>Re: add the new box truck — "we picked it up Tuesday, can you get it on?"</i><em>11d</em></div>
+    <div class="msg"><b>Dana Hensley</b><i>FW: Need Hensley Construction named as AI by Friday — contract attached</i><em>4d</em></div>
+    <div class="msg"><b>Gina Orsini</b><i>Trailer sold — please remove 12/02 (VIN ends 4417)</i><em>19d</em></div>
+  </div>
+  <p class="cap"><span class="arrow">↓</span> Today: 3 of these are tracked in someone's head.</p>
+</section>
+
+<main class="wrap">
+  <div id="boardView">
+    <div class="statbar" role="status">
+      <span><b id="sOpen">9</b> open</span><span class="sep">·</span>
+      <span><b id="sMm">2</b> issued with mismatches</span><span class="sep">·</span>
+      <span>oldest <b id="sOld">31</b> days</span><span class="sep">·</span>
+      <span class="ams">$0 of this is in your AMS suspense</span>
+    </div>
+
+    <div class="chips" role="group" aria-label="Filter requests">
+      <button class="chip" data-f="all" aria-pressed="true">All <span id="cAll"></span></button>
+      <button class="chip" data-f="red" aria-pressed="false">Red <span id="cRed"></span></button>
+      <button class="chip" data-f="mismatch" aria-pressed="false">Mismatches <span id="cMm"></span></button>
+      <button class="chip" data-f="issued" aria-pressed="false">Issued <span id="cIs"></span></button>
+    </div>
+
+    <div class="board">
+      <table>
+        <thead><tr>
+          <th>Insured</th><th>Request</th><th class="hide-sm">Carrier</th><th class="hide-sm">Sent</th>
+          <th>Age</th><th>Status</th><th class="hide-sm">Evidence</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="emptyState" hidden>Nothing in this bucket. Every request here came back the way it was asked for.</div>
+    </div>
+    <p class="note" style="margin:10px 2px">Sorted by age, oldest first. Tap any row to see the full chain from client email to issued endorsement.</p>
+  </div>
+
+  <div id="digestView" hidden></div>
+
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Case detail">
+  <div class="dhead">
+    <div style="flex:1;min-width:0">
+      <h2 id="dTitle">—</h2>
+      <p id="dSub">—</p>
+    </div>
+    <button class="x" id="dClose" aria-label="Close case">✕</button>
+  </div>
+  <div class="dbody" id="dBody"></div>
+  <div class="dfoot">
+    <button class="btn primary" id="chaseBtn">Send chase</button>
+    <button class="btn" id="packBtn">Export E&amp;O pack</button>
+  </div>
+</aside>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Preview">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var TODAY = new Date(2026,11,20); // 20 Dec 2026, demo clock
+function dAgo(n){var d=new Date(TODAY.getTime()-n*86400000);return d;}
+function fmt(d){var m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return m[d.getMonth()]+" "+d.getDate();}
+function fmtT(d,t){return fmt(d)+", "+(t||"9:14 AM");}
+
+var CASES=[
+{id:1,insured:"Delgado Paving",req:"Add 2026 Freightliner M2 to CA policy",carrier:"Travelers",age:11,status:"red",label:"No issued endorsement",policy:"CA 7742-118-3 (Commercial Auto)",reqs:1,chases:2,lastChase:dAgo(3),
+ email:"Hey — we picked up the new box truck Tuesday. 2026 Freightliner M2 106, VIN 1FVACWDT8NHNB1142, cost new $94,500, radius 150 mi, Luis Jr. is the regular driver. Can you get it on the policy? It's already running loads.",
+ from:"Luis Delgado <luis@delgadopaving.com>",
+ fields:[["Insured","Delgado Paving LLC"],["Transaction","Add scheduled auto"],["Unit","2026 Freightliner M2 106"],["VIN","1FVACWDT8NHNB1142"],["Cost new","$94,500"],["Radius","150 miles"],["Effective","Dec 9, 2026"]],
+ events:[
+  {k:"",t:dAgo(11),ti:"7:41 AM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(11),ti:"8:02 AM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(11),ti:"8:19 AM",h:"Submitted to Travelers service desk",d:"Endorsement request #CA-118-3-R4 emailed to commercialservice@travelers.example with VIN, cost new and effective date."},
+  {k:"warn",t:dAgo(7),ti:"10:05 AM",h:"Chase #1 sent",d:"No acknowledgement after 4 days. Resent to service desk + copied marketing rep."},
+  {k:"warn",t:dAgo(3),ti:"4:30 PM",h:"Chase #2 sent",d:"Still no acknowledgement. Escalated to underwriting assistant M. Pine."},
+  {k:"bad",t:TODAY,ti:"",h:"11 days open · no carrier reply, no endorsement",d:"The truck has been running loads uninsured on this policy for 11 days."}
+ ]},
+{id:2,insured:"Hensley Construction",req:"Add additional insured (Marlin Development) eff 12/08",carrier:"The Hartford",age:4,status:"amber",label:"Underwriter asked for contract",policy:"GL 33-SBA-990112",reqs:1,chases:1,lastChase:dAgo(1),
+ email:"FW: Need Hensley Construction named as AI by Friday. Marlin Development won't let us break ground without the AI endorsement and a cert showing it. Effective 12/08. GC is Marlin Development LLC, 400 Rowan St.",
+ from:"Dana Hensley <dana@hensleyconstruction.com>",
+ fields:[["Insured","Hensley Construction Inc."],["Transaction","Add additional insured"],["AI name","Marlin Development LLC"],["AI address","400 Rowan St"],["Form requested","CG 20 10 / CG 20 37"],["Effective","Dec 8, 2026"]],
+ events:[
+  {k:"",t:dAgo(4),ti:"11:22 AM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(4),ti:"11:40 AM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(4),ti:"12:05 PM",h:"Submitted to The Hartford",d:"AI endorsement request filed through service email, forms CG 20 10 10 01 and CG 20 37 requested."},
+  {k:"warn",t:dAgo(2),ti:"3:11 PM",h:"Carrier reply — underwriter",d:"\u201cPlease provide the executed contract showing the AI requirement and whether completed ops is required.\u201d — K. Alvarez, UW"},
+  {k:"warn",t:dAgo(1),ti:"9:02 AM",h:"Chase #1 sent to client for contract",d:"Contract requested from Dana Hensley. Not yet returned. Carrier clock is paused on us."}
+ ]},
+{id:3,insured:"Bay Ridge Dental",req:"Increase BPP limit to $450k",carrier:"Cincinnati",age:2,status:"amber",label:"Submitted, awaiting issuance",policy:"BOP 0094-77-21",reqs:1,chases:0,
+ email:"We finished the operatory build-out. New chairs and the CBCT scanner put us around $450,000 in contents now. Please raise the business personal property limit.",
+ from:"Priya Raman <office@bayridgedental.com>",
+ fields:[["Insured","Bay Ridge Dental PC"],["Transaction","Increase BPP limit"],["From","$310,000"],["To","$450,000"],["Effective","Dec 18, 2026"]],
+ events:[
+  {k:"",t:dAgo(2),ti:"2:40 PM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(2),ti:"2:51 PM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(2),ti:"3:15 PM",h:"Submitted to Cincinnati",d:"Change request submitted. Carrier auto-acknowledged, reference CIN-CHG-55120."},
+  {k:"",t:TODAY,ti:"",h:"2 days open · within normal issuance window",d:"Pending will raise this to amber-plus at day 5 and red at day 10."}
+ ]},
+{id:4,insured:"Orsini Landscaping",req:"Remove trailer VIN …4417",carrier:"Nationwide",age:19,status:"red",label:"No issued endorsement",policy:"CA 882-110-44",reqs:1,chases:3,lastChase:dAgo(4),
+ email:"Trailer sold — please remove 12/02. It's the 2019 PJ dump trailer, VIN ends 4417. Buyer took it off the lot on the 2nd, I don't want to keep paying for it.",
+ from:"Gina Orsini <gina@orsinilandscaping.com>",
+ fields:[["Insured","Orsini Landscaping LLC"],["Transaction","Delete scheduled unit"],["Unit","2019 PJ Dump Trailer"],["VIN","…4417"],["Effective","Dec 2, 2026"],["Expected credit","≈ $218 return premium"]],
+ events:[
+  {k:"",t:dAgo(19),ti:"8:05 AM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(19),ti:"8:16 AM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(19),ti:"9:00 AM",h:"Submitted to Nationwide",d:"Unit deletion request sent with bill of sale attached."},
+  {k:"warn",t:dAgo(14),ti:"1:20 PM",h:"Chase #1 sent"},
+  {k:"warn",t:dAgo(9),ti:"10:45 AM",h:"Chase #2 sent",d:"Copied agency's Nationwide marketing rep."},
+  {k:"warn",t:dAgo(4),ti:"4:02 PM",h:"Chase #3 sent",d:"Escalated to service supervisor queue."},
+  {k:"bad",t:TODAY,ti:"",h:"19 days open · client is still being billed",d:"Return premium of roughly $218 has not been credited. Client has asked twice."}
+ ]},
+{id:5,insured:"Kesler Machine",req:"Add waiver of subrogation, WC",carrier:"AmTrust",age:6,status:"green",label:"Issued, matches request",policy:"WC 4471-220",reqs:1,chases:0,
+ email:"Our customer Brandt Industrial needs a waiver of subrogation on the work comp before we can invoice them. Blanket is fine if available.",
+ from:"Tom Kesler <tkesler@keslermachine.com>",
+ fields:[["Insured","Kesler Machine &amp; Tool"],["Transaction","Add waiver of subrogation"],["Type","Blanket"],["Effective","Dec 14, 2026"]],
+ events:[
+  {k:"",t:dAgo(6),ti:"9:30 AM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(6),ti:"9:38 AM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(6),ti:"10:10 AM",h:"Submitted to AmTrust"},
+  {k:"ok",t:dAgo(2),ti:"11:55 AM",h:"Endorsement issued — WC 00 03 13",d:"Blanket waiver of subrogation, effective Dec 14, 2026. Checked field by field against the request."},
+  {k:"ok",t:dAgo(2),ti:"11:56 AM",h:"Pending verified: 4 of 4 fields match",d:"Case closed automatically. PDF filed to the client folder."}
+ ]},
+{id:6,insured:"Fairlane Property Mgmt",req:"Add location 1120 W Ash",carrier:"Chubb",age:9,status:"orange",label:"ISSUED BUT MISMATCH: effective 12/15, you asked for 12/01",policy:"CP 7781-009",reqs:1,chases:1,lastChase:dAgo(5),
+ email:"We closed on 1120 W Ash on 11/28 and take over management 12/01. Please add it as location 7 — building value $1.4M, sprinklered, 1998 construction.",
+ from:"Marco Vance <mvance@fairlanepm.com>",
+ fields:[["Insured","Fairlane Property Management"],["Transaction","Add location"],["Address","1120 W Ash St"],["Building value","$1,400,000"],["Effective","Dec 1, 2026"]],
+ diff:{title:"Requested vs issued",rows:[["Location","1120 W Ash St","1120 W Ash St",false],["Building value","$1,400,000","$1,400,000",false],["Effective date","Dec 1, 2026","Dec 15, 2026",true]],note:"14 days of uninsured ownership. If a loss occurred Dec 1–14, this agency is the defendant."},
+ events:[
+  {k:"",t:dAgo(9),ti:"7:55 AM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(9),ti:"8:04 AM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(9),ti:"8:30 AM",h:"Submitted to Chubb",d:"Location addition requested effective Dec 1, 2026."},
+  {k:"warn",t:dAgo(5),ti:"2:10 PM",h:"Chase #1 sent"},
+  {k:"warn",t:dAgo(2),ti:"4:48 PM",h:"Endorsement issued — but fields do not match",b:"diff"}
+ ]},
+{id:7,insured:"Volker Freight",req:"Driver add, Marcus Reed",carrier:"Progressive",age:1,status:"amber",label:"Submitted",policy:"CA 5520-771",reqs:1,chases:0,
+ email:"New driver starting Monday — Marcus Reed, DL# S4418827, DOB 3/14/1991, 6 years CDL-A, clean MVR attached. Please add.",
+ from:"Elena Volker <dispatch@volkerfreight.com>",
+ fields:[["Insured","Volker Freight Inc."],["Transaction","Add driver"],["Driver","Marcus Reed"],["License","S4418827"],["Experience","6 yrs CDL-A"],["Effective","Dec 21, 2026"]],
+ events:[
+  {k:"",t:dAgo(1),ti:"4:12 PM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(1),ti:"4:20 PM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(1),ti:"4:35 PM",h:"Submitted to Progressive",d:"MVR attached. Carrier reference PGR-DRV-88201."},
+  {k:"",t:TODAY,ti:"",h:"1 day open",d:"Driver starts Monday — Pending will flag this red if nothing is issued by Dec 24."}
+ ]},
+{id:8,insured:"Hollis Roofing",req:"Audit dispute, payroll reclass",carrier:"Liberty Mutual",age:31,status:"red",label:"No carrier response",policy:"WC 1180-3302",reqs:1,chases:3,lastChase:dAgo(8),
+ email:"This audit bill is wrong. They put all four of my service guys in 5551 roofing when they're 5403 carpentry — they never touch a roof. The difference is about $26,000 in premium. I'm not paying it.",
+ from:"Ray Hollis <ray@hollisroofing.com>",
+ fields:[["Insured","Hollis Roofing LLC"],["Transaction","Audit dispute — class reclassification"],["Current class","5551 Roofing"],["Requested class","5403 Carpentry"],["Payroll affected","$412,000"],["Premium at stake","$26,400"]],
+ events:[
+  {k:"",t:dAgo(31),ti:"6:48 AM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(31),ti:"7:10 AM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(31),ti:"9:25 AM",h:"Dispute filed with Liberty Mutual audit unit",d:"Job descriptions and payroll detail attached. Reference LM-AUD-44192."},
+  {k:"warn",t:dAgo(24),ti:"11:00 AM",h:"Chase #1 sent"},
+  {k:"warn",t:dAgo(16),ti:"9:15 AM",h:"Chase #2 sent",d:"Called audit unit, left voicemail."},
+  {k:"warn",t:dAgo(8),ti:"3:40 PM",h:"Chase #3 sent",d:"Escalated to branch manager. No reply."},
+  {k:"bad",t:TODAY,ti:"",h:"31 days open · zero carrier response",d:"Oldest item on the board. Client has a $26,400 bill in collections status and is threatening to move the account."}
+ ]},
+{id:9,insured:"Petra Cafe Group",req:"Cancel location 4 eff 11/30",carrier:"Society",age:14,status:"red",label:"No issued endorsement",policy:"BOP 2219-640",reqs:1,chases:2,lastChase:dAgo(5),
+ email:"We closed the Elm Street store for good on 11/30. Please take location 4 off the policy effective that date — we're done with the lease.",
+ from:"Sami Petra <sami@petracafe.com>",
+ fields:[["Insured","Petra Cafe Group LLC"],["Transaction","Delete location"],["Location","4 — 218 Elm St"],["Effective","Nov 30, 2026"],["Expected credit","≈ $1,140 return premium"]],
+ events:[
+  {k:"",t:dAgo(14),ti:"10:30 AM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(14),ti:"10:44 AM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(14),ti:"11:20 AM",h:"Submitted to Society Insurance"},
+  {k:"warn",t:dAgo(10),ti:"1:05 PM",h:"Chase #1 sent"},
+  {k:"warn",t:dAgo(5),ti:"9:50 AM",h:"Chase #2 sent"},
+  {k:"bad",t:TODAY,ti:"",h:"14 days open · premium still charging on a closed store",d:"Roughly $1,140 of return premium is sitting with the carrier."}
+ ]},
+{id:10,insured:"Brightline Electric",req:"Increase umbrella to $5M",carrier:"Acuity",age:3,status:"amber",label:"Submitted",policy:"UMB 7700-212",reqs:1,chases:0,
+ email:"We were awarded the hospital job and they require a $5M umbrella. Currently at $2M. Please bind the increase as soon as you can — contract signing is the 28th.",
+ from:"Wes Brightline <wes@brightlineelectric.com>",
+ fields:[["Insured","Brightline Electric Co."],["Transaction","Increase umbrella limit"],["From","$2,000,000"],["To","$5,000,000"],["Effective","Dec 19, 2026"],["Driver","Hospital contract requirement"]],
+ events:[
+  {k:"",t:dAgo(3),ti:"8:50 AM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(3),ti:"9:01 AM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(3),ti:"9:35 AM",h:"Submitted to Acuity underwriting",d:"Referred to underwriting for limit increase — supplemental app attached."},
+  {k:"",t:TODAY,ti:"",h:"3 days open · contract signing Dec 28",d:"Pending is watching the contract date, not just the age."}
+ ]},
+{id:11,insured:"Sundell Logistics",req:"Remove unit 8812",carrier:"Great West",age:7,status:"orange",label:"ISSUED BUT MISMATCH: removed unit 8821",policy:"CA 9931-008",reqs:1,chases:1,lastChase:dAgo(4),
+ email:"Unit 8812 went to auction last Thursday. Please drop it from the fleet. 8821 is still very much in service, don't touch that one.",
+ from:"Britt Sundell <britt@sundelllogistics.com>",
+ fields:[["Insured","Sundell Logistics Inc."],["Transaction","Delete scheduled unit"],["Unit number","8812"],["VIN","…4417"],["Effective","Dec 11, 2026"]],
+ diff:{title:"Requested vs issued",rows:[["Unit number","8812","8821",true],["VIN","…4417","…4421",true],["Effective date","Dec 11, 2026","Dec 11, 2026",false]],note:"The carrier removed a truck that is still on the road and left the sold one on the policy. Both directions are a claim waiting to happen."},
+ events:[
+  {k:"",t:dAgo(7),ti:"7:20 AM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(7),ti:"7:31 AM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(7),ti:"8:15 AM",h:"Submitted to Great West",d:"Deletion request for unit 8812, VIN ending 4417."},
+  {k:"warn",t:dAgo(4),ti:"2:25 PM",h:"Chase #1 sent"},
+  {k:"warn",t:dAgo(1),ti:"10:12 AM",h:"Endorsement issued — but fields do not match",b:"diff"}
+ ]},
+{id:12,insured:"Carter & Boyd LLP",req:"Add cyber endorsement",carrier:"Coalition",age:5,status:"green",label:"Issued, matches request",policy:"CYB 6610-118",reqs:1,chases:0,
+ email:"After that phishing scare we'd like to add the cyber coverage you quoted — $1M limit, the one with the ransomware sublimit. Bind it please.",
+ from:"Alice Boyd <aboyd@carterboyd.law>",
+ fields:[["Insured","Carter &amp; Boyd LLP"],["Transaction","Add cyber endorsement"],["Limit","$1,000,000"],["Retention","$10,000"],["Effective","Dec 16, 2026"]],
+ events:[
+  {k:"",t:dAgo(5),ti:"1:40 PM",h:"Client email received",b:"quote"},
+  {k:"",t:dAgo(5),ti:"1:49 PM",h:"Pending extracted structured request",b:"fields"},
+  {k:"",t:dAgo(5),ti:"2:20 PM",h:"Submitted to Coalition"},
+  {k:"ok",t:dAgo(1),ti:"9:05 AM",h:"Endorsement issued — cyber, $1M / $10k retention",d:"Effective Dec 16, 2026 as requested."},
+  {k:"ok",t:dAgo(1),ti:"9:06 AM",h:"Pending verified: 5 of 5 fields match",d:"Case closed automatically."}
+ ]}
+];
+
+var BADGE={red:"b-red",amber:"b-amber",orange:"b-orange",green:"b-green"};
+var filter="all", current=null;
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/&(?!amp;|lt;|gt;)/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+function matches(c){
+  if(filter==="all")return true;
+  if(filter==="red")return c.status==="red";
+  if(filter==="mismatch")return c.status==="orange";
+  if(filter==="issued")return c.status==="green"||c.status==="orange";
+  return true;
+}
+function openCount(){var n=0;CASES.forEach(function(c){if(c.status==="red"||c.status==="amber")n++;});return n;}
+
+function render(){
+  var list=CASES.filter(matches).sort(function(a,b){return b.age-a.age;});
+  var tb=$("rows"); tb.innerHTML="";
+  list.forEach(function(c){
+    var tr=document.createElement("tr");
+    tr.tabIndex=0; tr.setAttribute("role","button");
+    tr.setAttribute("aria-label","Open case: "+c.insured);
+    var ev=c.reqs+" request"+(c.reqs>1?"s":"")+(c.chases?", "+c.chases+" chase"+(c.chases>1?"s":""):"")+
+      (c.status==="green"?", carrier reply":"");
+    tr.innerHTML=
+      '<td class="insured">'+esc(c.insured)+(c.status==="orange"?'<span class="mm">MISMATCH</span>':'')+'</td>'+
+      '<td class="req">'+esc(c.req)+'<div class="carrier" style="display:none" class="hide-lg"></div></td>'+
+      '<td class="carrier hide-sm">'+esc(c.carrier)+'</td>'+
+      '<td class="sent hide-sm">'+fmt(dAgo(c.age))+'</td>'+
+      '<td class="age '+c.status.charAt(0)+'">'+c.age+'d</td>'+
+      '<td><span class="badge '+BADGE[c.status]+'">'+esc(c.label)+'</span></td>'+
+      '<td class="ev hide-sm">'+esc(ev)+(c.lastChase?'<br><span style="opacity:.75">last '+fmt(c.lastChase)+'</span>':'')+'</td>';
+    tr.addEventListener("click",function(){openCase(c.id);});
+    tr.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openCase(c.id);}});
+    tb.appendChild(tr);
+  });
+  $("emptyState").hidden=list.length>0;
+  var mm=CASES.filter(function(c){return c.status==="orange";}).length;
+  var oldest=0; CASES.forEach(function(c){if((c.status==="red"||c.status==="amber")&&c.age>oldest)oldest=c.age;});
+  $("sOpen").textContent=openCount(); $("sMm").textContent=mm; $("sOld").textContent=oldest;
+  $("cAll").textContent="("+CASES.length+")";
+  $("cRed").textContent="("+CASES.filter(function(c){return c.status==="red";}).length+")";
+  $("cMm").textContent="("+mm+")";
+  $("cIs").textContent="("+CASES.filter(function(c){return c.status==="green"||c.status==="orange";}).length+")";
+}
+
+function diffHtml(d){
+  var h='<div class="diff"><table><thead><tr><th>Field</th><th>Requested</th><th>Issued</th></tr></thead><tbody>';
+  d.rows.forEach(function(r){
+    h+='<tr class="'+(r[3]?"bad":"")+'"><td class="lbl">'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td class="val">'+esc(r[2])+'</td></tr>';
+  });
+  h+='</tbody></table></div><p class="note">'+esc(d.note)+'</p>';
+  return h;
+}
+
+function openCase(id){
+  var c=CASES.filter(function(x){return x.id===id;})[0];
+  if(!c){toast("That case could not be found.");return;}
+  current=c;
+  $("dTitle").textContent=c.insured;
+  $("dSub").textContent=c.carrier+" · "+c.policy+" · open "+c.age+" day"+(c.age===1?"":"s");
+  var h='<span class="badge '+BADGE[c.status]+'">'+esc(c.label)+'</span>';
+  h+='<h4 class="sec">Full chain</h4><ul class="tl">';
+  c.events.forEach(function(e){
+    h+='<li class="'+(e.k||"")+'"><div class="tstamp">'+fmt(e.t)+(e.ti?" · "+e.ti:"")+'</div><div class="ttitle">'+esc(e.h)+'</div>';
+    if(e.b==="quote"){h+='<div class="note" style="margin:0 0 4px">From '+esc(c.from)+'</div><div class="quote">'+esc(c.email)+'</div>';}
+    else if(e.b==="fields"){h+='<dl class="fields">';c.fields.forEach(function(f){h+='<dt>'+f[0]+'</dt><dd>'+f[1]+'</dd>';});h+='</dl>';}
+    else if(e.b==="diff"&&c.diff){h+=diffHtml(c.diff);}
+    else if(e.d){h+='<div class="note" style="margin:0">'+esc(e.d)+'</div>';}
+    h+='</li>';
+  });
+  h+='</ul>';
+  $("dBody").innerHTML=h;
+  $("dBody").scrollTop=0;
+  var cb=$("chaseBtn");
+  if(c.status==="green"){cb.disabled=true;cb.textContent="Closed — no chase needed";cb.style.opacity=.55;}
+  else{cb.disabled=false;cb.style.opacity=1;cb.textContent="Send chase #"+(c.chases+1);}
+  $("drawer").classList.add("on"); $("scrim").classList.add("on");
+  document.body.style.overflow="hidden";
+  $("dClose").focus();
+}
+function closeDrawer(){
+  $("drawer").classList.remove("on");$("scrim").classList.remove("on");
+  document.body.style.overflow="";current=null;
+}
+
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("on");},2600);}
+function openModal(html){$("sheet").innerHTML=html;$("modal").classList.add("on");}
+function closeModal(){$("modal").classList.remove("on");}
+
+$("chaseBtn").addEventListener("click",function(){
+  var c=current; if(!c||c.status==="green")return;
+  var n=c.chases+1;
+  var body="To: service@"+c.carrier.toLowerCase().replace(/[^a-z]/g,"")+".example\n"+
+  "Subject: CHASE "+n+" — "+c.insured+" — "+c.req+" — policy "+c.policy+" — "+c.age+" days open\n\n"+
+  "Hello,\n\nWe submitted the following service request on "+fmt(dAgo(c.age))+", "+c.age+" days ago, and have not received an issued endorsement.\n\n"+
+  "  Insured:   "+c.insured+"\n  Policy:    "+c.policy+"\n  Request:   "+c.req+"\n  Submitted: "+fmt(dAgo(c.age))+"\n  Chases:    "+n+" (this one)\n\n"+
+  "Please confirm receipt today and provide the issuance date. The insured is relying on this coverage change.\n\nRegards,\nJordan Wylie\nHarbor & Finch Insurance — Commercial Lines Service";
+  openModal('<h3>Chase #'+n+' — ready to send</h3><p class="sub">Pre-written from the case record. Demo data — nothing is actually emailed.</p>'+
+    '<div class="mail-preview">'+esc(body)+'</div>'+
+    '<div class="rowbtns"><button class="btn" data-act="cancel">Cancel</button><button class="btn primary" data-act="send">Send chase #'+n+'</button></div>');
+});
+
+$("packBtn").addEventListener("click",function(){
+  var c=current; if(!c){toast("Open a case first.");return;}
+  var h='<h3>E&amp;O evidence pack</h3><p class="sub">One page, timestamped. Demo data — print to PDF in the real product.</p><div class="pack">'+
+   '<h4>'+esc(c.insured)+' — '+esc(c.req)+'</h4>'+
+   '<div class="meta">Carrier '+esc(c.carrier)+' · Policy '+esc(c.policy)+' · Status: '+esc(c.label)+' · Age '+c.age+' days<br>Prepared '+fmt(TODAY)+', 2026 by Harbor &amp; Finch Insurance, Commercial Lines Service</div><ol>';
+  c.events.forEach(function(e){
+    h+='<li><span class="stamp">'+fmt(e.t)+(e.ti?" "+e.ti:"")+'</span> — <b>'+esc(e.h)+'</b>'+(e.d?'<br>'+esc(e.d):'')+
+      (e.b==="quote"?'<br><i>"'+esc(c.email.slice(0,150))+'…"</i>':'')+'</li>';
+  });
+  h+='</ol>';
+  if(c.diff){h+='<div style="margin-top:8px"><b style="font-size:12.5px">Discrepancy detail</b>'+diffHtml(c.diff)+'</div>';}
+  h+='<p class="stamp" style="margin-top:10px">Chain of evidence: '+c.reqs+' request, '+c.chases+' chase'+(c.chases===1?'':'s')+', '+c.events.length+' timestamped entries. Generated by Pending.</p></div>'+
+   '<div class="rowbtns"><button class="btn" data-act="cancel">Close</button><button class="btn primary" data-act="saved">Save to client folder</button></div>';
+  openModal(h);
+});
+
+$("sheet").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-act]"); if(!b)return;
+  var a=b.getAttribute("data-act");
+  if(a==="cancel"){closeModal();return;}
+  if(a==="saved"){closeModal();toast("Evidence pack saved to the client folder.");return;}
+  if(a==="send"){
+    var c=current; if(!c){closeModal();return;}
+    c.chases+=1; c.lastChase=new Date(TODAY.getTime());
+    c.events.push({k:"warn",t:new Date(TODAY.getTime()),ti:"now",h:"Chase #"+c.chases+" sent",d:"Sent by Jordan Wylie naming the policy, the request and "+c.age+" days elapsed."});
+    closeModal(); render(); openCase(c.id);
+    toast("Chase #"+c.chases+" logged · "+c.insured+" marked chased today");
+  }
+});
+
+$("dClose").addEventListener("click",closeDrawer);
+$("scrim").addEventListener("click",closeDrawer);
+$("modal").addEventListener("click",function(e){if(e.target===$("modal"))closeModal();});
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape")return;
+  if($("modal").classList.contains("on"))closeModal();
+  else if($("drawer").classList.contains("on"))closeDrawer();
+});
+
+Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(ch){
+  ch.addEventListener("click",function(){
+    filter=ch.getAttribute("data-f");
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(o){o.setAttribute("aria-pressed",o===ch?"true":"false");});
+    render();
+  });
+});
+
+/* Monday digest */
+function digestHtml(){
+  var red=CASES.filter(function(c){return c.status==="red";});
+  var mm=CASES.filter(function(c){return c.status==="orange";});
+  var open=CASES.filter(function(c){return c.status==="red"||c.status==="amber";});
+  function bucket(lo,hi){return open.filter(function(c){return c.age>=lo&&c.age<=hi;});}
+  var b=[["0–3 days",bucket(0,3)],["4–7 days",bucket(4,7)],["8–14 days",bucket(8,14)],["15+ days",bucket(15,999)]];
+  var h='<div class="digest"><div class="from"><b>From:</b> Pending &lt;digest@pending.app&gt; &nbsp; <b>To:</b> Jordan Wylie, Service Manager<br><b>Subject:</b> Monday digest — '+open.length+' open service requests, '+mm.length+' mismatches &nbsp;·&nbsp; Mon Dec 21, 7:00 AM</div>'+
+  '<h3>Two endorsements came back wrong. Read these first.</h3>';
+  mm.forEach(function(c){
+    h+='<div class="callout"><b>'+esc(c.insured)+' — '+esc(c.carrier)+'</b>'+esc(c.label)+'. Requested '+fmt(dAgo(c.age))+', issued with the wrong field. Not fixed yet.</div>';
+  });
+  h+='<h4 class="sec">Open items by age</h4>';
+  b.forEach(function(x){
+    h+='<div class="bucket"><span>'+x[0]+'<br><span class="note">'+(x[1].length?esc(x[1].map(function(c){return c.insured;}).join(", ")):"none")+'</span></span><b>'+x[1].length+'</b></div>';
+  });
+  h+='<div class="oldest">Oldest item: Hollis Roofing audit dispute, 31 days, no carrier response.</div>'+
+   '<p class="note">'+red.length+' items are red (no issued endorsement or no carrier reply). Total chases sent last week: '+CASES.reduce(function(a,c){return a+c.chases;},0)+'. None of this is in the AMS suspense system.</p>'+
+   '<div class="rowbtns"><button class="btn primary" id="backBoard">Back to the board</button></div></div>';
+  return h;
+}
+$("digestBtn").addEventListener("click",function(){
+  var on=$("digestView").hidden;
+  if(on){
+    $("digestView").innerHTML=digestHtml();
+    $("digestView").hidden=false; $("boardView").hidden=true; $("beforeStrip").hidden=true;
+    $("digestBtn").setAttribute("aria-pressed","true"); $("digestBtn").textContent="Back to board";
+    var bb=$("backBoard"); if(bb)bb.addEventListener("click",function(){$("digestBtn").click();});
+    window.scrollTo(0,0);
+  }else{
+    $("digestView").hidden=true; $("boardView").hidden=false; $("beforeStrip").hidden=false;
+    $("digestBtn").setAttribute("aria-pressed","false"); $("digestBtn").textContent="Monday digest";
+  }
+});
+
+render();
+})();
+</script>
+</body>
+</html>
