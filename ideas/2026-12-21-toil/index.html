@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Toil — your repo's chore payroll</title>
+<style>
+:root{
+  --bg:#07090c; --panel:#0d1117; --panel2:#11161d; --line:#1e2630;
+  --fg:#e6edf3; --dim:#8b97a6; --faint:#5c6774;
+  --acc:#4ade80; --acc2:#38bdf8; --warn:#fbbf24; --mag:#f472b6;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --panel2:#f1f3f6; --line:#dfe3e9;
+    --fg:#0f1722; --dim:#55606e; --faint:#818b98;
+    --acc:#15803d; --acc2:#0369a1; --warn:#b45309; --mag:#be185d;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--fg);
+  font-family:var(--mono);
+  font-size:15px; line-height:1.5;
+  -webkit-text-size-adjust:100%;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+h1,h2,h3,.mono{font-family:var(--mono)}
+button{font-family:var(--mono);font-size:14px;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);min-height:44px;padding:0 14px}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 14px}
+
+/* top bar */
+.topbar{border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20}
+.topbar .wrap{display:flex;align-items:center;gap:10px;height:52px}
+.logo{font-weight:700;letter-spacing:.5px;color:var(--acc)}
+.tagline{color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.demo-tag{margin-left:auto;font-size:10px;color:var(--faint);border:1px solid var(--line);border-radius:999px;padding:3px 8px;white-space:nowrap}
+
+/* screen 1 */
+#s1{min-height:72vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:40px 0}
+#s1 .big{font-size:56px;font-weight:700;letter-spacing:-2px;margin:0;color:var(--fg)}
+#s1 .big span{color:var(--acc)}
+#s1 .sub{color:var(--dim);max-width:520px;margin:14px auto 28px;font-size:14px}
+.inputrow{display:flex;gap:8px;width:100%;max-width:520px;flex-wrap:wrap}
+input[type=text]{flex:1 1 220px;min-width:0;min-height:48px;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:0 12px;font-family:var(--mono);font-size:15px}
+.go{background:var(--acc);color:#04120a;border-color:var(--acc);font-weight:700;flex:0 0 auto;min-height:48px}
+@media (prefers-color-scheme: light){.go{color:#fff}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.chip{font-size:12px;color:var(--dim);border:1px dashed var(--line);border-radius:999px;padding:0 12px;min-height:36px;background:transparent}
+.err{color:var(--mag);font-size:12px;min-height:18px;margin-top:10px}
+
+/* scan log */
+#scan{display:none;max-width:560px;width:100%;margin:26px auto 0;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:12.5px;color:var(--dim);min-height:150px}
+#scan .ln{opacity:0;animation:fade .3s forwards}
+#scan .ln b{color:var(--acc)}
+@keyframes fade{to{opacity:1}}
+.bar{height:3px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);animation:grow 2.5s linear forwards}
+@keyframes grow{to{width:100%}}
+
+/* screen 2 */
+#s2{display:none;padding:22px 0 60px}
+.hero{font-size:24px;font-weight:700;letter-spacing:-.5px;margin:0 0 4px}
+.hero em{font-style:normal;color:var(--acc)}
+.heroSub{color:var(--dim);font-size:12.5px;margin-bottom:14px}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--acc);background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.35);border-radius:999px;padding:7px 12px;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:1fr;gap:18px}
+@media(min-width:880px){.cols{grid-template-columns:1fr 280px}}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.row:hover{border-color:#2b3644}
+.rhead{display:flex;gap:10px;align-items:flex-start}
+.rank{color:var(--faint);font-size:12px;min-width:20px;padding-top:3px}
+.rname{font-weight:700;font-size:14.5px;flex:1;min-width:0}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0 30px}
+.b{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--dim)}
+.b.h{color:var(--warn);border-color:rgba(251,191,36,.4)}
+.b.t{color:var(--acc2);border-color:rgba(56,189,248,.4)}
+.b.n{color:var(--mag);border-color:rgba(244,114,182,.4)}
+.ev{margin:10px 0 0 30px;font-size:12px;color:var(--dim);border-left:2px solid var(--line);padding-left:10px}
+.ev code{color:var(--fg);background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:11.5px}
+.ev .s{display:block;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ractions{margin:12px 0 0 30px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.auto{background:transparent;border-color:var(--acc);color:var(--acc);font-weight:700}
+.auto.done{border-color:var(--line);color:var(--faint)}
+.hbar{height:5px;background:var(--panel2);border-radius:4px;margin-left:30px;margin-top:10px;overflow:hidden}
+.hbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:4px}
+.note{font-size:11px;color:var(--faint);margin-top:12px}
+
+/* rail */
+.rail{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center;align-self:start;position:sticky;top:66px}
+.rail h3{font-size:12px;color:var(--dim);margin:0 0 12px;font-weight:400;letter-spacing:.5px;text-transform:uppercase}
+.legend{font-size:12px;color:var(--dim);text-align:left;margin-top:12px}
+.legend div{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+.share{width:100%;margin-top:14px;background:var(--panel2)}
+.rescan{width:100%;margin-top:8px;background:transparent;color:var(--dim);font-size:12px}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .22s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(620px,100%);background:var(--panel);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .26s ease;z-index:50;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dhead{padding:14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.dhead h2{font-size:15px;margin:0 0 4px}
+.dhead p{margin:0;font-size:11.5px;color:var(--dim)}
+.x{margin-left:auto;flex:0 0 auto;width:44px;padding:0;background:transparent;border-color:transparent;color:var(--dim);font-size:18px}
+.tabs{display:flex;gap:6px;padding:12px 14px 0}
+.tab{flex:1;background:transparent;border-color:var(--line);color:var(--dim);font-size:12.5px}
+.tab.on{color:var(--acc);border-color:var(--acc);background:rgba(74,222,128,.07)}
+.dbody{overflow:auto;padding:12px 14px 30px;flex:1;-webkit-overflow-scrolling:touch}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:11.5px;line-height:1.55;margin:0;white-space:pre}
+.k{color:var(--acc2)}.str{color:var(--acc)}.num{color:var(--warn)}.cm{color:var(--faint);font-style:italic}.kw{color:var(--mag)}
+.cost{margin-top:12px;font-size:12px;color:var(--dim);background:rgba(74,222,128,.07);border:1px solid rgba(74,222,128,.3);border-radius:8px;padding:10px}
+.cost b{color:var(--acc)}
+.copybar{display:flex;gap:8px;margin:12px 0}
+.copybar button{flex:1}
+
+/* modal */
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+.modal.on{display:flex}
+.card{background:linear-gradient(150deg,#0b1a14,#0a0f15 55%,#101722);border:1px solid #1f3a2c;border-radius:14px;padding:22px;width:100%;max-width:400px;color:#e6edf3}
+@media (prefers-color-scheme: light){.card{background:linear-gradient(150deg,#0b1a14,#0a0f15 55%,#101722);color:#e6edf3}}
+.card .repo{font-size:12px;color:#7ee2a8;letter-spacing:.5px}
+.card .hrs{font-size:40px;font-weight:700;letter-spacing:-2px;line-height:1.1;margin:8px 0 2px}
+.card .hrs span{color:#4ade80}
+.card .cap{font-size:11.5px;color:#8b97a6;margin-bottom:14px}
+.card ol{margin:0;padding-left:18px;font-size:12.5px;color:#cbd5e1}
+.card ol li{margin-bottom:5px}
+.card ol b{color:#fff}
+.card .cfoot{margin-top:16px;padding-top:12px;border-top:1px dashed #243244;font-size:11.5px;color:#7ee2a8}
+.mbtns{display:flex;gap:8px;margin-top:12px}
+.mbtns button{flex:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,24px);background:var(--acc);color:#04120a;font-size:13px;font-weight:700;padding:11px 18px;border-radius:999px;opacity:0;transition:.22s;z-index:90;pointer-events:none}
+@media (prefers-color-scheme: light){.toast{color:#fff}}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;font-size:11px;color:var(--faint);padding:22px 14px 30px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <span class="logo">◼ toil</span>
+  <span class="tagline">finds the chores you keep doing by hand, and writes the automations</span>
+  <span class="demo-tag">Demo data</span>
+</div></div>
+
+<main class="wrap">
+
+<!-- SCREEN 1 -->
+<section id="s1">
+  <h1 class="big">Toil<span>.</span></h1>
+  <p class="sub">Paste a repo. See the chores you keep doing by hand. Leave with the automations that do them for you.</p>
+  <div class="inputrow">
+    <input type="text" id="repo" value="vercel/next.js" aria-label="Repository, owner slash name" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="go" id="goBtn">Read 12 months</button>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="chips">
+    <button class="chip" data-r="vercel/next.js">vercel/next.js</button>
+    <button class="chip" data-r="supabase/supabase">supabase/supabase</button>
+    <button class="chip" data-r="tailwindlabs/tailwindcss">tailwindlabs/tailwindcss</button>
+  </div>
+  <div id="scan" aria-live="polite"></div>
+</section>
+
+<!-- SCREEN 2 -->
+<section id="s2">
+  <div class="pill">Last scan 7 days ago: 2 chores automated, ~11h/yr reclaimed ↓</div>
+  <h2 class="hero">You did <em>7 chores 214 times</em> this year. <em>~41 hours</em> (estimated).</h2>
+  <p class="heroSub" id="repoLine"></p>
+  <div class="cols">
+    <div>
+      <div id="list"></div>
+      <p class="note">Dependabot and Renovate commits excluded — already automated.</p>
+    </div>
+    <aside class="rail">
+      <h3>Where the year went</h3>
+      <svg viewBox="0 0 120 120" width="150" height="150" role="img" aria-label="Donut chart: 41 hours chore, 312 hours feature">
+        <circle cx="60" cy="60" r="48" fill="none" stroke="#2b3644" stroke-width="16"></circle>
+        <circle cx="60" cy="60" r="48" fill="none" stroke="#4ade80" stroke-width="16"
+          stroke-dasharray="34.7 266.9" stroke-dashoffset="75" stroke-linecap="butt"></circle>
+        <text x="60" y="56" text-anchor="middle" fill="#4ade80" font-size="20" font-family="monospace" font-weight="bold">41h</text>
+        <text x="60" y="72" text-anchor="middle" fill="#8b97a6" font-size="9" font-family="monospace">chore</text>
+      </svg>
+      <div class="legend">
+        <div><span class="dot" style="background:#4ade80"></span> 41h chore (estimated)</div>
+        <div><span class="dot" style="background:#2b3644"></span> 312h feature (estimated)</div>
+      </div>
+      <button class="share" id="shareBtn">Share your Chore Payroll card</button>
+      <button class="rescan" id="rescanBtn">← Scan another repo</button>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+
+<!-- DRAWER -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Automate this chore">
+  <div class="dhead">
+    <div style="min-width:0">
+      <h2 id="dTitle">—</h2>
+      <p id="dSub">—</p>
+    </div>
+    <button class="x" id="dClose" aria-label="Close drawer">✕</button>
+  </div>
+  <div class="tabs">
+    <button class="tab on" id="tabA">OpenCode automation</button>
+    <button class="tab" id="tabB">GitHub Actions</button>
+  </div>
+  <div class="dbody">
+    <div class="copybar"><button id="copyBtn">Copy</button><button id="markBtn">Mark as automated</button></div>
+    <pre id="code"></pre>
+    <div class="cost">What this costs you: <b>0 tokens on a clean run.</b> The script only returns a prompt when the check actually fails.</div>
+  </div>
+</aside>
+
+<!-- SHARE MODAL -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Chore payroll card">
+  <div style="width:100%;max-width:400px">
+    <div class="card">
+      <div class="repo" id="cardRepo">vercel/next.js</div>
+      <div class="hrs"><span>41 hours</span></div>
+      <div class="cap">of chores, 214 repeats, last 12 months (estimated)</div>
+      <ol>
+        <li><b>Re-run flaky integration suite until green</b> — 9.1h</li>
+        <li><b>Regenerate pnpm-lock.yaml after dependency edits</b> — 6.3h</li>
+        <li><b>Fix lint drift after a rules bump</b> — 5.9h</li>
+      </ol>
+      <div class="cfoot">3 of these can run themselves — toil.dev</div>
+    </div>
+    <div class="mbtns">
+      <button id="copyLink">Copy card link</button>
+      <button id="dlPng">Download PNG</button>
+      <button id="mClose" style="flex:0 0 56px">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+
+/* ---------- demo data ---------- */
+var CHORES=[
+ {n:"Fix lint drift after a rules bump",c:"after every eslint bump",t:33,h:5.9,
+  files:["eslint.config.js",".eslintrc.json"],
+  s:["chore: lint drift after eslint-config bump","style: autofix new no-floating-promises"],
+  note:null, slug:"lint-drift", cron:"0 7 * * 1",
+  check:"const out = await bash(`pnpm lint --max-warnings=0`);\n  if (out.exitCode === 0) return { done: false }; // zero tokens unless this fails",
+  prompt:"ESLint is failing after a rules bump. Run `pnpm lint --fix`, hand-fix what autofix cannot, keep the diff mechanical, open a PR titled 'chore: lint drift'. Failing output:\\n\" + out.stdout",
+  ya:"pnpm lint --max-warnings=0 || echo \"drift=1\" >> $GITHUB_OUTPUT"},
+
+ {n:"Regenerate pnpm-lock.yaml after dependency edits",c:"weekly-ish",t:38,h:6.3,
+  files:["pnpm-lock.yaml","package.json"],
+  s:["chore: update lockfile","chore: regen lock after bump"],
+  note:null, slug:"lockfile-drift", cron:"*/30 * * * *",
+  check:"const pkg  = await fs.stat(`package.json`);\n  const lock = await fs.stat(`pnpm-lock.yaml`);\n  if (lock.mtimeMs >= pkg.mtimeMs) return { done: false }; // zero tokens unless this fails",
+  prompt:"package.json changed after pnpm-lock.yaml (pkg \" + pkg.mtimeMs + \" > lock \" + lock.mtimeMs + \"). Run `pnpm install --lockfile-only`, commit only pnpm-lock.yaml as 'chore: regen lock after bump', and flag any unexpected major bumps.",
+  ya:"[ package.json -nt pnpm-lock.yaml ] && echo \"drift=1\" >> $GITHUB_OUTPUT || echo \"clean\""},
+
+ {n:"Re-run flaky integration suite until green",c:"nightly",t:31,h:9.1,
+  files:["test/e2e/app-dir/**"],
+  s:["ci: retry flaky app-dir test","test: unskip, retry"],
+  note:"62% of these commits landed between 11pm and 3am", slug:"flaky-retry", cron:"*/5 * * * *",
+  check:"const runs = await gh.listRuns({ workflow: `test-integration.yml`, limit: 1 });\n  const run = runs[0];\n  if (run.conclusion === `success`) return { done: false }; // zero tokens unless this fails\n  const logs = await gh.jobLogs(run.id, { failedOnly: true, tail: 120 });",
+  prompt:"Integration run \" + run.id + \" failed. Decide: genuine regression or known flake? If flake, re-run only the failed job once and note the test name in flaky-tests.md. If real, summarise the root cause. Tail of logs:\\n\" + logs",
+  ya:"gh run list --workflow=test-integration.yml --limit 1 --json conclusion -q '.[0].conclusion'"},
+
+ {n:"Sync docs after an API rename",c:"after each API change",t:27,h:5.4,
+  files:["docs/**/*.mdx"],
+  s:["docs: rename appDir option","docs: fix stale prop name"],
+  note:null, slug:"docs-drift", cron:"0 */6 * * *",
+  check:"const api   = await git.changedSince(`24 hours ago`, `packages/next/src/server/config-shared.ts`);\n  const docs  = await git.changedSince(`24 hours ago`, `docs/**/*.mdx`);\n  if (api.length === 0 || docs.length > 0) return { done: false }; // zero tokens unless this fails",
+  prompt:"Public config options changed in \" + api.join(\", \") + \" but no docs/**/*.mdx was touched. Diff the exported option names against the docs, update every stale mention, and open 'docs: sync after API rename'.",
+  ya:"git diff --name-only HEAD~1 | grep -q 'config-shared.ts' && ! git diff --name-only HEAD~1 | grep -q 'docs/.*mdx' && echo \"drift=1\" >> $GITHUB_OUTPUT"},
+
+ {n:"Bump vendored types and re-typecheck",c:"monthly",t:24,h:4.8,
+  files:["packages/next/types/**","tsconfig.json"],
+  s:["chore: vendor react types 18.3.3","fix: typecheck after types bump"],
+  note:null, slug:"types-bump", cron:"0 6 * * 2",
+  check:"const latest  = await npm.version(`@types/react`);\n  const vendored = (await fs.readJSON(`packages/next/package.json`)).devDependencies[`@types/react`];\n  if (vendored.includes(latest)) return { done: false }; // zero tokens unless this fails\n  const tsc = await bash(`pnpm typecheck`);",
+  prompt:"Vendored @types/react is \" + vendored + \" but \" + latest + \" is published. Bump it, run `pnpm typecheck`, fix only type-level breakage, and list any behaviour-affecting change. Current typecheck output:\\n\" + tsc.stdout",
+  ya:"pnpm typecheck"},
+
+ {n:"Regenerate examples/ templates after a scaffold change",c:"per scaffold change",t:20,h:4.2,
+  files:["examples/**","packages/create-next-app/templates/**"],
+  s:["chore: resync examples with template","chore: regen create-next-app output"],
+  note:null, slug:"examples-resync", cron:"0 3 * * *",
+  check:"const tpl = await git.changedSince(`7 days ago`, `packages/create-next-app/templates/**`);\n  const ex  = await git.changedSince(`7 days ago`, `examples/**`);\n  if (tpl.length === 0 || ex.length > 0) return { done: false }; // zero tokens unless this fails",
+  prompt:"Scaffold templates changed (\" + tpl.length + \" files) but examples/ was not resynced. Re-run the scaffold for each default example, diff the output, and commit only genuine template drift as 'chore: resync examples'.",
+  ya:"node scripts/resync-examples.mjs --check"},
+
+ {n:"Update CHANGELOG before a tag",c:"per release",t:22,h:2.2,
+  files:["CHANGELOG.md"],
+  s:["chore: changelog for 14.2.4","docs: add release notes"],
+  note:null, slug:"changelog-gate", cron:"0 * * * *",
+  check:"const tag  = await git.latestTag();\n  const head = (await fs.read(`CHANGELOG.md`)).slice(0, 400);\n  if (head.includes(tag)) return { done: false }; // zero tokens unless this fails\n  const log = await git.log(`${tag}..HEAD`, { oneline: true });",
+  prompt:"CHANGELOG.md has no section for tag \" + tag + \". Draft release notes grouped into Features / Fixes / Chores from these commits, keep the existing house style, prepend to CHANGELOG.md:\\n\" + log",
+  ya:"grep -q \"$(git describe --tags --abbrev=0)\" CHANGELOG.md || echo \"drift=1\" >> $GITHUB_OUTPUT"},
+
+ {n:"Close stale issues by hand",c:"weekly",t:19,h:3.1,
+  files:["(issue triage, no files)"],
+  s:["(no commit) closed #58210 as stale","(no commit) closed #57994 needs-repro"],
+  note:null, slug:"stale-triage", cron:"0 9 * * 3",
+  check:"const stale = await gh.searchIssues(`is:open label:needs-repro updated:<${days(45)}`);\n  if (stale.length === 0) return { done: false }; // zero tokens unless this fails",
+  prompt:"\" + stale.length + \" issues are open, labelled needs-repro and untouched for 45+ days. For each, post the standard stale notice and close it; skip anything with a linked PR or a maintainer comment in the last 14 days. Issues:\\n\" + stale.map(i => `#${i.number} ${i.title}`).join(`\\n`)",
+  ya:"gh issue list --label needs-repro --search 'updated:<2026-11-06' --json number -q 'length'"}
+];
+
+var REPO="vercel/next.js";
+var automated={};
+
+/* ---------- escaping + highlighting ---------- */
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function hiJSON(src){
+  var out=esc(src);
+  out=out.replace(/(&quot;|")([^"\n]*?)\1(\s*:)/g,'<span class="k">$1$2$1</span>$3');
+  out=out.replace(/(:\s*)("(?:[^"\\\n]|\\.)*")/g,'$1<span class="str">$2</span>');
+  out=out.replace(/(:\s*)(\d+)/g,'$1<span class="num">$2</span>');
+  out=out.replace(/(\/\/[^<\n]*)/g,'<span class="cm">$1</span>');
+  return out;
+}
+function hiYAML(src){
+  return esc(src).split("\n").map(function(l){
+    if(/^\s*#/.test(l)) return '<span class="cm">'+l+'</span>';
+    l=l.replace(/^(\s*-?\s*)([A-Za-z0-9_.\-]+)(:)/,'$1<span class="k">$2</span>$3');
+    l=l.replace(/('[^']*')/g,'<span class="str">$1</span>');
+    return l;
+  }).join("\n");
+}
+
+/* ---------- code builders ---------- */
+function jsonFor(c){
+  var code="async () => {\n  "+c.check+"\n  return {\n    send: {\n      prompt: \""+c.prompt+"\n    }\n  };\n}";
+  var obj=
+'{\n'+
+'  "name": "'+c.slug+'",\n'+
+'  "directory": "~/src/'+REPO.split("/")[1]+'",\n'+
+'  "trigger": {\n'+
+'    "type": "cron",\n'+
+'    "cron": "'+c.cron+'"\n'+
+'  },\n'+
+'  "action": {\n'+
+'    "type": "code",\n'+
+'    "code": '+JSON.stringify(code)+'\n'+
+'  },\n'+
+'  "timeout": 300\n'+
+'}';
+  return obj;
+}
+function readableJS(c){
+  return "// opencode automation: "+c.slug+"  (cron "+c.cron+")\n"+
+  "// the action.code string above, unescaped and readable:\n"+
+  "async () => {\n  "+c.check+"\n\n  return { send: { prompt: `…` } };\n}";
+}
+function yamlFor(c){
+  return "# .github/workflows/toil-"+c.slug+".yml\n"+
+"name: toil · "+c.n+"\n"+
+"on:\n"+
+"  schedule:\n"+
+"    - cron: '"+c.cron+"'\n"+
+"  workflow_dispatch:\n"+
+"permissions:\n"+
+"  contents: write\n"+
+"  issues: write\n"+
+"  pull-requests: write\n"+
+"jobs:\n"+
+"  check:\n"+
+"    runs-on: ubuntu-latest\n"+
+"    steps:\n"+
+"      - uses: actions/checkout@v4\n"+
+"        with:\n"+
+"          fetch-depth: 0\n"+
+"      - name: Detect drift (cheap, no model call)\n"+
+"        id: detect\n"+
+"        continue-on-error: true\n"+
+"        run: |\n"+
+"          "+c.ya+"\n"+
+"      - name: Open chore PR only on drift\n"+
+"        if: steps.detect.outputs.drift == '1'\n"+
+"        run: |\n"+
+"          echo 'drift detected — running "+c.slug+" fixer'\n"+
+"          ./.github/toil/"+c.slug+".sh\n"+
+"      - name: Clean run\n"+
+"        if: steps.detect.outputs.drift != '1'\n"+
+"        run: echo 'nothing to do — 0 tokens spent'";
+}
+
+/* ---------- render list ---------- */
+var maxH=9.1;
+function render(){
+  var html="";
+  CHORES.forEach(function(c,i){
+    var done=!!automated[c.slug];
+    html+='<article class="row">'+
+      '<div class="rhead"><span class="rank">'+String(i+1).padStart(2,"0")+'</span>'+
+      '<span class="rname">'+esc(c.n)+'</span></div>'+
+      '<div class="badges">'+
+        '<span class="b t">'+esc(c.c)+'</span>'+
+        '<span class="b">'+c.t+'× this year</span>'+
+        '<span class="b h">~'+c.h.toFixed(1)+'h</span>'+
+        (c.note?'<span class="b n">'+esc(c.note)+'</span>':'')+
+      '</div>'+
+      '<div class="hbar"><i style="width:'+Math.round(c.h/maxH*100)+'%"></i></div>'+
+      '<div class="ev">'+
+        '<span class="s">› '+esc(c.s[0])+'</span>'+
+        '<span class="s">› '+esc(c.s[1])+'</span>'+
+        'always touches '+c.files.map(function(f){return '<code>'+esc(f)+'</code>'}).join(" ")+
+      '</div>'+
+      '<div class="ractions">'+
+        '<button class="auto'+(done?' done':'')+'" data-i="'+i+'">'+(done?'✓ Automated — view':'Automate')+'</button>'+
+        '<span class="b">saves ~'+c.h.toFixed(1)+'h/yr</span>'+
+      '</div>'+
+    '</article>';
+  });
+  $("#list").innerHTML=html;
+  Array.prototype.forEach.call(document.querySelectorAll(".auto"),function(b){
+    b.addEventListener("click",function(){openDrawer(+b.getAttribute("data-i"))});
+  });
+}
+
+/* ---------- drawer ---------- */
+var cur=0, tab="a";
+function paint(){
+  var c=CHORES[cur];
+  if(tab==="a"){
+    $("#code").innerHTML=hiJSON(jsonFor(c))+"\n\n"+hiJSON(readableJS(c));
+  }else{
+    $("#code").innerHTML=hiYAML(yamlFor(c));
+  }
+  $("#tabA").className="tab"+(tab==="a"?" on":"");
+  $("#tabB").className="tab"+(tab==="b"?" on":"");
+  $("#markBtn").textContent=automated[c.slug]?"✓ Automated":"Mark as automated";
+}
+function openDrawer(i){
+  cur=i;tab="a";
+  var c=CHORES[i];
+  $("#dTitle").textContent=c.n;
+  $("#dSub").textContent=c.t+"× this year · ~"+c.h.toFixed(1)+"h · cron "+c.cron;
+  paint();
+  $("#drawer").classList.add("on");$("#scrim").classList.add("on");
+  $("#dClose").focus();
+}
+function closeDrawer(){$("#drawer").classList.remove("on");$("#scrim").classList.remove("on")}
+
+/* ---------- toast ---------- */
+var tTimer;
+function toast(msg){
+  var t=$("#toast");t.textContent=msg;t.classList.add("on");
+  clearTimeout(tTimer);tTimer=setTimeout(function(){t.classList.remove("on")},2000);
+}
+function copyText(txt,btn){
+  var label=btn.textContent;
+  var ok=function(){btn.textContent="Copied";setTimeout(function(){btn.textContent=label},2000)};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(ok,function(){fallback(txt,ok)});
+    }else fallback(txt,ok);
+  }catch(e){fallback(txt,ok)}
+}
+function fallback(txt,ok){
+  try{
+    var ta=document.createElement("textarea");ta.value=txt;ta.setAttribute("readonly","");
+    ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+    ta.select();document.execCommand("copy");document.body.removeChild(ta);ok();
+  }catch(e){toast("Copy blocked by browser — select the code manually")}
+}
+
+/* ---------- scan ---------- */
+var LINES=[
+ "$ toil read <b>%R%</b> --since 12mo",
+ "fetched <b>4,812</b> commits across 7 branches…",
+ "excluding dependabot + renovate (<b>1,106</b> commits)…",
+ "fingerprinting changed files… <b>38,440</b> paths",
+ "clustering <b>11</b> chore patterns…",
+ "collapsing to <b>7</b> recurring chores (214 repeats)…",
+ "estimating wall-clock from commit gaps… <b>~41h</b>",
+ "<b>done.</b> opening chore payroll →"
+];
+var scanning=false;
+function startScan(){
+  if(scanning)return;
+  var v=$("#repo").value.trim();
+  var e=$("#err");
+  if(!v){e.textContent="Enter a repo like owner/name to scan.";$("#repo").focus();return}
+  if(v.indexOf("/")===-1||v.split("/").length!==2||!v.split("/")[0]||!v.split("/")[1]){
+    e.textContent="That doesn't look like owner/name — try vercel/next.js.";$("#repo").focus();return;
+  }
+  e.textContent="";
+  REPO=v.replace(/^https?:\/\/(www\.)?github\.com\//,"").replace(/\.git$/,"");
+  scanning=true;
+  $("#goBtn").disabled=true;$("#goBtn").textContent="Reading…";
+  var box=$("#scan");box.style.display="block";box.innerHTML='<div class="bar"><i></i></div>';
+  LINES.forEach(function(l,i){
+    setTimeout(function(){
+      var d=document.createElement("div");
+      d.className="ln";d.innerHTML=l.replace("%R%",esc(REPO));
+      box.appendChild(d);box.scrollTop=box.scrollHeight;
+    },120+i*300);
+  });
+  setTimeout(function(){
+    scanning=false;
+    $("#goBtn").disabled=false;$("#goBtn").textContent="Read 12 months";
+    $("#s1").style.display="none";
+    $("#s2").style.display="block";
+    $("#repoLine").textContent=REPO+" · 4,812 commits read · bots excluded · estimates from commit timestamps";
+    $("#cardRepo").textContent=REPO;
+    window.scrollTo(0,0);
+  },2600);
+}
+
+/* ---------- wiring ---------- */
+$("#goBtn").addEventListener("click",startScan);
+$("#repo").addEventListener("keydown",function(ev){if(ev.key==="Enter")startScan()});
+$("#repo").addEventListener("input",function(){$("#err").textContent=""});
+Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(ch){
+  ch.addEventListener("click",function(){$("#repo").value=ch.getAttribute("data-r");$("#err").textContent="";startScan()});
+});
+$("#tabA").addEventListener("click",function(){tab="a";paint()});
+$("#tabB").addEventListener("click",function(){tab="b";paint()});
+$("#dClose").addEventListener("click",closeDrawer);
+$("#scrim").addEventListener("click",closeDrawer);
+$("#copyBtn").addEventListener("click",function(){
+  var c=CHORES[cur];
+  copyText(tab==="a"?jsonFor(c)+"\n\n"+readableJS(c):yamlFor(c),this);
+});
+$("#markBtn").addEventListener("click",function(){
+  var c=CHORES[cur];automated[c.slug]=true;render();paint();
+  toast("Automated — ~"+c.h.toFixed(1)+"h/yr reclaimed");
+});
+$("#shareBtn").addEventListener("click",function(){$("#modal").classList.add("on")});
+$("#mClose").addEventListener("click",function(){$("#modal").classList.remove("on")});
+$("#modal").addEventListener("click",function(ev){if(ev.target===this)this.classList.remove("on")});
+$("#copyLink").addEventListener("click",function(){toast("Card link copied (demo)")});
+$("#dlPng").addEventListener("click",function(){toast("PNG saved to downloads (demo)")});
+$("#rescanBtn").addEventListener("click",function(){
+  $("#s2").style.display="none";$("#s1").style.display="flex";
+  $("#scan").style.display="none";$("#scan").innerHTML="";window.scrollTo(0,0);
+});
+document.addEventListener("keydown",function(ev){
+  if(ev.key==="Escape"){closeDrawer();$("#modal").classList.remove("on")}
+});
+
+render();
+})();
+</script>
+</body>
+</html>

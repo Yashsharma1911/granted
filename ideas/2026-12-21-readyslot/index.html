@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Readyslot — FAT readiness gate for owner-furnished equipment</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#616b7a; --line:#e2e6ec;
+  --accent:#1f4fd8; --accentbg:#eaf0ff;
+  --red:#b3261e; --redbg:#fdecea; --amber:#8a5a00; --amberbg:#fff4de; --green:#1c6b3d; --greenbg:#e6f5ec;
+  --hl:#fff3bf;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1116; --panel:#161a21; --ink:#e8ebf0; --muted:#9aa5b4; --line:#262c36;
+    --accent:#7aa2ff; --accentbg:#1b2440;
+    --red:#ff8a80; --redbg:#3a1a18; --amber:#ffc46b; --amberbg:#3a2c10; --green:#79dda4; --greenbg:#123324;
+    --hl:#4a3f12;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+header.top{
+  padding:14px 16px; border-bottom:1px solid var(--line); background:var(--panel);
+  position:sticky; top:0; z-index:40;
+}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand b{font-size:17px;letter-spacing:-.01em}
+.brand span{color:var(--muted);font-size:13.5px}
+.demo{
+  display:inline-block;margin-top:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px;
+}
+main{display:grid;grid-template-columns:1fr;gap:14px;padding:14px;max-width:1500px;margin:0 auto}
+@media(min-width:1000px){main{grid-template-columns:1fr 1.15fr 1fr;align-items:start}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ptitle{
+  padding:10px 14px;border-bottom:1px solid var(--line);
+  font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap
+}
+.ptitle em{font-style:normal;text-transform:none;letter-spacing:0;font-size:12.5px}
+.pbody{padding:12px 14px}
+.sub{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+
+/* inbox */
+.inbox{max-height:min(70vh,620px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.mail{border-bottom:1px solid var(--line);padding:0}
+.mail:last-child{border-bottom:0}
+.mailbtn{
+  width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;
+  padding:12px 14px;min-height:56px;cursor:pointer;display:block
+}
+.mailbtn:hover{background:var(--accentbg)}
+.mrow1{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.msubj{font-weight:600;margin-top:3px;font-size:14px;line-height:1.3}
+.mprev{color:var(--muted);font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbody{padding:0 14px 13px;font-size:13.5px;color:var(--muted);display:none}
+.mail.open .mbody{display:block}
+.mbody p{margin:0 0 7px}
+.attach{
+  display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:7px;
+  padding:4px 9px;font-size:12px;color:var(--ink);background:var(--bg);margin-top:2px
+}
+.mail.flash{background:var(--hl)}
+.mail.flash .mailbtn:hover{background:var(--hl)}
+
+/* middle */
+.bigbtn{
+  width:100%;min-height:56px;border-radius:10px;border:0;background:var(--accent);color:#fff;
+  font:600 16px/1.2 inherit;cursor:pointer;padding:16px
+}
+.bigbtn:disabled{opacity:.6;cursor:default}
+.ghost{
+  width:100%;min-height:52px;border-radius:10px;border:1px solid var(--accent);background:transparent;
+  color:var(--accent);font:600 15px/1.2 inherit;cursor:pointer;padding:14px;margin-top:12px
+}
+.ticker{margin-top:14px;display:none}
+.ticker.on{display:block}
+.tick{display:flex;gap:9px;align-items:center;font-size:13.5px;color:var(--muted);padding:5px 0;opacity:.35}
+.tick.done{opacity:1;color:var(--ink)}
+.dot{width:14px;height:14px;flex:0 0 14px}
+.bar{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+
+.verdict{display:none;margin-top:4px}
+.verdict.on{display:block}
+.vhead{border-radius:10px;padding:14px;background:var(--redbg);border:1px solid var(--red)}
+.vhead h2{margin:0;font-size:18px;letter-spacing:-.01em;color:var(--red)}
+.vhead p{margin:5px 0 0;font-size:13.5px;color:var(--ink)}
+.vhead.ok{background:var(--greenbg);border-color:var(--green)}
+.vhead.ok h2{color:var(--green)}
+ul.checks{list-style:none;margin:12px 0 0;padding:0}
+ul.checks li{border-top:1px solid var(--line);padding:11px 0;display:grid;grid-template-columns:auto 1fr;gap:10px}
+.chip{
+  font-size:10.5px;font-weight:700;letter-spacing:.07em;border-radius:999px;padding:4px 8px;height:22px;
+  display:inline-flex;align-items:center;white-space:nowrap
+}
+.chip.r{background:var(--redbg);color:var(--red)}
+.chip.a{background:var(--amberbg);color:var(--amber)}
+.chip.g{background:var(--greenbg);color:var(--green)}
+.cname{font-weight:600;font-size:13.5px}
+.cval{color:var(--muted);font-size:13px;margin-top:2px}
+.src{
+  margin-top:6px;background:none;border:0;padding:6px 0;min-height:32px;color:var(--accent);
+  font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:2px
+}
+
+/* right */
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;background:var(--panel)}
+.card h3{margin:0 0 8px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cost{font-size:16px;font-weight:600;line-height:1.35}
+.note{font-size:11.5px;color:var(--muted);margin-top:5px}
+.hold{
+  margin-top:11px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--amber);
+  background:var(--amberbg);color:var(--amber);border-radius:8px;padding:8px 11px;font-weight:600;font-size:13px
+}
+.hold.ok{border-color:var(--green);background:var(--greenbg);color:var(--green)}
+.file{border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.fhead{padding:12px 14px;border-bottom:1px solid var(--line)}
+.fhead b{font-size:15px}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-top:8px;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:600}
+.fline{display:flex;gap:10px;align-items:flex-start;padding:9px 14px;border-top:1px solid var(--line);font-size:13px}
+.fline .t{flex:1}
+.ffoot{padding:10px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.toggle{
+  display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;margin-bottom:12px;cursor:pointer;min-height:48px;width:100%;
+  font:inherit;color:inherit;text-align:left
+}
+.sw{width:40px;height:23px;border-radius:999px;background:var(--line);position:relative;flex:0 0 40px;transition:background .18s}
+.sw i{position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .18s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.toggle.on .sw{background:var(--green)}
+.toggle.on .sw i{left:20px}
+.empty{color:var(--muted);font-size:13.5px;border:1px dashed var(--line);border-radius:10px;padding:16px;text-align:center}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(10,12,16,.55);display:none;z-index:60;padding:14px;overflow-y:auto}
+.scrim.on{display:block}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:620px;margin:24px auto;overflow:hidden}
+.mhead{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mhead b{font-size:15px}
+.x{background:none;border:0;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;min-width:44px;min-height:44px}
+.mail-draft{padding:15px;font-size:13.5px}
+.hdrs{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px;color:var(--muted)}
+.hdrs div{margin-bottom:3px}
+.hdrs b{color:var(--ink)}
+.mail-draft p{margin:0 0 9px}
+.mail-draft ol{margin:0 0 9px;padding-left:20px}
+.mail-draft li{margin-bottom:7px}
+.mfoot{padding:13px 15px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.btn{min-height:48px;padding:12px 18px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px/1 inherit;cursor:pointer}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.sent{display:none;align-items:center;gap:8px;color:var(--green);font-weight:600;font-size:13.5px;margin-right:auto}
+.sent.on{display:flex}
+footer{padding:18px 16px 28px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <b>Readyslot</b>
+    <span>turns an OEM email thread into a cited FAT readiness verdict — before anyone books a flight.</span>
+  </div>
+  <span class="demo">Demo data · PO-4471 · Loudoun DC-4</span>
+</header>
+
+<main>
+  <!-- LEFT -->
+  <section class="panel" id="inboxPanel">
+    <div class="ptitle"><span>Before</span><em>Your inbox today</em></div>
+    <div class="pbody" style="padding-bottom:0">
+      <p class="sub">11 messages · PO-4471 · 15 kV Metal-Clad Switchgear Lineup · Pinnacle Power Systems · witness date proposed 14 Jan. Tap a message to expand.</p>
+    </div>
+    <div class="inbox" id="inbox"></div>
+  </section>
+
+  <!-- MIDDLE -->
+  <section class="panel">
+    <div class="ptitle"><span>Readyslot</span><em>Readiness gate</em></div>
+    <div class="pbody">
+      <button class="bigbtn" id="readBtn">Read this thread</button>
+
+      <div class="ticker" id="ticker">
+        <div class="bar"><i id="barFill"></i></div>
+        <div class="tick" id="t0"><span class="dot"></span>Reading 11 messages…</div>
+        <div class="tick" id="t1"><span class="dot"></span>Extracting revisions…</div>
+        <div class="tick" id="t2"><span class="dot"></span>Checking calibration dates against 14 Jan…</div>
+        <div class="tick" id="t3"><span class="dot"></span>Matching NCRs…</div>
+      </div>
+
+      <div class="verdict" id="verdict">
+        <div class="vhead" id="vhead">
+          <h2 id="vtitle">NOT READY — DO NOT BOOK TRAVEL</h2>
+          <p id="vsub">3 blockers · 14 Jan slot at risk · next bay 25 Feb</p>
+        </div>
+        <ul class="checks" id="checks"></ul>
+        <button class="ghost" id="draftBtn">Draft the chase email</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT -->
+  <section class="panel">
+    <div class="ptitle"><span>After</span><em>Decision &amp; record</em></div>
+    <div class="pbody">
+      <button class="toggle" id="recheck" aria-pressed="false">
+        <span class="sw"><i></i></span>
+        <span><b>Show 7 Jan re-check</b><br><span class="note" style="margin:0">Flip between today's verdict and the state after the OEM responds.</span></span>
+      </button>
+
+      <div class="card">
+        <h3>Trip decision</h3>
+        <div class="cost" id="costLine">3 witnesses × flights / hotel / time ≈ $18,000 at risk · re-slot exposure 6 weeks</div>
+        <div class="note">Illustrative figure — not a quote. Based on 3 travellers, 2 nights, 2 engineering days each.</div>
+        <div class="hold" id="holdChip">Travel hold placed, 21 Dec</div>
+      </div>
+
+      <div class="file">
+        <div class="fhead">
+          <b>Readiness File — PO-4471</b>
+          <div class="meta">
+            <span>Project</span><b>Loudoun DC-4</b>
+            <span>Package</span><b>15 kV Metal-Clad Switchgear Lineup (8 cubicles)</b>
+            <span>OEM</span><b>Pinnacle Power Systems — Allentown, PA</b>
+            <span>Proposed witness</span><b id="fileDate">14 Jan · test bay held</b>
+            <span>Status</span><b id="fileStatus">NOT READY — 3 blockers</b>
+          </div>
+        </div>
+        <div id="fileLines"><div class="empty" style="margin:14px">Run Readyslot to generate the readiness file.</div></div>
+        <div class="ffoot">Generated from 11 emails · every line cites its source</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Chase email draft">
+    <div class="mhead"><b>Chase email — draft</b><button class="x" id="closeM" aria-label="Close">×</button></div>
+    <div class="mail-draft">
+      <div class="hdrs">
+        <div><b>To:</b> d.okafor@pinnaclepower.com (Test Engineer)</div>
+        <div><b>Cc:</b> scheduling@pinnaclepower.com; r.alvarez@loudoundc4.com; travel@loudoundc4.com</div>
+        <div><b>Subject:</b> PO-4471 FAT 14 Jan — 3 open blockers, response required by 7 Jan</div>
+      </div>
+      <p>Dayo,</p>
+      <p>We have reviewed the PO-4471 thread against our witness-test readiness criteria. The 14 Jan FAT on the 15 kV metal-clad lineup is <b>not currently releasable</b> for witness travel. Three blockers:</p>
+      <ol>
+        <li><b>Approved test procedure.</b> The latest issue we hold is PPS-4471-TP <b>rev B</b>, which we rejected on <b>5 Dec</b> because the 2-second arc-flash test is not included. Please issue <b>rev C</b> incorporating that test for owner approval.</li>
+        <li><b>Drawing revision mismatch.</b> Your 9 Dec note states the lineup is built to <b>rev D per RFI-118</b>; our last Approved-for-Construction transmittal is <b>rev C</b> (28 Nov). Please transmit the <b>rev D</b> set, with the RFI-118 disposition, for approval before test.</li>
+        <li><b>NCR-022 (busbar plating rework)</b> remains <b>open</b>. Please provide closure evidence — rework record, re-plating thickness report and QC sign-off.</li>
+      </ol>
+      <p>Also note the <b>megohmmeter calibration certificate expires 28 Dec</b>, 17 days before the test date. Please supply the recalibrated cert or substitute instrument with valid cal prior to test.</p>
+      <p>We require all of the above by <b>7 Jan</b>. Travel for 3 witnesses is on hold until then; if the items are not closed we will release the 14 Jan bay rather than carry the cost, and re-slot to 25 Feb.</p>
+      <p>Regards,<br>R. Alvarez — Owner's Engineer, Loudoun DC-4</p>
+    </div>
+    <div class="mfoot">
+      <span class="sent" id="sentMsg">Sent — Readyslot will re-check in 48 hours</span>
+      <button class="btn" id="closeM2">Close</button>
+      <button class="btn p" id="sendBtn">Send</button>
+    </div>
+  </div>
+</div>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+
+<script>
+(function(){
+"use strict";
+
+var EMAILS = [
+ {id:"e1", from:"Marcy Tran (PM, Loudoun DC-4)", date:"2 Dec",
+  subj:"FW: FW: RE: PO-4471 FAT dates — can you do the week of the 12th?",
+  prev:"…looping in everyone again, sorry for the thread…",
+  body:["Looping everyone in again — sorry, this thread has been forwarded three times.",
+        "Pinnacle are asking if the week of the 12th works for witness. I don't have the procedure or the cal certs in front of me. Can someone confirm we're actually ready?",
+        "No attachment on this one — the original transmittal got lost somewhere between the EPC and us."]},
+ {id:"e2", from:"Dayo Okafor (Test Engineer, PPS)", date:"3 Dec",
+  subj:"FAT Procedure PPS-4471-TP rev B.pdf",
+  prev:"Attached for owner review ahead of witness…",
+  body:["Attached for owner review ahead of the witness test. Scope covers dielectric (hipot), primary injection of protective relays, control wiring continuity and mechanical operation checks per ANSI C37.20.2.",
+        "Please return comments within 5 working days."],
+  att:"PPS-4471-TP_revB.pdf · 2.4 MB"},
+ {id:"e3", from:"R. Alvarez (Owner's Engineer)", date:"5 Dec",
+  subj:"RE: FAT Procedure PPS-4471-TP rev B — rejected",
+  prev:"Rev B doesn't include the 2-second arc-flash test, please revise…",
+  body:["Rev B doesn't include the 2-second arc-flash containment test required by the spec (Section 16345, 3.4.B). Please revise.",
+        "Marking rev B as rejected. We will not witness against an unapproved procedure — issue rev C and we'll turn it round quickly."]},
+ {id:"e4", from:"EPC Document Control", date:"28 Nov",
+  subj:"Transmittal TR-0912: Approved for Construction drawings rev C",
+  prev:"One-line diagram, cubicle GA and schematics, rev C, AFC…",
+  body:["Transmittal TR-0912 issued: one-line diagram, cubicle general arrangement and control schematics at rev C, status Approved for Construction.",
+        "This is the current approved issue of record for PO-4471."],
+  att:"TR-0912_AFC_revC.zip · 18.1 MB"},
+ {id:"e5", from:"Dayo Okafor (Test Engineer, PPS)", date:"9 Dec",
+  subj:"RE: PO-4471 production status",
+  prev:"…unit built to rev D per RFI-118, CT ratios changed…",
+  body:["Lineup is through primary assembly. Note the unit is built to rev D per RFI-118 — the CT ratios on cubicles 3 and 4 changed and the auxiliary compartment was rearranged.",
+        "Assuming your team has rev D; let me know if you need the transmittal re-sent."]},
+ {id:"e6", from:"PPS Quality Dept.", date:"11 Dec",
+  subj:"Calibration certs (3).zip",
+  prev:"Hipot set, megohmmeter, primary injection set…",
+  body:["Calibration certificates for the test equipment nominated for the PO-4471 FAT:",
+        "• Hipot set (Phenix 4100-10) — cal exp 2027-03-02\n• Megohmmeter (Megger MIT1025) — cal exp 2026-12-28\n• Primary injection set (Omicron CPC 100) — cal exp 2027-06-11",
+        "All certs traceable to NIST."],
+  att:"Calibration_certs_(3).zip · 4.7 MB"},
+ {id:"e7", from:"PPS Test Bay Supervisor", date:"15 Dec",
+  subj:"Routine test summary — cubicles 1–6",
+  prev:"Internal routine tests complete on 6 of 8 cubicles…",
+  body:["Internal routine tests complete and passed on cubicles 1–6 of 8: dielectric, insulation resistance, control wiring, mechanical operation.",
+        "Cubicles 7 and 8 are awaiting the busbar rework before routine testing can start."]},
+ {id:"e8", from:"PPS Quality Dept.", date:"16 Dec",
+  subj:"NCR-022 busbar plating rework — OPEN",
+  prev:"Silver plating thickness below spec on two risers…",
+  body:["NCR-022 raised: silver plating thickness on two main busbar risers measured below the 0.3 mil specification minimum.",
+        "Disposition: strip and re-plate. Rework scheduled, vendor slot not yet confirmed. Status remains OPEN. Flagged as blocking for witness test."]},
+ {id:"e9", from:"PPS Quality Dept.", date:"12 Dec",
+  subj:"NCR-019 nameplate error — CLOSED",
+  prev:"Nameplate kA rating corrected, re-etched, verified…",
+  body:["NCR-019 (incorrect short-circuit rating on cubicle 5 nameplate) corrected: nameplate re-etched to 40 kA and verified against the order.",
+        "Closed 12 Dec. No impact on test scope."]},
+ {id:"e10", from:"Travel Coordinator", date:"18 Dec",
+  subj:"PO-4471 FAT — booking 3 seats, confirm by Friday?",
+  prev:"Fares going up, need a yes/no by Friday…",
+  body:["Holding 3 seats IAD→ABE for 13 Jan returning 15 Jan, plus 2 nights' hotel near the plant.",
+        "Fares are climbing and the refundable window closes Friday. Need a yes/no — who's confirming the plant is actually ready?"]},
+ {id:"e11", from:"PPS Scheduling", date:"19 Dec",
+  subj:"Test bay allocation — PO-4471",
+  prev:"Test bay booked 14 Jan, next slot 25 Feb…",
+  body:["Test bay 2 is booked for PO-4471 on 14 Jan, full day, witness attendance expected 08:00.",
+        "If the slot is released, the next available allocation is 25 Feb — the bay is committed to two other projects in between."]}
+];
+
+var CHECKS_BAD = [
+ {n:"Approved test procedure", s:"r", v:"Latest is rev B; owner rejected rev B on 5 Dec (missing 2-second arc-flash test). No rev C received.", src:"e3", sl:"Source: owner rejection, 5 Dec"},
+ {n:"Drawings the unit was built to", s:"r", v:"Unit built to rev D (RFI-118); last approved transmittal is rev C. Mismatch.", src:"e5", sl:"Source: OEM production note, 9 Dec"},
+ {n:"Calibration certificates", s:"a", v:"Megohmmeter cert expires 28 Dec, 17 days before test date.", src:"e6", sl:"Source: Calibration certs (3).zip, 11 Dec"},
+ {n:"Routine / internal test results", s:"a", v:"Cubicles 1–6 of 8 complete. 7 and 8 held for busbar rework.", src:"e7", sl:"Source: routine test summary, 15 Dec"},
+ {n:"Open NCRs", s:"r", v:"NCR-022 (busbar plating) open, flagged blocking. NCR-019 closed 12 Dec.", src:"e8", sl:"Source: NCR-022, 16 Dec"},
+ {n:"Witness notice", s:"g", v:"10 working days' notice met — notice issued 19 Dec for 14 Jan.", src:"e11", sl:"Source: scheduling, 19 Dec"},
+ {n:"Test bay slot", s:"g", v:"Booked 14 Jan; next available 25 Feb.", src:"e11", sl:"Source: scheduling, 19 Dec"}
+];
+
+var CHECKS_GOOD = [
+ {n:"Approved test procedure", s:"g", v:"Rev C received 2 Jan with 2-second arc-flash test; owner approved 5 Jan.", src:"e3", sl:"Source: rev C approval, 5 Jan"},
+ {n:"Drawings the unit was built to", s:"g", v:"Rev D transmittal TR-0948 received 3 Jan; RFI-118 dispositioned. As-built matches.", src:"e5", sl:"Source: transmittal TR-0948, 3 Jan"},
+ {n:"Calibration certificates", s:"a", v:"Replacement megohmmeter cert received 4 Jan (cal exp 2028-01-03) — pending QA file stamp.", src:"e6", sl:"Source: replacement cert, 4 Jan"},
+ {n:"Routine / internal test results", s:"g", v:"Cubicles 1–8 of 8 complete and passed.", src:"e7", sl:"Source: routine test summary, 6 Jan"},
+ {n:"Open NCRs", s:"g", v:"NCR-022 closed 6 Jan — re-plating thickness report 0.42 mil, QC signed.", src:"e8", sl:"Source: NCR-022 closure, 6 Jan"},
+ {n:"Witness notice", s:"g", v:"10 working days' notice met — notice issued 19 Dec for 14 Jan.", src:"e11", sl:"Source: scheduling, 19 Dec"},
+ {n:"Test bay slot", s:"g", v:"Booked 14 Jan; next available 25 Feb.", src:"e11", sl:"Source: scheduling, 19 Dec"}
+];
+
+var LBL = {r:"RED", a:"AMBER", g:"GREEN"};
+var inbox = document.getElementById("inbox");
+var flashTimer = null;
+var hasRun = false;
+var recheckOn = false;
+
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* ---- build inbox ---- */
+EMAILS.forEach(function(m){
+  var li = document.createElement("div");
+  li.className = "mail"; li.id = m.id;
+  var btn = document.createElement("button");
+  btn.className = "mailbtn";
+  btn.setAttribute("aria-expanded","false");
+  btn.innerHTML = '<div class="mrow1"><span>'+esc(m.from)+'</span><span>'+esc(m.date)+'</span></div>'+
+                  '<div class="msubj">'+esc(m.subj)+'</div>'+
+                  '<div class="mprev">'+esc(m.prev)+'</div>';
+  var bd = document.createElement("div");
+  bd.className = "mbody";
+  var h = m.body.map(function(p){ return "<p>"+esc(p).replace(/\n/g,"<br>")+"</p>"; }).join("");
+  if(m.att){ h += '<span class="attach">'+
+     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11l-9 9a5 5 0 1 1-7-7l9-9a3.5 3.5 0 1 1 5 5l-9 9a2 2 0 1 1-3-3l8-8"/></svg>'+
+     esc(m.att)+'</span>'; }
+  bd.innerHTML = h;
+  btn.addEventListener("click", function(){
+    var open = li.classList.toggle("open");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  li.appendChild(btn); li.appendChild(bd);
+  inbox.appendChild(li);
+});
+
+function gotoSource(id){
+  var el = document.getElementById(id);
+  if(!el){ return; }
+  el.classList.add("open");
+  var b = el.querySelector(".mailbtn"); if(b){ b.setAttribute("aria-expanded","true"); }
+  var box = document.getElementById("inbox");
+  var wide = window.matchMedia("(min-width:1000px)").matches;
+  if(wide){
+    box.scrollTop = el.offsetTop - box.offsetTop - 8;
+  } else {
+    el.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+  if(flashTimer){ clearTimeout(flashTimer); }
+  var prev = document.querySelector(".mail.flash");
+  if(prev){ prev.classList.remove("flash"); }
+  el.classList.add("flash");
+  flashTimer = setTimeout(function(){ el.classList.remove("flash"); }, 2600);
+}
+
+/* ---- render verdict + file ---- */
+function icon(s){
+  if(s==="g"){ return '<svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>'; }
+  if(s==="a"){ return '<svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M12 7v7M12 18v.5"/></svg>'; }
+  return '<svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+}
+
+function render(){
+  var rows = recheckOn ? CHECKS_GOOD : CHECKS_BAD;
+  var ul = document.getElementById("checks");
+  ul.innerHTML = "";
+  rows.forEach(function(c){
+    var li = document.createElement("li");
+    var chip = document.createElement("span");
+    chip.className = "chip " + c.s; chip.textContent = LBL[c.s];
+    var wrap = document.createElement("div");
+    wrap.innerHTML = '<div class="cname">'+esc(c.n)+'</div><div class="cval">'+esc(c.v)+'</div>';
+    var sb = document.createElement("button");
+    sb.className = "src"; sb.type = "button"; sb.textContent = c.sl;
+    sb.addEventListener("click", function(){ gotoSource(c.src); });
+    wrap.appendChild(sb);
+    li.appendChild(chip); li.appendChild(wrap);
+    ul.appendChild(li);
+  });
+
+  var vh = document.getElementById("vhead");
+  if(recheckOn){
+    vh.classList.add("ok");
+    document.getElementById("vtitle").textContent = "READY — CLEAR TO TRAVEL";
+    document.getElementById("vsub").textContent = "0 blockers · 1 advisory (cal cert filing) · 14 Jan slot confirmed";
+  } else {
+    vh.classList.remove("ok");
+    document.getElementById("vtitle").textContent = "NOT READY — DO NOT BOOK TRAVEL";
+    document.getElementById("vsub").textContent = "3 blockers · 14 Jan slot at risk · next bay 25 Feb";
+  }
+
+  document.getElementById("costLine").textContent = recheckOn
+    ? "3 witnesses × flights / hotel / time ≈ $18,000 committed · re-slot exposure cleared"
+    : "3 witnesses × flights / hotel / time ≈ $18,000 at risk · re-slot exposure 6 weeks";
+  var hold = document.getElementById("holdChip");
+  hold.textContent = recheckOn ? "Travel released, 7 Jan — book 3 seats" : "Travel hold placed, 21 Dec";
+  hold.className = recheckOn ? "hold ok" : "hold";
+  document.getElementById("fileStatus").textContent = recheckOn ? "READY — 0 blockers (re-check 7 Jan)" : "NOT READY — 3 blockers";
+  document.getElementById("fileDate").textContent = recheckOn ? "14 Jan · test bay confirmed" : "14 Jan · test bay held";
+
+  var fl = document.getElementById("fileLines");
+  if(!hasRun){
+    fl.innerHTML = '<div class="empty" style="margin:14px">Run Readyslot to generate the readiness file.</div>';
+    return;
+  }
+  fl.innerHTML = rows.map(function(c){
+    return '<div class="fline"><span class="chip '+c.s+'">'+LBL[c.s]+'</span><span class="t"><b>'+esc(c.n)+'</b><br><span class="note" style="margin:0">'+esc(c.v)+'</span></span></div>';
+  }).join("");
+}
+
+/* ---- ticker ---- */
+var readBtn = document.getElementById("readBtn");
+readBtn.addEventListener("click", function(){
+  if(hasRun){ document.getElementById("verdict").scrollIntoView({behavior:"smooth",block:"nearest"}); return; }
+  readBtn.disabled = true;
+  readBtn.textContent = "Reading thread…";
+  var tk = document.getElementById("ticker");
+  tk.classList.add("on");
+  var fill = document.getElementById("barFill");
+  var steps = ["t0","t1","t2","t3"];
+  steps.forEach(function(id,i){
+    setTimeout(function(){
+      var el = document.getElementById(id);
+      el.classList.add("done");
+      el.querySelector(".dot").innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+      fill.style.width = ((i+1)*25) + "%";
+    }, 420 + i*480);
+  });
+  setTimeout(function(){
+    hasRun = true;
+    readBtn.textContent = "Re-read thread";
+    readBtn.disabled = false;
+    document.getElementById("verdict").classList.add("on");
+    render();
+  }, 2050);
+});
+
+/* ---- re-check toggle ---- */
+var rc = document.getElementById("recheck");
+rc.addEventListener("click", function(){
+  recheckOn = !recheckOn;
+  rc.classList.toggle("on", recheckOn);
+  rc.setAttribute("aria-pressed", recheckOn ? "true" : "false");
+  if(!hasRun){
+    hasRun = true;
+    document.getElementById("ticker").classList.add("on");
+    ["t0","t1","t2","t3"].forEach(function(id){
+      var el = document.getElementById(id); el.classList.add("done");
+      el.querySelector(".dot").innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+    });
+    document.getElementById("barFill").style.width = "100%";
+    document.getElementById("verdict").classList.add("on");
+    readBtn.textContent = "Re-read thread";
+  }
+  render();
+});
+
+/* ---- modal ---- */
+var scrim = document.getElementById("scrim");
+function openM(){ scrim.classList.add("on"); document.getElementById("sentMsg").classList.remove("on"); document.getElementById("sendBtn").disabled=false; }
+function closeM(){ scrim.classList.remove("on"); }
+document.getElementById("draftBtn").addEventListener("click", openM);
+document.getElementById("closeM").addEventListener("click", closeM);
+document.getElementById("closeM2").addEventListener("click", closeM);
+scrim.addEventListener("click", function(e){ if(e.target === scrim){ closeM(); } });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ closeM(); } });
+document.getElementById("sendBtn").addEventListener("click", function(){
+  this.disabled = true;
+  document.getElementById("sentMsg").classList.add("on");
+});
+
+render();
+})();
+</script>
+</body>
+</html>

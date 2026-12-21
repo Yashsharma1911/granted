@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20T20:52:28.643Z",
+  "updated": "2026-12-21T20:53:32.802Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -1747,6 +1747,66 @@
       "sources_count": 15,
       "superseded_by": null,
       "sibling": "2026-12-20-pending"
+    },
+    {
+      "id": "2026-12-21-toil",
+      "number": 61,
+      "date": "2026-12-21",
+      "track": "build",
+      "short_name": "Toil",
+      "verdict": "dig_deeper",
+      "score": 7.6,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 8,
+        "freshness": 7,
+        "usefulness": 7
+      },
+      "effort": "a weekend",
+      "category": "Developer tools",
+      "tags": [
+        "agents",
+        "github",
+        "automation",
+        "devtools"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Paste any public GitHub repo and Toil mines a year of commit history for the chores you keep redoing by hand — the same lockfile bump, the same changelog edit, the same \"fix flaky test\" at 1am — ranks them by how many human-hours they ate, and hands you a ready-to-paste OpenCode automation (or GitHub Actions cron) for the top three, plus a shareable \"Chore Payroll\" card.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-21-toil/",
+      "sources_count": 14,
+      "superseded_by": null,
+      "sibling": "2026-12-21-readyslot"
+    },
+    {
+      "id": "2026-12-21-readyslot",
+      "number": 62,
+      "date": "2026-12-21",
+      "track": "venture",
+      "short_name": "Readyslot",
+      "verdict": "watch",
+      "score": 7.2,
+      "scores": {
+        "pain": 7.5,
+        "market_pull": 7,
+        "timing": 7,
+        "gap": 7.5,
+        "wedge": 7
+      },
+      "effort": "3+ months",
+      "category": "Back-office automation",
+      "tags": [
+        "agents",
+        "construction",
+        "procurement",
+        "data centers"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the QA/QC program engineer or commissioning manager at a data-center developer, colocation operator or owner's-rep firm who runs dozens of witnessed factory acceptance tests a year, Readyslot is an email agent that owns the 10 working days before each FAT: it chases the OEM for the approved test procedure, as-built drawings, calibration certificates and open-NCR list, scores each equipment package \"ready / not ready\" against the project's own readiness clause, and will not let the witness date be confirmed — or travel booked — until the evidence is in.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-21-readyslot/",
+      "sources_count": 31,
+      "superseded_by": null,
+      "sibling": "2026-12-21-toil"
     }
   ]
 }
