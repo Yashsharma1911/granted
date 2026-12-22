@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21T20:53:32.802Z",
+  "updated": "2026-12-22T20:56:48.599Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -1807,6 +1807,66 @@
       "sources_count": 31,
       "superseded_by": null,
       "sibling": "2026-12-21-toil"
+    },
+    {
+      "id": "2026-12-22-harvest",
+      "number": 63,
+      "date": "2026-12-22",
+      "track": "build",
+      "short_name": "Harvest",
+      "verdict": "dig_deeper",
+      "score": 7.8,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 9,
+        "freshness": 7.5,
+        "usefulness": 6.5
+      },
+      "effort": "a weekend",
+      "category": "Security tools",
+      "tags": [
+        "security",
+        "post-quantum",
+        "tls",
+        "public data"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Drop your browser history export (or tick the apps you use) and Harvest shows which of the services carrying your life are still sending your traffic with encryption a future quantum computer can unwrap — one card, your personal \"harvest now, decrypt later\" exposure, rechecked weekly.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-22-harvest/",
+      "sources_count": 12,
+      "superseded_by": null,
+      "sibling": "2026-12-22-marketboard"
+    },
+    {
+      "id": "2026-12-22-marketboard",
+      "number": 64,
+      "date": "2026-12-22",
+      "track": "venture",
+      "short_name": "Marketboard",
+      "verdict": "dig_deeper",
+      "score": 7.8,
+      "scores": {
+        "pain": 8,
+        "market_pull": 8,
+        "timing": 8,
+        "gap": 7,
+        "wedge": 8
+      },
+      "effort": "3+ months",
+      "category": "Back-office automation",
+      "tags": [
+        "insurance",
+        "agents",
+        "email",
+        "workflow"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the commercial-lines account manager and agency principal at a 5-50 person retail P&C agency on AMS360, EZLynx, HawkSoft or NowCerts, Marketboard turns the shared submissions mailbox into a live per-account market board — every carrier and wholesaler the risk went to, what each one said, days of silence, and an auto-drafted chase to the underwriter before the effective date passes.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-22-marketboard/",
+      "sources_count": 21,
+      "superseded_by": null,
+      "sibling": "2026-12-22-harvest"
     }
   ]
 }
