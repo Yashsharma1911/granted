@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T20:56:48.599Z",
+  "updated": "2026-12-23T20:51:57.250Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -1867,6 +1867,66 @@
       "sources_count": 21,
       "superseded_by": null,
       "sibling": "2026-12-22-harvest"
+    },
+    {
+      "id": "2026-12-23-shelf",
+      "number": 65,
+      "date": "2026-12-23",
+      "track": "build",
+      "short_name": "Shelf",
+      "verdict": "dig_deeper",
+      "score": 7.8,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 8,
+        "freshness": 7,
+        "usefulness": 8
+      },
+      "effort": "a weekend",
+      "category": "Public data tools",
+      "tags": [
+        "arxiv",
+        "research",
+        "dataviz",
+        "developer tools"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Paste a GitHub repo (or your package.json / requirements.txt) and Shelf renders this week's new arXiv papers that actually touch the libraries and techniques in your code as a browsable shelf of generated book spines — a new shelf every Monday, and a shareable \"my research week\" cover image.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-23-shelf/",
+      "sources_count": 20,
+      "superseded_by": null,
+      "sibling": "2026-12-23-workpaper"
+    },
+    {
+      "id": "2026-12-23-workpaper",
+      "number": 66,
+      "date": "2026-12-23",
+      "track": "venture",
+      "short_name": "Workpaper",
+      "verdict": "dig_deeper",
+      "score": 7.6,
+      "scores": {
+        "pain": 7.5,
+        "market_pull": 7,
+        "timing": 9,
+        "gap": 8,
+        "wedge": 6.5
+      },
+      "effort": "3+ months",
+      "category": "Compliance automation",
+      "tags": [
+        "agents",
+        "compliance",
+        "insurance",
+        "audit"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the operations leader / E&O-responsible principal at a 10–75 person independent P&C agency whose staff now let desktop AI agents (ChatGPT Skydive, Claude computer use) click through Applied Epic, AMS360, EZLynx and carrier portals, Workpaper is a browser-side recorder that turns each agent-run task into a one-page client-file work record: the request it came from, the fields it changed (before → after), who approved, what it couldn't do — exportable as a PDF/CSV packet into the client file.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-23-workpaper/",
+      "sources_count": 20,
+      "superseded_by": null,
+      "sibling": "2026-12-23-shelf"
     }
   ]
 }

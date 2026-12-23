@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shelf — this week's arXiv as a shelf of books for your stack</title>
+<style>
+:root{
+  --bg:#17120e; --bg2:#1f1812; --ink:#f3e9dd; --muted:#b5a393;
+  --card:#241c16; --line:#3a2d23; --gold:#e8b44c; --accent:#d98b4a;
+  --wood1:#6b4428; --wood2:#8a5a33; --wood3:#4a2d19;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f4ece2; --bg2:#fbf6ef; --ink:#241b13; --muted:#6d5c4c;
+    --card:#fffaf3; --line:#e0d2c0; --gold:#b9821a; --accent:#a85c20;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+  min-height:100vh;
+}
+.serif{font-family:ui-serif,Georgia,"Times New Roman",serif}
+header.top{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:12px 16px;border-bottom:1px solid var(--line);
+  background:var(--bg2);position:sticky;top:0;z-index:30;
+}
+header.top .logo{font-family:ui-serif,Georgia,serif;font-weight:700;font-size:18px;letter-spacing:.5px}
+header.top .tag{color:var(--muted);font-size:13px}
+.demo{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line);padding:3px 8px;border-radius:999px;white-space:nowrap}
+main{max-width:1100px;margin:0 auto;padding:16px 14px 90px}
+
+/* SCREEN 1 */
+#screen1{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 4px}
+#screen1 h1{font-family:ui-serif,Georgia,serif;font-size:clamp(44px,13vw,76px);margin:0 0 6px;letter-spacing:-1px}
+#screen1 p.sub{color:var(--muted);margin:0 0 26px;font-size:clamp(14px,3.6vw,17px);max-width:420px;line-height:1.5}
+.inputrow{display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px}
+input[type=text]{
+  width:100%;padding:15px 14px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);font-size:16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;cursor:pointer}
+.btn{
+  background:linear-gradient(180deg,var(--accent),#b86a30);color:#fff;border:none;
+  padding:15px 18px;border-radius:12px;font-size:16px;font-weight:600;min-height:50px;
+}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px;max-width:460px}
+.chip{
+  background:var(--card);border:1px solid var(--line);color:var(--muted);
+  border-radius:999px;padding:9px 13px;font-size:13px;font-family:ui-monospace,Menlo,monospace;min-height:38px;
+}
+.chip:hover{color:var(--ink);border-color:var(--accent)}
+.err{color:#e0725c;font-size:13px;min-height:18px;margin-top:10px}
+#progress{margin-top:22px;color:var(--muted);font-size:14px;min-height:40px;width:100%;max-width:420px}
+.bar{height:5px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:9px}
+.bar>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width 1.45s linear}
+
+/* SCREEN 2 */
+#screen2{display:none}
+.weekbar{display:flex;align-items:center;gap:8px;margin:4px 0 14px}
+.arrow{
+  width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+  color:var(--ink);display:flex;align-items:center;justify-content:center;
+}
+.arrow[disabled]{opacity:.35;cursor:default}
+.weeklabel{font-family:ui-serif,Georgia,serif;font-size:17px;font-weight:600}
+.lastweek{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 8px}
+.headline{font-family:ui-serif,Georgia,serif;font-size:clamp(19px,5vw,26px);margin:0 0 4px;line-height:1.25}
+.repoline{color:var(--muted);font-size:13px;font-family:ui-monospace,Menlo,monospace;margin-bottom:14px;word-break:break-all}
+.layout{display:flex;gap:18px;align-items:flex-start}
+.shelfwrap{flex:1 1 auto;min-width:0}
+.panel{
+  flex:0 0 190px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;
+}
+.panel h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.panel p{margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.4}
+.deps{display:flex;flex-wrap:wrap;gap:6px}
+.dep{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:rgba(217,139,74,.14);border:1px solid rgba(217,139,74,.4);color:var(--accent);border-radius:7px;padding:5px 8px}
+@media (max-width:760px){
+  .layout{flex-direction:column}
+  .panel{flex:1 1 auto;width:100%;order:2}
+}
+
+/* shelf */
+.shelf{position:relative;border-radius:12px;padding:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.books{
+  display:flex;align-items:flex-end;gap:5px;padding:26px 16px 0 16px;min-height:270px;width:max-content;min-width:100%;
+}
+.board{
+  height:20px;border-radius:0 0 8px 8px;
+  background:linear-gradient(180deg,var(--wood2) 0%,var(--wood1) 55%,var(--wood3) 100%);
+  box-shadow:0 10px 18px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.14);
+  width:max-content;min-width:100%;
+}
+.shelfunit{background:linear-gradient(180deg,rgba(0,0,0,.14),rgba(0,0,0,.30));border-radius:12px}
+.spine{
+  position:relative;border:none;padding:0;border-radius:3px 3px 1px 1px;
+  display:block;flex:0 0 auto;cursor:pointer;
+  transition:transform .22s ease, filter .22s ease, box-shadow .22s ease;
+  box-shadow:2px 0 5px rgba(0,0,0,.35), inset -3px 0 6px rgba(0,0,0,.3), inset 3px 0 4px rgba(255,255,255,.12);
+  transform-origin:bottom center;
+}
+.spine:hover,.spine:focus-visible{transform:translateY(-8px);outline:none;filter:brightness(1.1)}
+.spine.open{transform:translateY(-16px) rotate(-7deg);box-shadow:6px 6px 18px rgba(0,0,0,.5)}
+.spine.dim{filter:saturate(.45) brightness(.78)}
+.spine .label{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.spine .label span{
+  writing-mode:vertical-rl;transform:rotate(180deg);
+  font-family:ui-serif,Georgia,serif;font-size:12px;letter-spacing:.3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:88%;
+  text-shadow:0 1px 1px rgba(0,0,0,.45);
+}
+.spine .band{position:absolute;left:0;right:0;height:14px;opacity:.9}
+.spine .band.t{top:16px}
+.spine .band.b{bottom:16px}
+.spine .hair{position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.35)}
+.newdot{position:absolute;top:5px;left:50%;transform:translateX(-50%);width:9px;height:9px;border-radius:50%;
+  background:var(--gold);box-shadow:0 0 8px rgba(232,180,76,.9)}
+.shelfnote{color:var(--muted);font-size:12px;margin:8px 2px 0}
+
+/* detail card */
+.overlay{position:fixed;inset:0;background:rgba(10,7,5,.62);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+.overlay.on{display:flex}
+.detail{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:520px;width:100%;
+  box-shadow:0 24px 60px rgba(0,0,0,.5);max-height:88vh;overflow:auto;animation:pop .22s ease;
+}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+.detail h2{font-family:ui-serif,Georgia,serif;font-size:21px;margin:0 0 8px;line-height:1.28}
+.meta{color:var(--muted);font-size:13px;margin:0 0 4px}
+.aid{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
+.blurb{font-size:15px;line-height:1.55;margin:12px 0 14px}
+.because{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.because .b{font-size:12px;background:rgba(232,180,76,.14);border:1px solid rgba(232,180,76,.45);color:var(--gold);border-radius:999px;padding:6px 10px}
+.detail .acts{display:flex;gap:10px;flex-wrap:wrap}
+.detail a.read{color:var(--accent);text-decoration:none;font-weight:600;padding:14px 4px;display:inline-block;min-height:44px}
+.detail a.read:hover{text-decoration:underline}
+
+/* share */
+.sharebtn{position:fixed;right:14px;bottom:14px;z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.sharecard{
+  width:100%;aspect-ratio:1200/630;border-radius:14px;padding:16px;
+  background:linear-gradient(160deg,#2a2017,#17120e);color:#f3e9dd;border:1px solid #4a3a2a;
+  display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
+}
+.sharecard .sc-top{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#c9b49a;word-break:break-all}
+.sc-books{display:flex;align-items:flex-end;gap:4px;height:46%}
+.sc-books div{border-radius:2px;flex:0 0 auto}
+.sc-line{font-family:ui-serif,Georgia,serif;font-size:clamp(13px,3.6vw,19px);line-height:1.2}
+.sc-brand{font-family:ui-serif,Georgia,serif;font-size:12px;color:#c9b49a}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#14110d;color:#f3e9dd;
+  border:1px solid #4a3a2a;padding:11px 16px;border-radius:999px;font-size:14px;z-index:70;opacity:0;
+  transition:opacity .25s ease;pointer-events:none;
+}
+.toast.on{opacity:1}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:22px 14px 30px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="logo">Shelf</span>
+  <span class="tag">this week's arXiv, as a shelf of books for your stack</span>
+  <span class="demo">Demo data</span>
+</header>
+
+<main>
+  <!-- SCREEN 1 -->
+  <section id="screen1">
+    <h1 class="serif">Shelf</h1>
+    <p class="sub">This week's arXiv, as a shelf of books for your stack.</p>
+    <div class="inputrow">
+      <label class="sr" for="repo">GitHub repository</label>
+      <input id="repo" type="text" value="github.com/vercel/ai" autocomplete="off" spellcheck="false" inputmode="url">
+      <button class="btn" id="build">Build my shelf</button>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="chips">
+      <button class="chip" data-repo="huggingface/transformers">huggingface/transformers</button>
+      <button class="chip" data-repo="langchain-ai/langchain">langchain-ai/langchain</button>
+      <button class="chip" data-repo="openai/openai-python">openai/openai-python</button>
+    </div>
+    <div id="progress" aria-live="polite"></div>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section id="screen2">
+    <div class="weekbar">
+      <button class="arrow" id="prevw" aria-label="Previous week">&#8592;</button>
+      <button class="arrow" id="nextw" aria-label="Next week">&#8594;</button>
+      <span class="weeklabel" id="weeklabel">Shelf of Dec 21–27</span>
+      <span class="lastweek" id="lastweek" style="display:none">last week</span>
+    </div>
+    <h2 class="headline" id="headline"></h2>
+    <div class="repoline" id="repoline"></div>
+    <div class="layout">
+      <div class="shelfwrap">
+        <div class="shelfunit">
+          <div class="shelf" id="shelf">
+            <div class="books" id="books"></div>
+            <div class="board"></div>
+          </div>
+        </div>
+        <p class="shelfnote" id="shelfnote">Tap a spine to open the paper. Gold dot = new since you last looked.</p>
+      </div>
+      <aside class="panel">
+        <h3>Matched from your deps</h3>
+        <p>Parsed from package.json + imports.</p>
+        <div class="deps" id="deps"></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<button class="btn sharebtn" id="sharebtn" style="display:none">Share my shelf</button>
+
+<div class="overlay" id="detailOverlay">
+  <div class="detail" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <h2 id="dTitle" class="serif"></h2>
+    <p class="meta" id="dAuthors"></p>
+    <p class="aid" id="dId"></p>
+    <p class="blurb" id="dBlurb"></p>
+    <div class="because" id="dBecause"></div>
+    <div class="acts">
+      <a class="read" href="#" id="dRead">Read the abstract →</a>
+      <button class="btn ghost" id="dClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="shareOverlay">
+  <div class="detail" role="dialog" aria-modal="true" aria-label="Share my shelf">
+    <div class="sharecard" id="sharecard">
+      <div>
+        <div class="sc-top" id="scRepo"></div>
+        <div class="sc-brand" id="scWeek"></div>
+      </div>
+      <div class="sc-books" id="scBooks"></div>
+      <div>
+        <div class="sc-line" id="scLine"></div>
+        <div class="sc-brand">shelf · built from your dependencies</div>
+      </div>
+    </div>
+    <div class="acts" style="margin-top:14px">
+      <button class="btn" id="copyImg">Copy image</button>
+      <button class="btn ghost" id="shClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied ✓</div>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+
+<script>
+(function(){
+  "use strict";
+  var PALETTES = [
+    ["#2f4f4f","#d8c9a8"],["#7b2d26","#e8d6b3"],["#1f3a5f","#c9b27c"],
+    ["#4a3b63","#ddd0b0"],["#2d5a3d","#e2d4ae"],["#6b3f1d","#e5cfa4"],
+    ["#3b3b4f","#cfc2a2"],["#5c1f33","#dfcba6"]
+  ];
+  var THIS_WEEK = [
+    {t:"Speculative Tool Calling Cuts Agent Latency by 3.1x",a:["J. Okafor","M. Rinne","S. Baptiste"],id:"arXiv:2512.10418",b:"Predicts the next tool call early, then verifies it, hiding most round-trips.",k:["tool-calling","streaming"],p:14,n:true},
+    {t:"A Converse to the Dual Attack on Module Lattices",a:["L. Verhoeven","A. Przybylski","H. Nakai"],id:"arXiv:2512.09877",b:"Shows the dual attack cannot beat stated bounds on structured module lattices.",k:["crypto","lattice"],p:31,n:false},
+    {t:"Cheap Eval Sets from Production Traces",a:["D. Mensah","R. Ivanova","T. Whitfield"],id:"arXiv:2512.10992",b:"Clusters real traces into small labelled eval sets at a fraction of cost.",k:["eval","observability"],p:11,n:true},
+    {t:"Context Compaction for Million-Token Agent Sessions",a:["Y. Sasaki","P. Delacroix","N. Ahmadi"],id:"arXiv:2512.11034",b:"Compacts stale turns into typed summaries, keeping recall while cutting tokens sharply.",k:["streaming","rag"],p:22,n:false},
+    {t:"Why Swarms Lose to a Single Strong Agent",a:["E. Kowalczyk","B. Osei","F. Marchetti"],id:"arXiv:2512.08560",b:"Multi-agent debate adds variance, not skill, on twelve long-horizon planning benchmarks.",k:["eval","tool-calling"],p:17,n:false},
+    {t:"Schema Drift Detection for MCP Tool Servers",a:["S. Lindqvist","A. Rahman","C. Udo"],id:"arXiv:2512.11287",b:"Watches tool schemas over time and flags breaking changes before agents fail.",k:["zod","tool-calling"],p:9,n:true},
+    {t:"Deterministic Replay for Non-Deterministic LLM Pipelines",a:["M. Tran","G. Bauer","I. Sokolova"],id:"arXiv:2512.09231",b:"Records sampling seeds and tool IO so any failed run replays exactly.",k:["observability","eval"],p:19,n:false},
+    {t:"Retrieval Without Embeddings: Keyword Baselines Revisited",a:["K. Adeyemi","L. Fontaine","R. Mahadevan"],id:"arXiv:2512.10077",b:"Tuned BM25 matches dense retrieval on eight of eleven production corpora.",k:["rag","eval"],p:13,n:false},
+    {t:"Quantising Reward Models to 4 Bits",a:["H. Lindgren","Z. Qureshi","V. Moretti"],id:"arXiv:2512.08944",b:"Four-bit reward models keep ranking accuracy while halving serving cost per request.",k:["inference","eval"],p:16,n:false},
+    {t:"Cost Models for Scheduled Agent Automations",a:["N. Bergström","A. Duarte","Y. Hirano"],id:"arXiv:2512.11419",b:"Predicts monthly spend of cron-style agents from a handful of sample runs.",k:["streaming","observability"],p:12,n:false},
+    {t:"Typed Errors Improve Agent Recovery Rates",a:["C. Novak","S. Abebe","D. Lamarche"],id:"arXiv:2512.10655",b:"Replacing string errors with typed unions raised recovery from 41% to 78%.",k:["zod","tool-calling"],p:10,n:false},
+    {t:"On the Fragility of Structured Lattices",a:["T. Ibarra","M. Jorgensen","W. Chukwu"],id:"arXiv:2512.09502",b:"Small ring-structure leaks reduce security margins more than parameter sets assume.",k:["crypto","lattice"],p:27,n:false}
+  ];
+  var LAST_WEEK = [
+    {t:"Batched Speculative Decoding at Low Arrival Rates",a:["R. Castellanos","J. Mbeki","A. Sørensen"],id:"arXiv:2512.04122",b:"Shows speculation still pays off when request traffic is sparse and bursty.",k:["inference","streaming"],p:15,n:false},
+    {t:"Grounded Citations Reduce Agent Hallucination 2.4x",a:["P. Nilsson","O. Barrett","L. Haddad"],id:"arXiv:2512.03788",b:"Forcing span-level citations into tool output cut unsupported claims substantially.",k:["rag","eval"],p:12,n:false},
+    {t:"Lattice Sieving on Commodity GPUs, Revisited",a:["F. Okonkwo","D. Steiner","M. Ravel"],id:"arXiv:2512.02951",b:"Reports honest wall-clock numbers for sieving at cryptographically relevant dimensions.",k:["crypto","lattice"],p:24,n:false},
+    {t:"Structured Output Beats Prompted JSON",a:["A. Vasquez","T. Lindholm","N. Iyer"],id:"arXiv:2512.04470",b:"Constrained decoding with schemas removed parse failures across six model families.",k:["zod","tool-calling"],p:8,n:false},
+    {t:"Trace-Level Regression Tests for Agents",a:["S. Moreau","K. Yamada","B. Oyelaran"],id:"arXiv:2512.03310",b:"Diffs agent traces instead of outputs to localise regressions to single steps.",k:["observability","eval"],p:13,n:false},
+    {t:"Memory Tiering for Long-Running Assistants",a:["H. Brandt","C. Nwosu","E. Pivetta"],id:"arXiv:2512.02684",b:"Three-tier memory keeps recall high while bounding context cost per session.",k:["rag","streaming"],p:18,n:false}
+  ];
+  var DEPS = ["zod","streaming","tool-calling","eval","rag","inference","observability","crypto","lattice"];
+
+  var $=function(id){return document.getElementById(id);};
+  var repoName="vercel/ai";
+  var weekIdx=0; // 0 = this week, 1 = last week
+  var openEl=null;
+
+  function hashStr(s){var h=0,i;for(i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0;}return h;}
+  function clean(v){
+    v=(v||"").trim().replace(/^https?:\/\//i,"").replace(/^www\./i,"").replace(/^github\.com\//i,"").replace(/\/+$/,"");
+    return v;
+  }
+  function validRepo(v){return /^[\w.-]+\/[\w.-]+$/.test(v);}
+
+  function spineDims(p,idx){
+    var w=Math.round(40+Math.min(50,(p-8)*2.1));
+    if(w<40)w=40; if(w>90)w=90;
+    var h=220+((hashStr(String(idx)+p)%81));
+    return {w:w,h:h};
+  }
+
+  function buildSpine(rec,idx,dim){
+    var pal=PALETTES[hashStr(rec.id)%PALETTES.length];
+    var d=spineDims(rec.p,idx);
+    var btn=document.createElement("button");
+    btn.className="spine"+(dim?" dim":"");
+    btn.style.width=d.w+"px";
+    btn.style.height=d.h+"px";
+    btn.style.background="linear-gradient(90deg,"+pal[0]+" 0%, "+shade(pal[0],18)+" 45%, "+pal[0]+" 100%)";
+    btn.setAttribute("aria-label",rec.t);
+    btn.setAttribute("type","button");
+
+    var t=document.createElement("div"); t.className="band t"; t.style.background=pal[1]; btn.appendChild(t);
+    var b=document.createElement("div"); b.className="band b"; b.style.background=pal[1]; btn.appendChild(b);
+    var h1=document.createElement("div"); h1.className="hair"; h1.style.top="40px"; h1.style.background=pal[1]; h1.style.opacity=".55"; btn.appendChild(h1);
+    var h2=document.createElement("div"); h2.className="hair"; h2.style.bottom="40px"; h2.style.background=pal[1]; h2.style.opacity=".55"; btn.appendChild(h2);
+
+    var lab=document.createElement("div"); lab.className="label";
+    var sp=document.createElement("span"); sp.textContent=rec.t; sp.style.color=pal[1];
+    sp.style.fontSize=(d.w<52?10:d.w<70?12:13)+"px";
+    lab.appendChild(sp); btn.appendChild(lab);
+
+    if(rec.n){var dot=document.createElement("i"); dot.className="newdot"; dot.title="New since you last looked"; btn.appendChild(dot);}
+
+    btn.addEventListener("click",function(){openBook(rec,btn);});
+    return btn;
+  }
+
+  function shade(hex,amt){
+    var n=parseInt(hex.slice(1),16);
+    var r=Math.min(255,(n>>16)+amt), g=Math.min(255,((n>>8)&255)+amt), bl=Math.min(255,(n&255)+amt);
+    return "rgb("+r+","+g+","+bl+")";
+  }
+
+  function renderWeek(){
+    var data = weekIdx===0?THIS_WEEK:LAST_WEEK;
+    var dim = weekIdx===1;
+    $("weeklabel").textContent = weekIdx===0 ? "Shelf of Dec 21–27" : "Shelf of Dec 14–20";
+    $("lastweek").style.display = dim?"inline-block":"none";
+    $("prevw").disabled = (weekIdx===1);
+    $("nextw").disabled = (weekIdx===0);
+    $("headline").textContent = data.length+" of this week's "+(weekIdx===0?"6,214":"5,980")+" papers match your stack";
+    $("repoline").textContent = "github.com/"+repoName;
+    var wrap=$("books"); wrap.innerHTML="";
+    data.forEach(function(rec,i){wrap.appendChild(buildSpine(rec,i,dim));});
+    var used={};
+    data.forEach(function(r){r.k.forEach(function(k){used[k]=1;});});
+    var dp=$("deps"); dp.innerHTML="";
+    DEPS.forEach(function(d){
+      if(!used[d])return;
+      var e=document.createElement("span"); e.className="dep"; e.textContent=d; dp.appendChild(e);
+    });
+    $("shelfnote").textContent = weekIdx===0
+      ? "Tap a spine to open the paper. Gold dot = new since you last looked."
+      : "Last week's shelf, kept dim. Shelf refreshes every Sunday.";
+  }
+
+  function openBook(rec,btn){
+    if(openEl) openEl.classList.remove("open");
+    btn.classList.add("open"); openEl=btn;
+    $("dTitle").textContent=rec.t;
+    $("dAuthors").textContent=rec.a.join(", ");
+    $("dId").textContent=rec.id+" · "+rec.p+" pages";
+    $("dBlurb").textContent=rec.b;
+    var bc=$("dBecause"); bc.innerHTML="";
+    rec.k.forEach(function(k){
+      var s=document.createElement("span"); s.className="b"; s.textContent="because you use "+k; bc.appendChild(s);
+    });
+    $("detailOverlay").classList.add("on");
+  }
+  function closeBook(){
+    $("detailOverlay").classList.remove("on");
+    if(openEl){openEl.classList.remove("open");openEl=null;}
+  }
+
+  function renderShare(){
+    $("scRepo").textContent="github.com/"+repoName;
+    $("scWeek").textContent = weekIdx===0?"Dec 21–27, 2025":"Dec 14–20, 2025";
+    var data=(weekIdx===0?THIS_WEEK:LAST_WEEK).slice(0,6);
+    var box=$("scBooks"); box.innerHTML="";
+    data.forEach(function(rec,i){
+      var pal=PALETTES[hashStr(rec.id)%PALETTES.length];
+      var d=spineDims(rec.p,i);
+      var el=document.createElement("div");
+      el.style.width=Math.round(d.w*0.42)+"px";
+      el.style.height=Math.round((d.h/300)*100)+"%";
+      el.style.background="linear-gradient(90deg,"+pal[0]+","+shade(pal[0],20)+","+pal[0]+")";
+      el.style.borderTop="4px solid "+pal[1];
+      el.style.borderBottom="4px solid "+pal[1];
+      box.appendChild(el);
+    });
+    $("scLine").textContent=(weekIdx===0?THIS_WEEK.length:LAST_WEEK.length)+" papers this week touched my stack.";
+  }
+
+  function showToast(){
+    var t=$("toast"); t.classList.add("on");
+    setTimeout(function(){t.classList.remove("on");},1500);
+  }
+
+  function build(){
+    var raw=$("repo").value;
+    var v=clean(raw);
+    if(!v){ $("err").textContent="Paste a GitHub repo, e.g. vercel/ai."; return; }
+    if(!validRepo(v)){ $("err").textContent="That doesn't look like owner/repo. Try vercel/ai."; return; }
+    $("err").textContent="";
+    repoName=v;
+    $("build").disabled=true;
+    var pr=$("progress");
+    pr.innerHTML='<div>Reading 6,214 papers from Dec 14–21…</div><div class="bar"><i id="barfill"></i></div>';
+    setTimeout(function(){var f=$("barfill"); if(f) f.style.width="100%";},30);
+    setTimeout(function(){
+      pr.innerHTML="";
+      $("build").disabled=false;
+      $("screen1").style.display="none";
+      $("screen2").style.display="block";
+      $("sharebtn").style.display="block";
+      weekIdx=0;
+      renderWeek();
+      window.scrollTo(0,0);
+    },1500);
+  }
+
+  $("build").addEventListener("click",build);
+  $("repo").addEventListener("keydown",function(e){if(e.key==="Enter")build();});
+  $("repo").addEventListener("input",function(){$("err").textContent="";});
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(c){
+    c.addEventListener("click",function(){$("repo").value="github.com/"+c.getAttribute("data-repo");$("err").textContent="";});
+  });
+  $("prevw").addEventListener("click",function(){if(weekIdx===0){weekIdx=1;closeBook();renderWeek();}});
+  $("nextw").addEventListener("click",function(){if(weekIdx===1){weekIdx=0;closeBook();renderWeek();}});
+  $("dClose").addEventListener("click",closeBook);
+  $("dRead").addEventListener("click",function(e){e.preventDefault();});
+  $("detailOverlay").addEventListener("click",function(e){if(e.target===$("detailOverlay"))closeBook();});
+  $("sharebtn").addEventListener("click",function(){renderShare();$("shareOverlay").classList.add("on");});
+  $("shClose").addEventListener("click",function(){$("shareOverlay").classList.remove("on");});
+  $("shareOverlay").addEventListener("click",function(e){if(e.target===$("shareOverlay"))$("shareOverlay").classList.remove("on");});
+  $("copyImg").addEventListener("click",showToast);
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"){closeBook();$("shareOverlay").classList.remove("on");}
+  });
+})();
+</script>
+</body>
+</html>

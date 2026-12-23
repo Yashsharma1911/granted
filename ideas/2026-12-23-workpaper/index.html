@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workpaper — agent work record</title>
+<style>
+:root{
+  --bg:#f4f4f2; --panel:#ffffff; --ink:#1b1d1f; --muted:#6a7076; --line:#d8d9d6;
+  --accent:#1f4e79; --accent-soft:#e8eef4; --amber:#f0efe0; --amber-line:#c9a227;
+  --red:#a4262c; --red-soft:#fbeceb; --chip-agent:#e8eef4; --chip-human:#eceeea;
+  --ok:#1f6b45;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15181a; --panel:#1d2124; --ink:#e8eae9; --muted:#9aa2a8; --line:#333a3e;
+    --accent:#7eb6e6; --accent-soft:#223240; --amber:#3a3418; --amber-line:#b89b2e;
+    --red:#ff8d87; --red-soft:#3a2021; --chip-agent:#223240; --chip-human:#2a2f31;
+    --ok:#6fd39b;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:14px; line-height:1.4; -webkit-text-size-adjust:100%;
+}
+.topbar{
+  position:sticky; top:0; z-index:20; background:var(--panel);
+  border-bottom:1px solid var(--line); padding:10px 14px;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.brand{font-weight:700; letter-spacing:.2px}
+.brand span{font-weight:400; color:var(--muted)}
+.rec{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.demo{margin-left:auto; font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:2px 8px}
+.sub{padding:8px 14px 0; color:var(--muted); font-size:12.5px; max-width:1500px; margin:0 auto}
+.grid{
+  display:grid; gap:12px; padding:12px 14px 26px; max-width:1500px; margin:0 auto;
+  grid-template-columns:1fr;
+}
+@media(min-width:980px){ .grid{grid-template-columns:0.9fr 1.25fr 1.15fr; align-items:start} }
+.pane{background:var(--panel); border:1px solid var(--line); border-radius:6px; overflow:hidden}
+.pane-h{padding:10px 12px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
+.pane-h h2{margin:0; font-size:13px; text-transform:uppercase; letter-spacing:.6px}
+.pane-h .note{font-size:11.5px; color:var(--muted)}
+.pane-b{padding:10px 12px}
+table{width:100%; border-collapse:collapse; font-size:12.5px}
+th{text-align:left; font-weight:600; color:var(--muted); border-bottom:1px solid var(--line); padding:6px 6px; font-size:11px; text-transform:uppercase; letter-spacing:.4px}
+td{padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:top}
+.mono{font-variant-numeric:tabular-nums; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px}
+.amberrow td{background:var(--amber); border-left:3px solid var(--amber-line)}
+.caption{margin:10px 2px 2px; color:var(--muted); font-size:12px; font-style:italic}
+.controls{display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 12px; border-bottom:1px solid var(--line)}
+button{
+  font:inherit; cursor:pointer; border-radius:5px; border:1px solid var(--line);
+  background:var(--panel); color:var(--ink); padding:10px 12px; min-height:44px;
+}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600}
+@media (prefers-color-scheme: dark){ button.primary{color:#0e1417} }
+button[disabled]{opacity:.45; cursor:not-allowed}
+.toggle{display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); min-height:44px; cursor:pointer}
+input[type=checkbox]{width:18px;height:18px; accent-color:var(--accent)}
+.feed{list-style:none; margin:0; padding:0; max-height:none}
+@media(min-width:980px){ .feed{max-height:62vh; overflow:auto} }
+.ev{
+  border-bottom:1px solid var(--line); padding:9px 12px; display:grid; gap:4px;
+  grid-template-columns:1fr auto; cursor:pointer; background:transparent;
+}
+.ev:hover{background:var(--accent-soft)}
+.ev.hidden{display:none}
+.ev.appear{animation:fade .35s ease}
+@keyframes fade{from{opacity:0; transform:translateY(5px)}to{opacity:1;transform:none}}
+.ev .lbl{font-weight:600; font-size:12.5px}
+.ev .meta{grid-column:2; grid-row:1 / span 3; text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:4px}
+.ev .vals{grid-column:1; font-size:12.5px}
+.ev .time{font-size:11px; color:var(--muted)}
+.before{text-decoration:line-through; color:var(--muted)}
+.after{font-weight:700}
+.arrow{color:var(--muted); padding:0 4px}
+.chip{font-size:10.5px; letter-spacing:.4px; text-transform:uppercase; padding:2px 7px; border-radius:999px; border:1px solid var(--line); background:var(--chip-agent); color:var(--muted); white-space:nowrap}
+.chip.human{background:var(--chip-human)}
+.chip.agent{color:var(--accent); border-color:var(--accent)}
+.ev.exception{background:var(--red-soft); border-left:3px solid var(--red)}
+.ev.exception .lbl{color:var(--red)}
+.ev.flag{border-left:3px solid var(--amber-line)}
+.ev.sel{outline:2px solid var(--accent); outline-offset:-2px}
+.ev .desc{grid-column:1; font-size:12.5px; color:var(--ink)}
+.quote{border-left:3px solid var(--accent); background:var(--accent-soft); padding:8px 10px; font-size:12.5px; border-radius:0 4px 4px 0}
+.empty{padding:28px 16px; text-align:center; color:var(--muted)}
+.empty svg{opacity:.5; margin-bottom:8px}
+.doc{padding:14px 14px 18px}
+.doc h3{margin:0 0 2px; font-size:16px}
+.doc .kv{display:grid; grid-template-columns:auto 1fr; gap:2px 12px; font-size:12.5px; margin:10px 0 12px}
+.doc .kv dt{color:var(--muted)}
+.doc .kv dd{margin:0}
+.sec{font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:14px 0 6px; border-bottom:1px solid var(--line); padding-bottom:4px}
+.open{border:1px solid var(--red); background:var(--red-soft); border-radius:5px; padding:10px 12px; margin-top:12px}
+.open h4{margin:0 0 6px; color:var(--red); font-size:13px}
+.open ol{margin:0; padding-left:18px; font-size:12.5px}
+.open li{margin-bottom:5px}
+.approve{margin-top:14px; border-top:1px dashed var(--line); padding-top:12px}
+.stamp{margin-top:8px; font-size:12.5px; color:var(--ok); font-weight:600; display:none}
+.stamp.on{display:block}
+.btnrow{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+tr.hl td{background:var(--accent-soft); transition:background .2s}
+.toast{
+  position:fixed; left:50%; bottom:20px; transform:translateX(-50%) translateY(20px);
+  background:var(--ink); color:var(--bg); padding:11px 16px; border-radius:6px; font-size:13px;
+  opacity:0; pointer-events:none; transition:all .25s; z-index:50; max-width:92vw; text-align:center;
+}
+.toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+footer{text-align:center; color:var(--muted); font-size:11.5px; padding:0 14px 26px}
+.load{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12.5px; padding:10px 12px}
+.spin{width:14px;height:14px;border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important} }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Workpaper <span>— recording: Task #4471</span></div>
+  <div class="rec"><i class="dot"></i> live</div>
+  <div class="demo">Demo data</div>
+</header>
+<p class="sub">Field-level work records for AI agents working in your agency management system. Below: the same 11 minutes of work, as your AMS saw it and as Workpaper recorded it.</p>
+
+<main class="grid">
+
+  <!-- LEFT -->
+  <section class="pane" aria-label="Before, what you have today">
+    <div class="pane-h"><h2>Before (what you have today)</h2><span class="note">AMS activity log</span></div>
+    <div class="pane-b">
+      <table>
+        <thead><tr><th>Date / time</th><th>User</th><th>Activity</th><th>Detail</th></tr></thead>
+        <tbody id="amsBody"></tbody>
+      </table>
+      <p class="caption">Your AMS says Maria did it. An agent did. No field-level detail.</p>
+    </div>
+  </section>
+
+  <!-- CENTRE -->
+  <section class="pane" aria-label="Workpaper recording">
+    <div class="pane-h">
+      <h2>Workpaper recording</h2>
+      <span class="note">Harbor Point Logistics LLC · Policy CA 8841297-03</span>
+    </div>
+    <div class="controls">
+      <button id="replayBtn" type="button">&#9654; Replay task</button>
+      <label class="toggle"><input type="checkbox" id="agentOnly"> Show only changes the agent made</label>
+    </div>
+    <div class="load" id="loadRow" hidden><i class="spin"></i> Replaying captured events…</div>
+    <ul class="feed" id="feed"></ul>
+    <div class="pane-b" style="border-top:1px solid var(--line); color:var(--muted); font-size:12px" id="feedFoot"></div>
+  </section>
+
+  <!-- RIGHT -->
+  <section class="pane" aria-label="The work record">
+    <div class="pane-h"><h2>After — the work record</h2><span class="note" id="recNote">not generated</span></div>
+    <div id="recWrap">
+      <div class="empty" id="recEmpty">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h7M10 17h7"/></svg>
+        <p>No work record yet.<br>Generate a one-page record of everything captured in Task #4471.</p>
+        <button class="primary" id="genBtn" type="button">Generate work record</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var AMS = [
+    ["12/23/2026 09:14","mrivera","Policy updated","—"],
+    ["12/23/2026 09:15","mrivera","Contact record edited","—"],
+    ["12/23/2026 09:16","mrivera","Policy updated","—"],
+    ["12/23/2026 09:18","mrivera","Endorsement request","—"],
+    ["12/23/2026 09:19","mrivera","Policy updated","—"],
+    ["12/23/2026 09:21","mrivera","Certificate issued","—"],
+    ["12/23/2026 09:24","mrivera","Document attached","—"],
+    ["12/23/2026 09:26","mrivera","Activity note added","—"]
+  ];
+
+  var REQUEST = "Please add Meridian Freight Partners as additional insured on the auto policy and send a cert, cert holder address 2200 Dockside Rd, Suite 410.";
+
+  // id, type, time, actor, label, before, after, desc
+  var EVENTS = [
+    {id:1, type:"open", t:"09:14:06", actor:"agent", label:"Task opened from email request", desc:'"'+REQUEST+'"'},
+    {id:2, type:"change", t:"09:15:11", actor:"human", label:"Named Insured Contact Email", before:"ops@harborpt.com", after:"ap@harborpt.com"},
+    {id:3, type:"change", t:"09:16:02", actor:"agent", label:"Additional Insured", before:"(empty)", after:"Meridian Freight Partners"},
+    {id:4, type:"change", t:"09:16:48", actor:"agent", label:"AI Endorsement Form", before:"(none)", after:"CA 20 48 10 13"},
+    {id:5, type:"change", t:"09:17:30", actor:"human", label:"Effective Date", before:"01/01/2027", after:"12/23/2026"},
+    {id:6, type:"flag", t:"09:18:05", actor:"agent", label:"Premium field — touched, no change", before:"$41,280", after:"$41,280"},
+    {id:7, type:"change", t:"09:19:22", actor:"agent", label:"Cert Holder Address", before:"(empty)", after:"2200 Dockside Rd, Ste 410"},
+    {id:8, type:"exception", t:"09:20:14", actor:"agent", label:"Waiver of Subrogation checkbox", desc:"Agent attempted, field disabled in portal."},
+    {id:9, type:"change", t:"09:21:40", actor:"agent", label:"Cert Form", before:"(none)", after:"ACORD 25"},
+    {id:10, type:"nav", t:"09:23:09", actor:"agent", label:"Carrier portal", desc:"Endorsement request submitted, confirmation #EN-77412"},
+    {id:11, type:"exception", t:"09:24:51", actor:"agent", label:"Carrier portal response", desc:'Returned "pending underwriter review" — no confirmation number for AI endorsement.'},
+    {id:12, type:"close", t:"09:25:48", actor:"agent", label:"Task closed", desc:"Duration 11m 42s · 9 fields changed · 2 exceptions"}
+  ];
+
+  function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+  function $(id){ return document.getElementById(id); }
+
+  // ---- LEFT TABLE ----
+  (function renderAms(){
+    var tb = $("amsBody");
+    AMS.forEach(function(r, i){
+      var tr = el("tr");
+      if(i === 6){ tr.className = "amberrow"; }
+      r.forEach(function(c, j){
+        var td = el("td", j===0 ? "mono" : null, (i===6 && j===3) ? "Audit category not tracked" : c);
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  })();
+
+  // ---- CENTRE FEED ----
+  var feed = $("feed");
+
+  function buildRow(ev){
+    var li = el("li", "ev");
+    li.dataset.id = String(ev.id);
+    li.tabIndex = 0;
+    li.setAttribute("role","button");
+    if(ev.type === "exception") li.classList.add("exception");
+    if(ev.type === "flag") li.classList.add("flag");
+    if(ev.actor === "agent") li.dataset.actor = "agent"; else li.dataset.actor = "human";
+
+    li.appendChild(el("div","lbl", ev.label));
+
+    if(ev.type === "change" || ev.type === "flag"){
+      var vals = el("div","vals");
+      var b = el("span","before", ev.before);
+      var a = el("span","after", ev.after);
+      vals.appendChild(b);
+      vals.appendChild(el("span","arrow","→"));
+      vals.appendChild(a);
+      if(ev.type === "flag"){ vals.appendChild(el("span","time"," · no net change, logged for review")); }
+      li.appendChild(vals);
+    } else if(ev.desc){
+      li.appendChild(el("div","desc", ev.desc));
+    }
+
+    li.appendChild(el("div","time","12/23/2026 " + ev.t));
+
+    var meta = el("div","meta");
+    var chip = el("span","chip " + (ev.actor==="agent" ? "agent" : "human"), ev.actor);
+    meta.appendChild(chip);
+    li.appendChild(meta);
+
+    li.addEventListener("click", function(){ selectEvent(ev.id); });
+    li.addEventListener("keydown", function(e){
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); selectEvent(ev.id); }
+    });
+    return li;
+  }
+
+  function renderFeed(animate){
+    feed.innerHTML = "";
+    var rows = EVENTS.map(buildRow);
+    rows.forEach(function(r){ feed.appendChild(r); });
+    applyFilter();
+    updateFoot();
+    if(animate){
+      rows.forEach(function(r){ r.style.visibility = "hidden"; });
+      $("loadRow").hidden = false;
+      var i = 0;
+      var timer = setInterval(function(){
+        if(i >= rows.length){ clearInterval(timer); $("loadRow").hidden = true; return; }
+        rows[i].style.visibility = "visible";
+        rows[i].classList.add("appear");
+        i++;
+      }, 330);
+    }
+  }
+
+  function updateFoot(){
+    var shown = feed.querySelectorAll(".ev:not(.hidden)").length;
+    $("feedFoot").textContent = "12 events captured · showing " + shown + " · 9 field changes · 2 exceptions · duration 11m 42s";
+  }
+
+  function applyFilter(){
+    var only = $("agentOnly").checked;
+    var items = feed.querySelectorAll(".ev");
+    for(var i=0;i<items.length;i++){
+      var isHuman = items[i].dataset.actor === "human";
+      if(only && isHuman) items[i].classList.add("hidden");
+      else items[i].classList.remove("hidden");
+    }
+    updateFoot();
+  }
+
+  $("agentOnly").addEventListener("change", applyFilter);
+  $("replayBtn").addEventListener("click", function(){ renderFeed(true); });
+
+  renderFeed(false);
+
+  // ---- RIGHT: WORK RECORD ----
+  var generated = false;
+  var approved = false;
+
+  var CHANGES = EVENTS.filter(function(e){ return e.type === "change" || e.type === "flag"; });
+  // 7 change/flag rows above; spec says 9 changes — add the two captured document/portal writes
+  var DOC_ROWS = [
+    {id:2, field:"Named Insured Contact Email", before:"ops@harborpt.com", after:"ap@harborpt.com", by:"M. Rivera (human)", t:"09:15:11"},
+    {id:3, field:"Additional Insured", before:"(empty)", after:"Meridian Freight Partners", by:"Agent", t:"09:16:02"},
+    {id:4, field:"AI Endorsement Form", before:"(none)", after:"CA 20 48 10 13", by:"Agent", t:"09:16:48"},
+    {id:5, field:"Effective Date", before:"01/01/2027", after:"12/23/2026", by:"M. Rivera (human)", t:"09:17:30"},
+    {id:6, field:"Premium", before:"$41,280", after:"$41,280 (touched, no change)", by:"Agent", t:"09:18:05"},
+    {id:7, field:"Cert Holder Address", before:"(empty)", after:"2200 Dockside Rd, Ste 410", by:"Agent", t:"09:19:22"},
+    {id:9, field:"Cert Form", before:"(none)", after:"ACORD 25", by:"Agent", t:"09:21:40"},
+    {id:10, field:"Carrier Endorsement Request", before:"(not submitted)", after:"Submitted, conf. #EN-77412", by:"Agent", t:"09:23:09"},
+    {id:12, field:"Task Status", before:"Open", after:"Closed — 11m 42s", by:"Agent", t:"09:25:48"}
+  ];
+
+  function generate(){
+    var wrap = $("recWrap");
+    wrap.innerHTML = "";
+    var doc = el("div","doc");
+
+    doc.appendChild(el("h3","","Agent Work Record"));
+    doc.appendChild(el("div","time","Workpaper · generated 12/23/2026 09:29 · Demo data"));
+
+    var dl = el("dl","kv");
+    [["Client","Harbor Point Logistics LLC"],
+     ["Policy","CA 8841297-03 (Commercial Auto)"],
+     ["Task","#4471 — Add additional insured &amp; issue certificate"],
+     ["Date","12/23/2026"],
+     ["Performed by","ChatGPT desktop agent, supervised by M. Rivera"]].forEach(function(p){
+      dl.appendChild(el("dt","",p[0]));
+      var dd = el("dd"); dd.textContent = p[1].replace("&amp;","&"); dl.appendChild(dd);
+    });
+    doc.appendChild(dl);
+
+    doc.appendChild(el("div","sec","Originating request (email, 12/23/2026 09:12)"));
+    doc.appendChild(el("div","quote","“" + REQUEST + "”"));
+
+    doc.appendChild(el("div","sec","Changes recorded (9)"));
+    var tbl = el("table");
+    var thead = el("thead");
+    var htr = el("tr");
+    ["Field","Before","After","By","Time"].forEach(function(h){ htr.appendChild(el("th","",h)); });
+    thead.appendChild(htr); tbl.appendChild(thead);
+    var tbody = el("tbody");
+    DOC_ROWS.forEach(function(r){
+      var tr = el("tr");
+      tr.dataset.id = String(r.id);
+      tr.appendChild(el("td","",r.field));
+      tr.appendChild(el("td","before",r.before));
+      var td = el("td"); var s = el("strong","",r.after); td.appendChild(s); tr.appendChild(td);
+      tr.appendChild(el("td","",r.by));
+      tr.appendChild(el("td","mono",r.t));
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    doc.appendChild(tbl);
+
+    var open = el("div","open");
+    open.appendChild(el("h4","","Open items (2)"));
+    var ol = el("ol");
+    var li1 = el("li"); li1.dataset.id = "8";
+    li1.textContent = "Waiver of Subrogation checkbox — agent attempted, field disabled in portal. Needs manual update or carrier request.";
+    var li2 = el("li"); li2.dataset.id = "11";
+    li2.textContent = "Carrier portal returned “pending underwriter review” — no confirmation number for AI endorsement. Follow up required.";
+    ol.appendChild(li1); ol.appendChild(li2);
+    open.appendChild(ol);
+    doc.appendChild(open);
+
+    var ap = el("div","approve");
+    var lab = el("label","toggle");
+    var cb = el("input"); cb.type = "checkbox"; cb.id = "approveCb";
+    lab.appendChild(cb);
+    lab.appendChild(el("span","","I reviewed these changes"));
+    ap.appendChild(lab);
+    var stamp = el("div","stamp"); stamp.id = "stamp";
+    stamp.textContent = "✓ Approved by M. Rivera, 12/23/2026 09:31";
+    ap.appendChild(stamp);
+
+    var row = el("div","btnrow");
+    var b1 = el("button",null,"Export PDF"); b1.type="button"; b1.disabled = true; b1.id="pdfBtn";
+    var b2 = el("button",null,"Attach to client file"); b2.type="button"; b2.disabled = true; b2.id="attachBtn";
+    row.appendChild(b1); row.appendChild(b2);
+    ap.appendChild(row);
+    doc.appendChild(ap);
+
+    wrap.appendChild(doc);
+    $("recNote").textContent = "1 page · awaiting review";
+
+    cb.addEventListener("change", function(){
+      approved = cb.checked;
+      stamp.classList.toggle("on", approved);
+      b1.disabled = !approved; b2.disabled = !approved;
+      $("recNote").textContent = approved ? "1 page · approved" : "1 page · awaiting review";
+    });
+    function saveToast(){
+      if(!approved){ toast("Tick “I reviewed these changes” first."); return; }
+      toast("Saved to Harbor Point Logistics LLC — Policy CA 8841297-03");
+    }
+    b1.addEventListener("click", saveToast);
+    b2.addEventListener("click", saveToast);
+
+    generated = true;
+  }
+
+  $("genBtn").addEventListener("click", function(){
+    var b = $("genBtn");
+    b.disabled = true; b.textContent = "Assembling record…";
+    setTimeout(generate, 420);
+  });
+
+  function selectEvent(id){
+    var items = feed.querySelectorAll(".ev");
+    for(var i=0;i<items.length;i++){ items[i].classList.remove("sel"); }
+    var row = feed.querySelector('.ev[data-id="'+id+'"]');
+    if(row) row.classList.add("sel");
+
+    if(!generated){ toast("Generate the work record to see this line in the document."); return; }
+    var prev = document.querySelectorAll("tr.hl, li.hl");
+    for(var j=0;j<prev.length;j++){ prev[j].classList.remove("hl"); }
+    var target = document.querySelector('#recWrap tbody tr[data-id="'+id+'"]') ||
+                 document.querySelector('#recWrap .open li[data-id="'+id+'"]');
+    if(!target){ toast("No matching line in the record for this event."); return; }
+    target.classList.add("hl");
+    if(target.tagName === "LI"){ target.style.outline = "2px solid var(--red)"; setTimeout(function(){ target.style.outline=""; }, 1600); }
+    try{ target.scrollIntoView({behavior:"smooth", block:"center"}); }catch(e){ target.scrollIntoView(); }
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("on");
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2600);
+  }
+})();
+</script>
+</body>
+</html>
