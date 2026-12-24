@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T20:51:57.250Z",
+  "updated": "2026-12-24T20:49:47.773Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -1927,6 +1927,66 @@
       "sources_count": 20,
       "superseded_by": null,
       "sibling": "2026-12-23-shelf"
+    },
+    {
+      "id": "2026-12-24-clickrace",
+      "number": 67,
+      "date": "2026-12-24",
+      "track": "build",
+      "short_name": "Clickrace",
+      "verdict": "dig_deeper",
+      "score": 7.6,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 8,
+        "freshness": 7,
+        "usefulness": 7
+      },
+      "effort": "a weekend",
+      "category": "Public data tools",
+      "tags": [
+        "agents",
+        "benchmarks",
+        "public-data",
+        "game"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Clickrace gives you one real OSWorld desktop task a day (\"rename every sheet in this spreadsheet to its month\"), times you doing it with a click counter, then shows how many steps and minutes the best computer-use agents needed for the same task — plus a shareable \"human 9 clicks / Opus 41 steps\" card and a weekly streak.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-24-clickrace/",
+      "sources_count": 10,
+      "superseded_by": null,
+      "sibling": "2026-12-24-blindpass"
+    },
+    {
+      "id": "2026-12-24-blindpass",
+      "number": 68,
+      "date": "2026-12-24",
+      "track": "venture",
+      "short_name": "Blindpass",
+      "verdict": "dig_deeper",
+      "score": 7.6,
+      "scores": {
+        "pain": 8,
+        "market_pull": 7,
+        "timing": 8,
+        "gap": 8,
+        "wedge": 7
+      },
+      "effort": "3+ months",
+      "category": "Compliance automation",
+      "tags": [
+        "accessibility",
+        "agents",
+        "mobile",
+        "compliance"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the mobile QA/release lead at a 50–500 person EU e-commerce, fintech or travel company whose consumer app is in scope of the European Accessibility Act, Blindpass runs an agent that drives each new build using only screen-reader output (TalkBack on Android emulators, VoiceOver-equivalent accessibility-tree audits on iOS simulators), reports whether a blind user could still finish login, search, checkout and support, and files the dated per-release evidence that keeps the published accessibility statement true.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-24-blindpass/",
+      "sources_count": 20,
+      "superseded_by": null,
+      "sibling": "2026-12-24-clickrace"
     }
   ]
 }

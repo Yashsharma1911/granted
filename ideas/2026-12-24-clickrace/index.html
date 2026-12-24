@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clickrace — race a computer-use agent</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#5d6572; --line:#e2e6ec;
+  --accent:#1f6feb; --good:#0f8a52; --bad:#c0392b; --chip:#eef1f6;
+  --term-bg:#11141a; --term-ink:#8ef0b3;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0d1016; --panel:#151a22; --ink:#eef1f6; --muted:#9aa4b2; --line:#242c38;
+    --accent:#5a9bff; --good:#41d394; --bad:#ff7a6b; --chip:#1d2430;
+    --term-bg:#06080c; --term-ink:#8ef0b3;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:16px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding:0 0 env(safe-area-inset-bottom);
+}
+.wrap{max-width:860px;margin:0 auto;padding:14px 14px 40px}
+header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0 12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.02em;font-size:18px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.tag{font-size:13px;color:var(--muted)}
+.demo{margin-left:auto;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
+h2.title{font-size:20px;margin:0 0 10px;letter-spacing:-.02em}
+.term{background:var(--term-bg);color:var(--term-ink);border-radius:12px;padding:12px 14px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;display:flex;gap:9px;align-items:flex-start}
+.term .caret{opacity:.6}
+.hudbar{display:flex;align-items:center;gap:10px;margin:12px 0;flex-wrap:wrap}
+.hud{font:600 14px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:10px 14px}
+.hint{font-size:13px;color:var(--muted);flex:1 1 180px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:11px;padding:12px 16px;font-size:15px;font-weight:600;min-height:46px;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:transparent}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+/* spreadsheet */
+.tabs{display:flex;gap:6px;padding:8px;background:var(--chip);border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{border:1px solid var(--line);background:var(--panel);border-radius:8px 8px 0 0;padding:10px 14px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;min-height:44px}
+.tab.active{border-bottom-color:var(--panel);box-shadow:inset 0 -3px 0 var(--accent)}
+.tab[contenteditable="true"]{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.sheetwrap{overflow:auto;max-height:320px}
+table.sheet{border-collapse:collapse;width:100%;font:13px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-width:520px}
+table.sheet th,table.sheet td{border:1px solid var(--line);padding:7px 8px;text-align:left;white-space:nowrap}
+table.sheet thead th{background:var(--chip);color:var(--muted);font-weight:600;position:sticky;top:0}
+/* email */
+.list{list-style:none;margin:0;padding:0}
+.row{display:flex;gap:10px;align-items:center;padding:11px 12px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .meta{flex:1;min-width:0}
+.row .from{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .subj{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:3px 8px;color:var(--muted);white-space:nowrap}
+.pill.inv{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.mini{appearance:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:9px;padding:9px 11px;font-size:13px;font-weight:600;min-height:40px;cursor:pointer}
+.folders{display:flex;gap:6px;padding:8px 12px;background:var(--chip);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);align-items:center;flex-wrap:wrap}
+/* files */
+.fname{font:13px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fname[contenteditable="true"]{outline:2px solid var(--accent);border-radius:6px;padding:4px 6px}
+/* settings */
+.stabs{display:flex;gap:4px;padding:8px;background:var(--chip);border-bottom:1px solid var(--line);overflow-x:auto}
+.stab{border:1px solid transparent;background:transparent;color:var(--muted);border-radius:9px;padding:10px 13px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:44px}
+.stab.on{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.sbody{padding:12px}
+.srow{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px dashed var(--line)}
+.srow:last-child{border-bottom:0}
+.slab{flex:1;font-size:14px}
+.slab small{display:block;color:var(--muted);font-size:12px}
+.sw{width:52px;height:30px;border-radius:999px;border:1px solid var(--line);background:var(--chip);position:relative;cursor:pointer;flex:none}
+.sw i{position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:.16s}
+.sw.on{background:color-mix(in srgb,var(--good) 30%,var(--panel));border-color:var(--good)}
+.sw.on i{left:24px;background:var(--good)}
+select{font:inherit;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
+/* image editor */
+.canvasbox{padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.photo{position:relative;width:260px;height:180px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.photo .art{position:absolute;inset:0;transition:transform .2s}
+.crop{position:absolute;border:2px dashed #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.45);box-sizing:border-box}
+.handle{position:absolute;right:-9px;bottom:-9px;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:nwse-resize;touch-action:none}
+.readout{font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+/* scoreboard */
+.board{background:#0b0e14;color:#f2f5fa;border-radius:18px;padding:18px;border:1px solid #1d2532}
+.board h3{margin:0 0 2px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#7f8ca0}
+.board .task{font-size:17px;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}
+.brow{display:flex;align-items:baseline;gap:10px;padding:11px 0;border-top:1px solid #1d2532}
+.brow .who{flex:1;font-weight:700;font-size:15px}
+.brow .num{font:13px/1.3 ui-monospace,Menlo,Consolas,monospace;color:#b9c4d4;text-align:right}
+.brow.you{background:linear-gradient(90deg,rgba(90,155,255,.18),transparent);margin:0 -10px;padding:12px 10px;border-radius:10px;border-top:0}
+.ok{color:#41d394;font-weight:700}
+.no{color:#ff7a6b;font-weight:700}
+.verdict{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:4px 0 12px}
+.fine{font-size:11px;color:#6f7d91;margin-top:14px;line-height:1.4}
+/* week */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.day{border:1px solid var(--line);border-radius:11px;padding:8px 4px;text-align:center;background:var(--panel);min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.day .d{font-size:11px;color:var(--muted)}
+.day .s{font-size:17px}
+.day.today{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent)}
+.day.lock{opacity:.5}
+.statrow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.stat{flex:1 1 150px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.stat b{display:block;font-size:22px;letter-spacing:-.02em}
+.stat span{font-size:12px;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.show{opacity:1}
+footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted)}
+.hide{display:none!important}
+.note{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><span class="dot"></span>Clickrace</div>
+    <div class="tag">race a computer-use agent on a real desktop task</div>
+    <div class="demo">Demo data</div>
+  </header>
+
+  <!-- SCREEN 1 -->
+  <section id="s1">
+    <h2 class="title" id="taskTitle">Clickrace · Task 7 of the week</h2>
+    <div class="term"><span class="caret">$</span><span id="instr">…</span></div>
+    <div class="hudbar">
+      <div class="hud" id="hud">Clicks: 0 · 00:00</div>
+      <div class="hint" id="hint"></div>
+    </div>
+    <div class="panel" id="stage"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="doneBtn">Done</button>
+      <button class="btn ghost" id="resetBtn">Reset task</button>
+      <button class="btn ghost" id="weekBtn">My week</button>
+    </div>
+    <p class="note" id="note"></p>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section id="s2" class="hide">
+    <h2 class="title">The reveal</h2>
+    <div class="board" id="board"></div>
+    <div class="btnrow">
+      <button class="btn" id="copyBtn">Copy card</button>
+      <button class="btn" id="pngBtn">Download PNG</button>
+      <button class="btn primary" id="nextBtn">Next task</button>
+      <button class="btn ghost" id="weekBtn2">My week</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3 -->
+  <section id="s3" class="hide">
+    <h2 class="title">The week</h2>
+    <div class="week" id="weekStrip"></div>
+    <div class="statrow" id="statRow"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="backBtn">Back to today's task</button>
+    </div>
+    <p class="note">Progress is held in memory for this session only — no account, no sync.</p>
+  </section>
+
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var toastT=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},1700);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c];});}
+function pad(n){return n<10?"0"+n:""+n;}
+
+/* ---------- state ---------- */
+var S={clicks:0,start:0,timer:null,elapsed:0,taskIdx:0,streak:3,results:[],
+  week:[
+    {d:"Mon",label:"Dec 21",state:"done",beat:true},
+    {d:"Tue",label:"Dec 22",state:"done",beat:true},
+    {d:"Wed",label:"Dec 23",state:"done",beat:false},
+    {d:"Thu",label:"Dec 24",state:"today",beat:null},
+    {d:"Fri",label:"Dec 25",state:"lock",beat:null},
+    {d:"Sat",label:"Dec 26",state:"lock",beat:null},
+    {d:"Sun",label:"Dec 27",state:"lock",beat:null}
+  ],
+  beatCount:2,playedCount:3
+};
+
+/* ---------- task definitions ---------- */
+var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+var sheetData={
+  Sheet1:{first:"2026-03-14",rows:[["2026-03-14","Northwind","Keyboards",120,18.5,"2220.00"],["2026-03-15","Acme Ltd","Monitors",14,189.0,"2646.00"],["2026-03-16","Bluefin","Docks",32,74.25,"2376.00"],["2026-03-18","Northwind","Cables",410,3.2,"1312.00"],["2026-03-19","Corvus","Webcams",26,55.0,"1430.00"],["2026-03-22","Acme Ltd","Keyboards",60,18.5,"1110.00"],["2026-03-24","Harlow","Mice",150,11.4,"1710.00"],["2026-03-27","Bluefin","Monitors",9,189.0,"1701.00"],["2026-03-29","Corvus","Docks",21,74.25,"1559.25"],["2026-03-31","Harlow","Cables",260,3.2,"832.00"]]},
+  Sheet2:{first:"2026-07-02",rows:[["2026-07-02","Acme Ltd","Monitors",22,189.0,"4158.00"],["2026-07-04","Harlow","Mice",90,11.4,"1026.00"],["2026-07-07","Northwind","Docks",18,74.25,"1336.50"],["2026-07-09","Corvus","Keyboards",75,18.5,"1387.50"],["2026-07-13","Bluefin","Cables",320,3.2,"1024.00"],["2026-07-16","Acme Ltd","Webcams",40,55.0,"2200.00"],["2026-07-19","Harlow","Monitors",11,189.0,"2079.00"],["2026-07-23","Northwind","Mice",210,11.4,"2394.00"],["2026-07-27","Corvus","Cables",180,3.2,"576.00"],["2026-07-30","Bluefin","Keyboards",48,18.5,"888.00"]]},
+  Sheet3:{first:"2026-11-23",rows:[["2026-11-23","Bluefin","Webcams",55,55.0,"3025.00"],["2026-11-24","Harlow","Docks",27,74.25,"2004.75"],["2026-11-25","Acme Ltd","Mice",130,11.4,"1482.00"],["2026-11-26","Corvus","Monitors",16,189.0,"3024.00"],["2026-11-27","Northwind","Keyboards",95,18.5,"1757.50"],["2026-11-28","Bluefin","Cables",500,3.2,"1600.00"],["2026-11-29","Harlow","Webcams",33,55.0,"1815.00"],["2026-11-30","Acme Ltd","Docks",12,74.25,"891.00"],["2026-11-30","Corvus","Mice",77,11.4,"877.80"],["2026-11-30","Northwind","Monitors",6,189.0,"1134.00"]]}
+};
+
+var emails=[
+  {from:"Priya Raman · Finance",subj:"Invoice 20418 — Northwind, due 14 Jan",fin:true},
+  {from:"Dev Ops Bot",subj:"Nightly build #2291 passed",fin:false},
+  {from:"Marcus Hale · Finance",subj:"Q4 reimbursement batch attached",fin:true},
+  {from:"Lena Fors · Design",subj:"New icon set for the toolbar",fin:false},
+  {from:"accounts@finance.internal",subj:"Statement of account — December",fin:true},
+  {from:"Tomas Lund · Sales",subj:"Bluefin renewal call moved to Friday",fin:false},
+  {from:"Priya Raman · Finance",subj:"Invoice 20419 — Harlow, overdue",fin:true},
+  {from:"Hiring",subj:"Interview loop for backend role",fin:false}
+];
+
+var files=[
+  {name:"Screenshot 2026-02-03 at 09.14.21.png",date:"2026-02-03",n:1},
+  {name:"Screen Shot 2026-02-03 (2).png",date:"2026-02-03",n:2},
+  {name:"screenshot-2026-02-11-final.png",date:"2026-02-11",n:1},
+  {name:"Screenshot 2026-02-11 at 17.02.png",date:"2026-02-11",n:2},
+  {name:"Screenshot_2026-02-11_v3.png",date:"2026-02-11",n:3},
+  {name:"SCREENSHOT 2026-03-01.png",date:"2026-03-01",n:1}
+];
+
+var TASKS=[
+ {id:"libreoffice_calc/sheet_rename_by_month",
+  title:"Clickrace · Task 7 of the week",
+  instr:"Rename every sheet in this workbook to the month its first date falls in.",
+  hint:"Double-tap a sheet tab to rename it.",
+  note:"Sheet tabs are editable in place. Case-insensitive; \"March\" and \"march\" both pass.",
+  you:{clicks:9,secs:38},
+  human:"11 single actions / 4 grouped steps",
+  agents:[{n:"Claude Opus 4.7",r:"23 steps · completed",ok:true},{n:"GPT-5.5",r:"41 steps · failed",ok:false},{n:"Qwen 3.7",r:"failed",ok:false}],
+  best:23,
+  render:renderSheet, check:checkSheet},
+
+ {id:"thunderbird/move_finance_to_invoices",
+  title:"Clickrace · Task 8 of the week",
+  instr:"Move every email from the finance team into the Invoices folder.",
+  hint:"Tap \"Move →\" on a message to file it. Tap again to undo.",
+  note:"Four of the eight messages come from Finance. Filing a non-finance mail counts against you.",
+  you:{clicks:4,secs:22},
+  human:"9 single actions / 3 grouped steps",
+  agents:[{n:"Claude Opus 4.7",r:"19 steps · completed",ok:true},{n:"GPT-5.5",r:"28 steps · completed",ok:true},{n:"Qwen 3.7",r:"33 steps · failed",ok:false}],
+  best:19,
+  render:renderMail, check:checkMail},
+
+ {id:"os/rename_screenshots_iso",
+  title:"Clickrace · Task 9 of the week",
+  instr:"Rename all screenshots to YYYY-MM-DD-n.png, numbering duplicates from 1.",
+  hint:"Tap a filename to edit it. Expected: 2026-02-03-1.png and so on.",
+  note:"Six files, three capture dates. Numbering restarts at 1 for each date, in listed order.",
+  you:{clicks:6,secs:51},
+  human:"14 single actions / 6 grouped steps",
+  agents:[{n:"Claude Opus 4.7",r:"31 steps · completed",ok:true},{n:"GPT-5.5",r:"47 steps · failed",ok:false},{n:"Qwen 3.7",r:"failed",ok:false}],
+  best:31,
+  render:renderFiles, check:checkFiles},
+
+ {id:"chrome/settings_autoplay_downloads",
+  title:"Clickrace · Task 10 of the week",
+  instr:"Turn off autoplay and set downloads to ask every time.",
+  hint:"The two controls live under different settings tabs.",
+  note:"Autoplay sits under Media; the download behaviour sits under Privacy → Downloads.",
+  you:{clicks:5,secs:29},
+  human:"8 single actions / 3 grouped steps",
+  agents:[{n:"Claude Opus 4.7",r:"17 steps · completed",ok:true},{n:"GPT-5.5",r:"22 steps · completed",ok:true},{n:"Qwen 3.7",r:"26 steps · failed",ok:false}],
+  best:17,
+  render:renderSettings, check:checkSettings},
+
+ {id:"gimp/crop_square_flip_h",
+  title:"Clickrace · Task 11 of the week",
+  instr:"Crop this to a square and flip it horizontally.",
+  hint:"Drag the white handle until the crop box reads 1:1, then flip.",
+  note:"Square means within ±4 px. Yes, the handle is deliberately fiddly.",
+  you:{clicks:7,secs:44},
+  human:"10 single actions / 4 grouped steps",
+  agents:[{n:"Claude Opus 4.7",r:"26 steps · completed",ok:true},{n:"GPT-5.5",r:"39 steps · failed",ok:false},{n:"Qwen 3.7",r:"failed",ok:false}],
+  best:26,
+  render:renderEditor, check:checkEditor}
+];
+
+/* ---------- HUD ---------- */
+function tick(){
+  S.elapsed=Math.floor((Date.now()-S.start)/1000);
+  $("hud").textContent="Clicks: "+S.clicks+" · "+pad(Math.floor(S.elapsed/60))+":"+pad(S.elapsed%60);
+}
+function startTimer(){
+  S.start=Date.now();S.elapsed=0;S.clicks=0;
+  clearInterval(S.timer);S.timer=setInterval(tick,250);tick();
+}
+function stopTimer(){clearInterval(S.timer);S.timer=null;}
+function countClick(){S.clicks++;tick();}
+
+/* ---------- renderers ---------- */
+var work={}; // per-task working state
+
+function renderSheet(stage){
+  work={active:"Sheet1",names:{Sheet1:"Sheet1",Sheet2:"Sheet2",Sheet3:"Sheet3"}};
+  var h='<div class="tabs" id="tabs"></div><div class="sheetwrap"><table class="sheet"><thead><tr><th>Date</th><th>Customer</th><th>Item</th><th>Qty</th><th>Unit £</th><th>Total £</th></tr></thead><tbody id="sbody"></tbody></table></div>';
+  stage.innerHTML=h;
+  drawTabs();drawRows();
+}
+function drawTabs(){
+  var t=$("tabs");t.innerHTML="";
+  ["Sheet1","Sheet2","Sheet3"].forEach(function(key){
+    var b=document.createElement("div");
+    b.className="tab"+(work.active===key?" active":"");
+    b.textContent=work.names[key];
+    b.setAttribute("role","button");b.tabIndex=0;
+    b.title="Double-tap to rename";
+    var lastTap=0;
+    function edit(){
+      b.contentEditable="true";b.focus();
+      var r=document.createRange();r.selectNodeContents(b);
+      var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
+    }
+    b.addEventListener("click",function(){
+      countClick();
+      var now=Date.now();
+      if(now-lastTap<420 && b.contentEditable!=="true"){edit();}
+      lastTap=now;
+      if(b.contentEditable!=="true"){work.active=key;drawTabs();drawRows();}
+    });
+    b.addEventListener("dblclick",function(e){e.preventDefault();if(b.contentEditable!=="true")edit();});
+    b.addEventListener("keydown",function(e){
+      if(e.key==="Enter"){e.preventDefault();if(b.contentEditable==="true"){b.blur();}else{edit();}}
+    });
+    b.addEventListener("blur",function(){
+      if(b.contentEditable==="true"){
+        b.contentEditable="false";
+        var v=(b.textContent||"").trim();
+        work.names[key]=v||work.names[key];
+        drawTabs();
+      }
+    });
+    t.appendChild(b);
+  });
+}
+function drawRows(){
+  var tb=$("sbody");if(!tb)return;
+  tb.innerHTML=sheetData[work.active].rows.map(function(r){
+    return "<tr>"+r.map(function(c){return "<td>"+esc(c)+"</td>";}).join("")+"</tr>";
+  }).join("");
+}
+function checkSheet(){
+  var want={Sheet1:"march",Sheet2:"july",Sheet3:"november"};
+  var bad=[];
+  ["Sheet1","Sheet2","Sheet3"].forEach(function(k){
+    if((work.names[k]||"").trim().toLowerCase()!==want[k])bad.push(k);
+  });
+  if(bad.length===3 && work.names.Sheet1==="Sheet1")return{ok:false,msg:"No sheets renamed yet — double-tap a tab to start."};
+  return bad.length?{ok:false,msg:bad.length+" sheet name"+(bad.length>1?"s don't":" doesn't")+" match the month of its first date."}:{ok:true};
+}
+
+function renderMail(stage){
+  work={moved:{}};
+  stage.innerHTML='<div class="folders"><span>📥 Inbox</span><span>›</span><span class="pill inv" id="invCount">Invoices · 0</span></div><ul class="list" id="mlist"></ul>';
+  drawMail();
+}
+function drawMail(){
+  var ul=$("mlist");ul.innerHTML="";
+  var n=0;
+  emails.forEach(function(m,i){
+    if(work.moved[i])n++;
+    var li=document.createElement("li");
+    li.className="row";
+    li.innerHTML='<div class="meta"><div class="from">'+esc(m.from)+'</div><div class="subj">'+esc(m.subj)+'</div></div>'+
+      (work.moved[i]?'<span class="pill inv">Invoices</span>':'');
+    var b=document.createElement("button");
+    b.className="mini";b.textContent=work.moved[i]?"Undo":"Move →";
+    b.addEventListener("click",function(){countClick();work.moved[i]=!work.moved[i];drawMail();});
+    li.appendChild(b);
+    ul.appendChild(li);
+  });
+  $("invCount").textContent="Invoices · "+n;
+}
+function checkMail(){
+  var missing=0,wrong=0;
+  emails.forEach(function(m,i){
+    if(m.fin&&!work.moved[i])missing++;
+    if(!m.fin&&work.moved[i])wrong++;
+  });
+  if(missing===4&&wrong===0)return{ok:false,msg:"Nothing filed yet — tap \"Move →\" on the finance mail."};
+  if(missing||wrong)return{ok:false,msg:(missing?missing+" finance email"+(missing>1?"s":"")+" still in the inbox. ":"")+(wrong?wrong+" non-finance email misfiled.":"")};
+  return{ok:true};
+}
+
+function renderFiles(stage){
+  work={names:files.map(function(f){return f.name;})};
+  stage.innerHTML='<div class="folders"><span>🗂 ~/Pictures/Screenshots</span><span class="pill">6 items</span></div><ul class="list" id="flist"></ul>';
+  drawFiles();
+}
+function drawFiles(){
+  var ul=$("flist");ul.innerHTML="";
+  work.names.forEach(function(nm,i){
+    var li=document.createElement("li");li.className="row";
+    var ico=document.createElement("span");ico.textContent="🖼";ico.style.fontSize="18px";
+    var sp=document.createElement("div");sp.className="fname";sp.textContent=nm;sp.tabIndex=0;
+    sp.title="Tap to rename";
+    function edit(){
+      if(sp.contentEditable==="true")return;
+      countClick();
+      sp.contentEditable="true";sp.focus();
+      var r=document.createRange();r.selectNodeContents(sp);
+      var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+    }
+    sp.addEventListener("click",edit);
+    sp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();sp.blur();}});
+    sp.addEventListener("blur",function(){
+      sp.contentEditable="false";
+      var v=(sp.textContent||"").trim();
+      work.names[i]=v||work.names[i];
+      sp.textContent=work.names[i];
+    });
+    li.appendChild(ico);li.appendChild(sp);
+    var tag=document.createElement("span");tag.className="pill";tag.textContent=files[i].date;
+    li.appendChild(tag);
+    ul.appendChild(li);
+  });
+}
+function checkFiles(){
+  var bad=0,untouched=0;
+  work.names.forEach(function(nm,i){
+    var want=files[i].date+"-"+files[i].n+".png";
+    if(nm===files[i].name)untouched++;
+    if(nm.trim().toLowerCase()!==want)bad++;
+  });
+  if(untouched===6)return{ok:false,msg:"No files renamed yet — tap a filename to edit it."};
+  return bad?{ok:false,msg:bad+" filename"+(bad>1?"s don't":" doesn't")+" match YYYY-MM-DD-n.png."}:{ok:true};
+}
+
+function renderSettings(stage){
+  work={tab:"general",autoplay:true,downloads:"auto",notif:true,theme:"system",sub:"general"};
+  stage.innerHTML='<div class="stabs" id="stabs"></div><div class="sbody" id="sbody2"></div>';
+  drawSettings();
+}
+function drawSettings(){
+  var tabs=[["general","General"],["media","Media"],["privacy","Privacy"]];
+  var st=$("stabs");st.innerHTML="";
+  tabs.forEach(function(t){
+    var b=document.createElement("button");
+    b.className="stab"+(work.tab===t[0]?" on":"");
+    b.textContent=t[1];
+    b.addEventListener("click",function(){countClick();work.tab=t[0];work.sub=t[0]==="privacy"?"safety":null;drawSettings();});
+    st.appendChild(b);
+  });
+  var body=$("sbody2");body.innerHTML="";
+  function sw(label,sub,on,fn){
+    var r=document.createElement("div");r.className="srow";
+    r.innerHTML='<div class="slab">'+esc(label)+'<small>'+esc(sub)+'</small></div>';
+    var s=document.createElement("div");s.className="sw"+(on?" on":"");s.setAttribute("role","switch");s.tabIndex=0;
+    s.innerHTML="<i></i>";
+    function go(){countClick();fn();drawSettings();}
+    s.addEventListener("click",go);
+    s.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});
+    r.appendChild(s);body.appendChild(r);
+  }
+  if(work.tab==="general"){
+    sw("Desktop notifications","Show alerts while the app is in the background",work.notif,function(){work.notif=!work.notif;});
+    var r=document.createElement("div");r.className="srow";
+    r.innerHTML='<div class="slab">Theme<small>Match the system appearance</small></div>';
+    var sel=document.createElement("select");
+    ["system","light","dark"].forEach(function(o){var op=document.createElement("option");op.value=o;op.textContent=o;if(work.theme===o)op.selected=true;sel.appendChild(op);});
+    sel.addEventListener("change",function(){countClick();work.theme=sel.value;});
+    r.appendChild(sel);body.appendChild(r);
+  } else if(work.tab==="media"){
+    sw("Autoplay video","Start playing media automatically on page load",work.autoplay,function(){work.autoplay=!work.autoplay;});
+    sw("Hardware acceleration","Use the GPU when available",true,function(){});
+  } else {
+    var subs=[["safety","Safety"],["downloads","Downloads"],["cookies","Cookies"]];
+    var sb=document.createElement("div");sb.className="stabs";sb.style.borderRadius="10px";sb.style.border="1px solid var(--line)";sb.style.marginBottom="8px";
+    subs.forEach(function(t){
+      var b=document.createElement("button");
+      b.className="stab"+(work.sub===t[0]?" on":"");
+      b.textContent=t[1];
+      b.addEventListener("click",function(){countClick();work.sub=t[0];drawSettings();});
+      sb.appendChild(b);
+    });
+    body.appendChild(sb);
+    if(work.sub==="downloads"){
+      var r2=document.createElement("div");r2.className="srow";
+      r2.innerHTML='<div class="slab">Download behaviour<small>What happens when a file starts downloading</small></div>';
+      var sel2=document.createElement("select");
+      [["auto","Save to Downloads automatically"],["ask","Ask every time where to save"]].forEach(function(o){
+        var op=document.createElement("option");op.value=o[0];op.textContent=o[1];if(work.downloads===o[0])op.selected=true;sel2.appendChild(op);
+      });
+      sel2.addEventListener("change",function(){countClick();work.downloads=sel2.value;});
+      r2.appendChild(sel2);body.appendChild(r2);
+    } else if(work.sub==="safety"){
+      sw("Safe browsing","Warn about dangerous sites",true,function(){});
+    } else {
+      sw("Block third-party cookies","Recommended",false,function(){});
+    }
+  }
+}
+function checkSettings(){
+  var probs=[];
+  if(work.autoplay)probs.push("autoplay is still on");
+  if(work.downloads!=="ask")probs.push("downloads still save automatically");
+  return probs.length?{ok:false,msg:"Not quite — "+probs.join(" and ")+"."}:{ok:true};
+}
+
+function renderEditor(stage){
+  work={w:120,h:96,flip:false};
+  stage.innerHTML=
+   '<div class="canvasbox">'+
+   '<div class="photo" id="photo">'+
+     '<div class="art" id="art" style="background:linear-gradient(135deg,#ff9a5a 0%,#ff5f6d 38%,#5b6bff 100%)">'+
+       '<svg viewBox="0 0 260 180" width="260" height="180" aria-hidden="true">'+
+         '<circle cx="62" cy="48" r="24" fill="#ffe9a8"/>'+
+         '<path d="M0 150 L70 86 L124 140 L168 104 L260 168 L260 180 L0 180 Z" fill="rgba(10,14,24,.55)"/>'+
+         '<path d="M150 180 L196 112 L242 180 Z" fill="rgba(10,14,24,.35)"/>'+
+       '</svg>'+
+     '</div>'+
+     '<div class="crop" id="crop"><div class="handle" id="handle" role="slider" aria-label="crop size" tabindex="0"></div></div>'+
+   '</div>'+
+   '<div class="readout" id="ro"></div>'+
+   '</div>'+
+   '<div class="btnrow" style="padding:0 16px 16px"><button class="btn" id="flipBtn">⇄ Flip horizontal</button></div>';
+  var crop=$("crop"),handle=$("handle"),art=$("art"),ro=$("ro");
+  function paint(){
+    crop.style.left="0px";crop.style.top="0px";
+    crop.style.width=work.w+"px";crop.style.height=work.h+"px";
+    art.style.transform=work.flip?"scaleX(-1)":"none";
+    var ratio=(work.w/work.h).toFixed(2);
+    ro.textContent="crop "+Math.round(work.w)+" × "+Math.round(work.h)+" px · ratio "+ratio+(Math.abs(work.w-work.h)<=4?" (1:1 ✓)":"")+" · flip "+(work.flip?"on":"off");
+  }
+  var dragging=false;
+  function move(e){
+    if(!dragging)return;
+    var r=$("photo").getBoundingClientRect();
+    var p=e.touches?e.touches[0]:e;
+    work.w=Math.max(40,Math.min(260,p.clientX-r.left));
+    work.h=Math.max(40,Math.min(180,p.clientY-r.top));
+    paint();
+    if(e.cancelable)e.preventDefault();
+  }
+  function up(){if(dragging){dragging=false;countClick();}}
+  handle.addEventListener("pointerdown",function(e){dragging=true;countClick();if(handle.setPointerCapture&&e.pointerId!==undefined){try{handle.setPointerCapture(e.pointerId);}catch(err){}}});
+  window.addEventListener("pointermove",move);
+  window.addEventListener("pointerup",up);
+  handle.addEventListener("keydown",function(e){
+    var step=e.shiftKey?1:6;
+    if(e.key==="ArrowLeft"){work.w=Math.max(40,work.w-step);countClick();paint();e.preventDefault();}
+    if(e.key==="ArrowRight"){work.w=Math.min(260,work.w+step);countClick();paint();e.preventDefault();}
+    if(e.key==="ArrowUp"){work.h=Math.max(40,work.h-step);countClick();paint();e.preventDefault();}
+    if(e.key==="ArrowDown"){work.h=Math.min(180,work.h+step);countClick();paint();e.preventDefault();}
+  });
+  $("flipBtn").addEventListener("click",function(){countClick();work.flip=!work.flip;paint();});
+  paint();
+}
+function checkEditor(){
+  var probs=[];
+  if(Math.abs(work.w-work.h)>4)probs.push("the crop isn't square yet ("+Math.round(work.w)+"×"+Math.round(work.h)+")");
+  if(!work.flip)probs.push("the image hasn't been flipped");
+  return probs.length?{ok:false,msg:"Almost — "+probs.join(" and ")+"."}:{ok:true};
+}
+
+/* ---------- flow ---------- */
+function show(id){
+  ["s1","s2","s3"].forEach(function(s){$(s).classList.toggle("hide",s!==id);});
+  window.scrollTo(0,0);
+}
+function loadTask(i){
+  S.taskIdx=((i%TASKS.length)+TASKS.length)%TASKS.length;
+  var t=TASKS[S.taskIdx];
+  $("taskTitle").textContent=t.title;
+  $("instr").textContent=t.instr;
+  $("hint").textContent=t.hint;
+  $("note").textContent=t.note;
+  var stage=$("stage");stage.innerHTML="";
+  t.render(stage);
+  startTimer();
+  show("s1");
+}
+
+function lastResult(){return S.results[S.results.length-1]||null;}
+
+function buildBoard(t,res){
+  var yc=res.ok?res.clicks:res.clicks, ys=res.secs;
+  var verdict=res.ok?(res.clicks<t.best?"You beat the best agent.":"Correct — but the agent was leaner."):"Not solved. The agents are catching up.";
+  var html='<h3>Clickrace result</h3><p class="task">'+esc(t.instr)+'</p>'+
+   '<div class="verdict">'+esc(verdict)+'</div>'+
+   '<div class="brow you"><span class="who">YOU</span><span class="num">'+yc+' clicks · '+ys+' seconds · <span class="'+(res.ok?"ok":"no")+'">'+(res.ok?"correct":"incorrect")+'</span></span></div>'+
+   '<div class="brow"><span class="who">Human reference</span><span class="num">'+esc(t.human)+'</span></div>';
+  t.agents.forEach(function(a){
+    html+='<div class="brow"><span class="who">'+esc(a.n)+'</span><span class="num '+(a.ok?"":"no")+'">'+esc(a.r)+'</span></div>';
+  });
+  html+='<p class="fine">OSWorld task '+esc(t.id)+', Apache-2.0. Agent figures from OSWorld 2.0 (arXiv 2606.29537). Human reference: OSWorld-Human. Demo data.</p>';
+  return html;
+}
+function boardText(t,res){
+  var L=["CLICKRACE — "+t.instr,
+    "YOU: "+res.clicks+" clicks · "+res.secs+" seconds · "+(res.ok?"correct":"incorrect"),
+    "Human reference (OSWorld-Human): "+t.human];
+  t.agents.forEach(function(a){L.push(a.n+": "+a.r);});
+  L.push("OSWorld task "+t.id+", Apache-2.0. Agent figures from OSWorld 2.0 (arXiv 2606.29537).");
+  return L.join("\n");
+}
+
+$("doneBtn").addEventListener("click",function(){
+  var t=TASKS[S.taskIdx];
+  var r;
+  try{r=t.check();}catch(e){r={ok:false,msg:"Something went wrong checking that — try Reset task."};}
+  if(!r.ok){
+    toast(r.msg);
+    $("hint").textContent=r.msg;
+    return;
+  }
+  stopTimer();
+  var res={clicks:S.clicks,secs:Math.max(1,S.elapsed),ok:true};
+  S.results.push({task:t.id,res:res});
+  S.playedCount++;
+  var beat=res.clicks<t.best;
+  if(beat)S.beatCount++;
+  var di=S.week.findIndex(function(d){return d.state==="today";});
+  if(di>-1){S.week[di].state="done";S.week[di].beat=beat;
+    if(di+1<S.week.length){S.week[di+1].state="today";S.streak++;}}
+  $("board").innerHTML=buildBoard(t,res);
+  show("s2");
+});
+
+$("resetBtn").addEventListener("click",function(){loadTask(S.taskIdx);toast("Task reset");});
+$("nextBtn").addEventListener("click",function(){loadTask(S.taskIdx+1);});
+$("weekBtn").addEventListener("click",drawWeek);
+$("weekBtn2").addEventListener("click",drawWeek);
+$("backBtn").addEventListener("click",function(){show("s1");});
+
+$("copyBtn").addEventListener("click",function(){
+  var t=TASKS[S.taskIdx],last=lastResult();
+  if(!last){toast("Finish a task first");return;}
+  var txt=boardText(t,last.res);
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast("Card copied");},function(){fallbackCopy(txt);});
+  } else {fallbackCopy(txt);}
+});
+function fallbackCopy(txt){
+  try{
+    var ta=document.createElement("textarea");
+    ta.value=txt;ta.setAttribute("readonly","");ta.className="sr";
+    document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand&&document.execCommand("copy");
+    document.body.removeChild(ta);
+    toast(ok?"Card copied":"Copy blocked — select the card text");
+  }catch(e){toast("Copy blocked — select the card text");}
+}
+$("pngBtn").addEventListener("click",function(){toast("Saved clickrace-card.png (demo)");});
+
+function drawWeek(){
+  var strip=$("weekStrip");strip.innerHTML="";
+  S.week.forEach(function(d){
+    var el=document.createElement("div");
+    el.className="day"+(d.state==="today"?" today":"")+(d.state==="lock"?" lock":"");
+    var sym=d.state==="done"?(d.beat?"🏆":"🤖"):(d.state==="today"?"▶":"🔒");
+    var sub=d.state==="done"?(d.beat?"beat":"lost"):(d.state==="today"?"today":d.label);
+    el.innerHTML='<div class="d">'+esc(d.d)+'</div><div class="s">'+sym+'</div><div class="d">'+esc(sub)+'</div>';
+    strip.appendChild(el);
+  });
+  $("statRow").innerHTML=
+   '<div class="stat"><b>'+S.streak+' day streak</b><span>Keep it going — new task each morning</span></div>'+
+   '<div class="stat"><b>'+S.beatCount+' of '+S.playedCount+'</b><span>Tasks where you used fewer actions than the best agent</span></div>'+
+   '<div class="stat"><b>'+(TASKS.length-((S.taskIdx+1)%TASKS.length||TASKS.length)+1)+' left</b><span>Tasks remaining in this week\u2019s set</span></div>';
+  show("s3");
+}
+
+loadTask(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blindpass — screen-reader journey gate</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#5d6672; --line:#e2e6ec;
+  --green:#0f8a52; --greenbg:#e6f6ed; --amber:#9a6200; --amberbg:#fdf2dd;
+  --red:#b3261e; --redbg:#fdeceb; --accent:#2d4bd8; --accentink:#fff;
+  --term:#0e1117; --termink:#dfe6ef; --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0d1014; --panel:#161a20; --ink:#e8ecf2; --muted:#98a2b0; --line:#262c35;
+    --green:#4ad68c; --greenbg:#13301f; --amber:#f0b250; --amberbg:#352709;
+    --red:#ff8a80; --redbg:#3a1512; --accent:#8aa2ff; --accentink:#0d1014;
+    --term:#070a0e; --termink:#dfe6ef;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+header.top{
+  padding:14px 16px; border-bottom:1px solid var(--line); background:var(--panel);
+  position:sticky; top:0; z-index:5;
+}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{width:26px;height:26px;flex:0 0 auto}
+h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.2px}
+.tag{font-size:13px;color:var(--muted);margin:0}
+.demo-chip{font-size:11px;border:1px solid var(--line);color:var(--muted);padding:2px 7px;border-radius:999px;margin-left:auto}
+main{max-width:1240px;margin:0 auto;padding:14px;display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:960px){
+  main{grid-template-columns:minmax(230px,1fr) minmax(360px,1.25fr) minmax(320px,1.15fr);align-items:start}
+}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.sec-label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.ci{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
+.ci-top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ci b{font-size:15px}
+.ci small{color:var(--muted);font-size:12.5px;display:block;margin-top:3px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
+.pill.green{background:var(--greenbg);color:var(--green)}
+.pill.red{background:var(--redbg);color:var(--red)}
+.pill.amber{background:var(--amberbg);color:var(--amber)}
+.stale{margin-top:10px;display:grid;gap:8px}
+.stale div{border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:13.5px;color:var(--muted);opacity:.78;display:flex;justify-content:space-between;gap:8px}
+.caption{margin:12px 0 0;font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px;font-style:italic}
+label.sel{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+select,button{font:inherit;color:inherit}
+select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);min-height:44px}
+.run{
+  width:100%;min-height:54px;margin:12px 0 10px;border:0;border-radius:12px;background:var(--accent);
+  color:var(--accentink);font-weight:700;font-size:16px;cursor:pointer;padding:14px;
+}
+.run[disabled]{opacity:.55;cursor:default}
+.runrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.linkbtn{background:none;border:0;color:var(--accent);font-size:14px;text-decoration:underline;cursor:pointer;padding:10px 6px;min-height:44px}
+.term{
+  background:var(--term);color:var(--termink);border-radius:12px;padding:12px;
+  font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  min-height:260px;max-height:46vh;overflow:auto;
+}
+@media(min-width:960px){.term{max-height:none;min-height:430px}}
+.term .empty{color:#7d8794}
+.ln{display:flex;gap:8px;padding:3px 4px;border-radius:6px;align-items:flex-start;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.ln .n{color:#6c7684;flex:0 0 22px;text-align:right}
+.ln .sp{flex:1;min-width:0;word-break:break-word}
+.ln.ok .sp:before{content:"🗣 ";opacity:.6}
+.ln.flag{background:rgba(255,160,0,.10)}
+.ln.flag .sp{color:#ffcf7a}
+.ln.fatal{background:rgba(255,70,60,.14)}
+.ln.fatal .sp{color:#ff9d93}
+.badge{font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 6px;white-space:nowrap;margin-left:auto;flex:0 0 auto}
+.badge.a{background:#5a3f05;color:#ffd08a}
+.badge.f{background:#5c1b16;color:#ffb3ab}
+.note{color:#7fd6a4}
+.caret{display:inline-block;width:8px;height:14px;background:var(--termink);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tab{flex:1;min-height:44px;border:1px solid var(--line);background:transparent;border-radius:10px;padding:10px;font-size:13.5px;font-weight:600;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accentink);border-color:var(--accent)}
+.verdict{border-radius:12px;padding:12px;margin-bottom:12px}
+.verdict.blocked{background:var(--redbg);border:1px solid var(--red)}
+.verdict.warn{background:var(--amberbg);border:1px solid var(--amber)}
+.verdict.pass{background:var(--greenbg);border:1px solid var(--green)}
+.verdict h3{margin:6px 0 0;font-size:16.5px;line-height:1.3}
+.counts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px}
+.count{flex:1;min-width:110px;border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.count b{display:block;font-size:20px}
+.count span{font-size:12px;color:var(--muted)}
+.defect{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.defect summary{cursor:pointer;padding:12px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;min-height:44px;list-style:none}
+.defect summary::-webkit-details-marker{display:none}
+.defect summary:after{content:"＋";margin-left:auto;color:var(--muted);font-weight:400}
+.defect[open] summary:after{content:"−"}
+.dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.dot.new{background:var(--red)}.dot.old{background:var(--amber)}
+.dbody{padding:0 12px 12px;font-size:13.5px}
+.dbody .quote{font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:4px 0 8px;word-break:break-word}
+.kv{color:var(--muted);font-size:12.5px;margin:2px 0}
+.fix{background:var(--greenbg);color:var(--green);border-radius:8px;padding:8px;font-weight:600;margin:8px 0}
+ol.repro{margin:6px 0 0 18px;padding:0;color:var(--muted);font-size:13px}
+ol.repro li{margin:2px 0}
+.copy{margin-top:8px;border:1px solid var(--line);background:transparent;border-radius:9px;padding:9px 12px;min-height:40px;font-size:13px;cursor:pointer}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.actions button{flex:1;min-width:140px;min-height:48px;border-radius:11px;font-weight:700;font-size:14.5px;cursor:pointer;border:1px solid var(--line);background:transparent}
+.actions .block{background:var(--red);border-color:var(--red);color:#fff}
+.ev{border:1px solid var(--line);border-radius:12px;padding:12px}
+.ev h4{margin:0 0 8px;font-size:14px}
+.ev table{width:100%;border-collapse:collapse;font-size:13.5px}
+.ev td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ev td:first-child{color:var(--muted);width:48%}
+.disc{font-size:11.5px;color:var(--muted);margin-top:10px}
+.placeholder{color:var(--muted);font-size:14px;text-align:center;padding:30px 10px;border:1px dashed var(--line);border-radius:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.on{opacity:1}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px 14px 28px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>
+      <h1>Blindpass</h1>
+      <p class="tag">Per-release screen-reader journey gate — does a blind user still get through checkout?</p>
+    </div>
+    <span class="demo-chip">Demo data</span>
+  </div>
+</header>
+
+<main>
+  <!-- SECTION 1 -->
+  <section class="card" aria-labelledby="s1">
+    <p class="sec-label" id="s1">Before — your CI today</p>
+    <div class="ci" id="ciCard"></div>
+    <div class="stale">
+      <div><span>Agency audit (PDF)</span><span>7 months ago</span></div>
+      <div><span>Espresso a11y checks</span><span>PASSED ✓</span></div>
+      <div><span>Accessibility statement</span><span>upd. 14 Mar</span></div>
+    </div>
+    <p class="caption">Everything is green. Nobody has tried to check out with TalkBack since March.</p>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section class="card" aria-labelledby="s2">
+    <p class="sec-label" id="s2">Blindpass — blind journey run</p>
+    <label class="sel" for="buildSel">Build under test</label>
+    <select id="buildSel"></select>
+    <button class="run" id="runBtn">Run blind journey: Guest checkout</button>
+    <div class="runrow">
+      <button class="linkbtn" id="skipBtn" hidden>Skip to end ▸</button>
+      <span class="kv" id="runStatus">Idle · TalkBack transcript-only agent · Android 15</span>
+    </div>
+    <div class="term" id="term" role="log" aria-live="polite" aria-label="TalkBack transcript">
+      <div class="empty">$ blindpass run --journey guest-checkout --sr talkback<span class="caret"></span><br><br>Waiting. Press “Run blind journey” to traverse the build with a screen reader and record every announcement.</div>
+    </div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section class="card" aria-labelledby="s3">
+    <p class="sec-label" id="s3">After — verdict</p>
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tabV" role="tab" aria-selected="true" aria-controls="panelV">Verdict</button>
+      <button class="tab" id="tabE" role="tab" aria-selected="false" aria-controls="panelE">Release evidence</button>
+    </div>
+    <div id="panelV" role="tabpanel" aria-labelledby="tabV">
+      <div class="placeholder" id="vPlaceholder">Run the journey to see what a blind user actually hits.</div>
+      <div id="vContent" hidden></div>
+    </div>
+    <div id="panelE" role="tabpanel" aria-labelledby="tabE" hidden></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+
+<script>
+(function(){
+"use strict";
+
+var FIX_STEPPER = "Set contentDescription on the quantity stepper ImageButton (e.g. “Increase quantity”).";
+
+function L(t,k,n){return {t:t,k:k||"ok",n:n||""};}
+
+var FULL = [
+  L("Shoply, heading"),
+  L("Search, edit box. Double tap to activate."),
+  L("Running shoes, button","ok","agent note: ok"),
+  L("Image, button","flag","unlabelled control"),
+  L("€89,00. Button"),
+  L("Trail Runner 2, heading"),
+  L("Add to basket, button"),
+  L("button","flag","unlabelled control — quantity stepper"),
+  L("Basket, 1 item, heading"),
+  L("Checkout, button"),
+  L("Guest checkout, heading"),
+  L("Edit box","flag","unlabelled field — card number"),
+  L("Edit box","flag","unlabelled field — expiry"),
+  L("Edit box","flag","unlabelled field — CVC"),
+  L("Pay €89,00, button"),
+  L("(activate) … no announcement","fatal","state change not announced"),
+  L("Search, edit box","fatal","focus thrown back to top — journey LOST"),
+  L("journey ended: 11 of 13 steps reachable","ok","agent note: blocked")
+];
+
+function clone(a){return a.map(function(x){return L(x.t,x.k,x.n);});}
+
+// Per-build transcript variants
+function tr419(){return clone(FULL);}
+function tr418(){
+  var a = clone(FULL);
+  // card fields labelled, pay announces, focus kept
+  a[11]=L("Card number, edit box"); a[12]=L("Expiry date, edit box"); a[13]=L("Security code, edit box");
+  a[15]=L("Payment confirmed. Order 4471, heading","ok","agent note: ok");
+  a[16]=L("Continue shopping, button");
+  a[17]=L("journey ended: 13 of 13 steps reachable","ok","agent note: completed with 1 barrier");
+  return a;
+}
+function tr417(){
+  var a = tr418();
+  a[3]=L("Running shoes, image button");
+  a[7]=L("Increase quantity, button");
+  a[17]=L("journey ended: 13 of 13 steps reachable","ok","agent note: clean run");
+  return a;
+}
+function tr416(){
+  var a = tr418();
+  a[3]=L("Running shoes, image button");
+  a[9]=L("button","flag","unlabelled control — checkout CTA");
+  return a;
+}
+function tr415(){
+  var a = tr418();
+  a[4]=L("89 00","flag","price read as digits, no currency");
+  a[9]=L("button","flag","unlabelled control — checkout CTA");
+  return a;
+}
+
+function D(id,title,isNew,line,screen,fix,repro){
+  return {id:id,title:title,isNew:isNew,line:line,screen:screen,fix:fix,repro:repro};
+}
+
+var DEF = {
+  card: D("BP-119","Card number field announced only as “Edit box”",true,
+    'Edit box',"Guest checkout · payment form",
+    "Add android:hint and contentDescription “Card number” to the payment TextInputEditText.",
+    ["Enable TalkBack on Android 15","Open build #419, add any product to basket","Tap Checkout, swipe right to the payment form","Listen: field announces “Edit box” with no label"]),
+  focus: D("BP-120","Focus resets to search after “Pay” — journey lost",true,
+    'Pay €89,00, button → (activate) … no announcement → Search, edit box',"Guest checkout · payment → confirmation",
+    "Announce the result with a live region and move focus to the order-confirmation heading after payment.",
+    ["Enable TalkBack, reach the payment step","Double tap “Pay €89,00”","Nothing is spoken for 4s","Next swipe lands on home search — order state unknown"]),
+  stepper: D("BP-104","Quantity stepper is an unlabelled button",false,
+    'button',"Product detail · quantity row",
+    FIX_STEPPER,
+    ["Enable TalkBack","Open any product detail screen","Swipe right past “Add to basket”","Control announces only “button”"]),
+  img: D("BP-097","Product thumbnail announced as “Image, button”",false,
+    'Image, button',"Search results · product grid",
+    "Set contentDescription to the product name on the grid thumbnail ImageButton.",
+    ["Enable TalkBack","Search “running shoes”","Swipe through the results grid","Each tile announces “Image, button”"]),
+  price: D("BP-101","Price read as “89 00”, currency dropped",false,
+    '€89,00. Button',"Product detail · price",
+    "Provide a spoken price contentDescription, e.g. “89 euro 00”.",
+    ["Enable TalkBack","Open Trail Runner 2","Focus the price","Currency symbol is not spoken"]),
+  cta: D("BP-088","Checkout CTA announced as “button”",false,
+    'button',"Basket · primary CTA",
+    "Set text or contentDescription “Checkout” on the basket CTA.",
+    ["Enable TalkBack","Open basket with 1 item","Swipe to the bottom CTA","Announces only “button”"])
+};
+
+var BUILDS = {
+  "419":{id:"419",commits:14,when:"2 min ago",lines:tr419,status:"blocked",
+    headline:"Journey BLOCKED at step 11 of 13 — a blind user cannot complete guest checkout on build #419.",
+    newd:[DEF.card,DEF.focus], carried:[DEF.stepper,DEF.img,DEF.price],
+    journeys:4, outstanding:5, next:"build #420", date:"19 Dec 2026"},
+  "418":{id:"418",commits:9,when:"yesterday",lines:tr418,status:"warn",
+    headline:"Journey COMPLETED with 1 new barrier — guest checkout finishes, but the quantity stepper is unreachable by name.",
+    newd:[DEF.stepper], carried:[DEF.img,DEF.price],
+    journeys:4, outstanding:3, next:"build #419", date:"18 Dec 2026"},
+  "417":{id:"417",commits:6,when:"16 Dec",lines:tr417,status:"pass",
+    headline:"Journey PASSED — a blind user completed guest checkout end to end on build #417.",
+    newd:[], carried:[DEF.price],
+    journeys:4, outstanding:1, next:"build #418", date:"16 Dec 2026"},
+  "416":{id:"416",commits:11,when:"12 Dec",lines:tr416,status:"warn",
+    headline:"Journey COMPLETED with friction — 2 controls on the path to pay have no name on build #416.",
+    newd:[DEF.cta], carried:[DEF.price],
+    journeys:4, outstanding:2, next:"build #417", date:"12 Dec 2026"},
+  "415":{id:"415",commits:8,when:"9 Dec",lines:tr415,status:"warn",
+    headline:"Journey COMPLETED with friction — 3 barriers on build #415, none fatal.",
+    newd:[DEF.price,DEF.cta], carried:[],
+    journeys:4, outstanding:3, next:"build #416", date:"9 Dec 2026"}
+};
+var ORDER = ["419","418","417","416","415"];
+
+var sel=document.getElementById("buildSel"),
+    runBtn=document.getElementById("runBtn"),
+    skipBtn=document.getElementById("skipBtn"),
+    term=document.getElementById("term"),
+    ciCard=document.getElementById("ciCard"),
+    runStatus=document.getElementById("runStatus"),
+    vPlace=document.getElementById("vPlaceholder"),
+    vContent=document.getElementById("vContent"),
+    panelV=document.getElementById("panelV"),
+    panelE=document.getElementById("panelE"),
+    tabV=document.getElementById("tabV"),
+    tabE=document.getElementById("tabE"),
+    toast=document.getElementById("toast");
+
+var current="419", gate=null, timer=null, running=false, idx=0, lines=[];
+
+ORDER.forEach(function(b){
+  var o=document.createElement("option");
+  o.value=b; o.textContent="Build #"+b+" · shoply-android"+(b==="419"?" (latest)":"");
+  sel.appendChild(o);
+});
+sel.value="419";
+
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+function showToast(msg){
+  toast.textContent=msg; toast.classList.add("on");
+  clearTimeout(toast._t); toast._t=setTimeout(function(){toast.classList.remove("on");},2200);
+}
+
+function renderCI(){
+  var b=BUILDS[current], pill, extra="";
+  if(gate==="blocked"){ pill='<span class="pill red">⛔ BLOCKED BY BLINDPASS</span>'; extra='<small>Gate: guest checkout unreachable with TalkBack. Release held.</small>'; }
+  else if(gate==="waiver"){ pill='<span class="pill amber">⚠ SHIPPED WITH WAIVER</span>'; extra='<small>Waiver logged 19 Dec 2026 · owner: release-eng · review at build #420.</small>'; }
+  else { pill='<span class="pill green">✓ ALL CHECKS PASSED</span>'; extra='<small>unit ✓ · lint ✓ · espresso-a11y ✓ · play-upload ✓</small>'; }
+  ciCard.innerHTML =
+    '<div class="ci-top"><b>Build #'+b.id+'</b>'+pill+'</div>'+
+    '<small>shoply-android · uploaded '+esc(b.when)+' · '+b.commits+' commits since #'+(parseInt(b.id,10)-1)+'</small>'+
+    extra;
+}
+
+function lineHTML(l,i){
+  var cls = l.k==="fatal" ? "ln fatal" : (l.k==="flag" ? "ln flag" : "ln ok");
+  var badge="";
+  if(l.k==="flag") badge='<span class="badge a">'+esc(l.n||"flag")+'</span>';
+  else if(l.k==="fatal") badge='<span class="badge f">'+esc(l.n||"fatal")+'</span>';
+  else if(l.n) badge='<span class="badge" style="background:transparent;color:#7fd6a4">'+esc(l.n)+'</span>';
+  return '<div class="'+cls+'"><span class="n">'+(i+1)+'</span><span class="sp">'+esc(l.t)+'</span>'+badge+'</div>';
+}
+
+function paint(upTo){
+  var html="";
+  for(var i=0;i<upTo;i++) html+=lineHTML(lines[i],i);
+  if(upTo<lines.length) html+='<div class="ln"><span class="n"></span><span class="sp"><span class="caret"></span></span></div>';
+  term.innerHTML=html;
+  term.scrollTop=term.scrollHeight;
+}
+
+function finishRun(){
+  running=false; clearInterval(timer); timer=null;
+  paint(lines.length);
+  skipBtn.hidden=true;
+  runBtn.disabled=false;
+  runBtn.textContent="Re-run blind journey: Guest checkout";
+  var b=BUILDS[current];
+  runStatus.textContent="Done · "+lines.length+" announcements captured · "+(b.newd.length+b.carried.length)+" barriers";
+  renderVerdict();
+  renderEvidence();
+}
+
+function startRun(){
+  if(running) return;
+  gate=null; renderCI();
+  lines=BUILDS[current].lines();
+  idx=0; running=true;
+  runBtn.disabled=true;
+  skipBtn.hidden=false;
+  runStatus.textContent="Traversing… TalkBack transcript-only agent · Android 15";
+  vPlace.hidden=false; vPlace.textContent="Listening to the build…";
+  vContent.hidden=true;
+  paint(0);
+  var step=Math.max(90,Math.round(3000/lines.length));
+  timer=setInterval(function(){
+    idx++;
+    paint(idx);
+    if(idx>=lines.length) finishRun();
+  },step);
+}
+
+function defectHTML(d,isNew){
+  return '<details class="defect"><summary><span class="dot '+(isNew?"new":"old")+'"></span>'+
+    '<span>'+esc(d.title)+'</span></summary><div class="dbody">'+
+    '<p class="kv">'+(isNew?"New in this build":"Carried over")+' · '+esc(d.id)+' · '+esc(d.screen)+'</p>'+
+    '<div class="quote">TalkBack said: “'+esc(d.line)+'”</div>'+
+    '<div class="fix">Fix: '+esc(d.fix)+'</div>'+
+    '<p class="kv" style="margin-top:8px"><b>Reproduce</b></p>'+
+    '<ol class="repro">'+d.repro.map(function(r){return "<li>"+esc(r)+"</li>";}).join("")+'</ol>'+
+    '<button class="copy" data-copy="'+esc(d.id)+'">Copy reproduce steps</button>'+
+    '</div></details>';
+}
+
+function renderVerdict(){
+  var b=BUILDS[current];
+  var vClass = b.status==="blocked" ? "blocked" : (b.status==="warn" ? "warn" : "pass");
+  var tagTxt = b.status==="blocked" ? "⛔ Blocked" : (b.status==="warn" ? "⚠ Barriers found" : "✓ Passed");
+  var html='<div class="verdict '+vClass+'"><span class="pill '+(vClass==="blocked"?"red":vClass==="warn"?"amber":"green")+'">'+tagTxt+'</span>'+
+    '<h3>'+esc(b.headline)+'</h3></div>'+
+    '<div class="counts"><div class="count"><b>'+b.newd.length+'</b><span>New since build #'+(parseInt(b.id,10)-1)+'</span></div>'+
+    '<div class="count"><b>'+b.carried.length+'</b><span>Carried over</span></div></div>';
+  if(b.newd.length){
+    html+='<p class="kv"><b>New defects</b></p>'+b.newd.map(function(d){return defectHTML(d,true);}).join("");
+  } else {
+    html+='<p class="kv">No new barriers introduced in this build.</p>';
+  }
+  if(b.carried.length){
+    html+='<p class="kv" style="margin-top:10px"><b>Carried over</b></p>'+b.carried.map(function(d){return defectHTML(d,false);}).join("");
+  }
+  html+='<div class="actions"><button class="block" data-gate="blocked">Block this release</button>'+
+        '<button data-gate="waiver">Ship with waiver</button></div>';
+  vContent.innerHTML=html;
+  vContent.hidden=false;
+  vPlace.hidden=true;
+}
+
+function renderEvidence(){
+  var b=BUILDS[current];
+  panelE.innerHTML='<div class="ev"><h4>Release evidence — '+esc(b.date)+'</h4><table><tbody>'+
+    '<tr><td>Product</td><td>Shoply Android, build #'+b.id+'</td></tr>'+
+    '<tr><td>Journeys tested</td><td>'+b.journeys+'</td></tr>'+
+    '<tr><td>Method</td><td>TalkBack transcript-only agent traversal, Android 15</td></tr>'+
+    '<tr><td>Outstanding barriers</td><td>'+b.outstanding+'</td></tr>'+
+    '<tr><td>Guest checkout result</td><td>'+(b.status==="blocked"?"Not completable by a screen-reader user":"Completable")+'</td></tr>'+
+    '<tr><td>Gate decision</td><td>'+(gate==="blocked"?"Release blocked":gate==="waiver"?"Shipped with waiver":"Pending")+'</td></tr>'+
+    '<tr><td>Next test</td><td>'+esc(b.next)+'</td></tr>'+
+    '</tbody></table><p class="disc">Record shaped after EAA Annex V. Evidence of testing. Not a conformance claim.</p></div>';
+}
+
+function selectTab(which){
+  var v = which==="v";
+  tabV.setAttribute("aria-selected", v?"true":"false");
+  tabE.setAttribute("aria-selected", v?"false":"true");
+  panelV.hidden=!v; panelE.hidden=v;
+  if(!v && !panelE.innerHTML) renderEvidence();
+}
+
+sel.addEventListener("change",function(){
+  if(!BUILDS[sel.value]){ showToast("Unknown build — showing #419."); sel.value="419"; }
+  current=sel.value;
+  clearInterval(timer); timer=null; running=false;
+  gate=null; renderCI();
+  runBtn.disabled=false; skipBtn.hidden=true;
+  runBtn.textContent="Run blind journey: Guest checkout";
+  runStatus.textContent="Idle · TalkBack transcript-only agent · Android 15";
+  term.innerHTML='<div class="empty">$ blindpass run --build '+esc(current)+' --journey guest-checkout<span class="caret"></span><br><br>Ready. Press “Run blind journey”.</div>';
+  vContent.hidden=true; vPlace.hidden=false;
+  vPlace.textContent="Run the journey to see what a blind user actually hits on build #"+current+".";
+  renderEvidence();
+});
+
+runBtn.addEventListener("click",startRun);
+skipBtn.addEventListener("click",function(){ if(running){ idx=lines.length; finishRun(); } });
+tabV.addEventListener("click",function(){selectTab("v");});
+tabE.addEventListener("click",function(){selectTab("e");});
+
+vContent.addEventListener("click",function(e){
+  var g=e.target.closest("[data-gate]");
+  if(g){
+    gate=g.getAttribute("data-gate");
+    renderCI(); renderEvidence();
+    showToast(gate==="blocked"?"Release blocked — CI updated on the left.":"Waiver logged — CI updated on the left.");
+    if(window.matchMedia("(max-width: 959px)").matches){ ciCard.scrollIntoView({behavior:"smooth",block:"center"}); }
+    return;
+  }
+  var c=e.target.closest("[data-copy]");
+  if(c){
+    var id=c.getAttribute("data-copy"), d=null, k;
+    for(k in DEF){ if(DEF[k].id===id) d=DEF[k]; }
+    if(!d){ showToast("Nothing to copy for that defect."); return; }
+    var txt="Blindpass "+d.id+" — "+d.title+"\nBuild #"+current+" · "+d.screen+"\nTalkBack said: \""+d.line+"\"\nFix: "+d.fix+"\nSteps:\n"+d.repro.map(function(r,i){return (i+1)+". "+r;}).join("\n");
+    var done=function(){ showToast("Reproduce steps copied."); };
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(done,function(){ showToast("Copy blocked by browser — select the steps manually."); });
+      } else { showToast("Copy not available here — select the steps manually."); }
+    }catch(err){ showToast("Copy not available here — select the steps manually."); }
+  }
+});
+
+renderCI();
+renderEvidence();
+})();
+</script>
+</body>
+</html>
