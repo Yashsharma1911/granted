@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reservation — your C&amp;I incentive clock</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#656d7a; --line:#e2e5ea;
+  --green:#12795a; --greenbg:#e2f5ec; --amber:#8a5b00; --amberbg:#fdf0d5;
+  --red:#b3261e; --redbg:#fde8e6; --blue:#1b4fd8; --bluebg:#e8eeff;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101317; --panel:#171b21; --ink:#e9edf3; --muted:#9aa4b2; --line:#2a313a;
+    --green:#5fd3a8; --greenbg:#102a22; --amber:#f3c168; --amberbg:#2e2411;
+    --red:#ff8a80; --redbg:#331614; --blue:#9bb6ff; --bluebg:#161e33;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+header{
+  background:var(--panel);border-bottom:1px solid var(--line);
+  padding:14px 16px;position:sticky;top:0;z-index:20;
+}
+h1{font-size:17px;margin:0;letter-spacing:-.2px}
+h1 .dot{color:var(--green)}
+.strap{color:var(--muted);font-size:13px;margin-top:3px}
+.strap b{color:var(--ink)}
+.wrap{max-width:1340px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:1000px){.wrap{grid-template-columns:0.85fr 1.25fr 1.1fr;align-items:start}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.card>.hd{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hd h2{font-size:13px;margin:0;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.body{padding:14px}
+.demo{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 7px;white-space:nowrap}
+/* BEFORE */
+.pile{list-style:none;margin:0;padding:0}
+.pile li{display:flex;gap:10px;align-items:flex-start;padding:10px 8px;border-bottom:1px dashed var(--line);opacity:.72}
+.pile li:last-child{border-bottom:0}
+.pile .fn{font-size:13.5px;color:var(--muted);word-break:break-word;flex:1}
+.chip{font-size:10.5px;padding:2px 7px;border-radius:999px;white-space:nowrap;font-weight:600;display:inline-block}
+.chip.red{background:var(--redbg);color:var(--red)}
+.chip.green{background:var(--greenbg);color:var(--green)}
+.chip.amber{background:var(--amberbg);color:var(--amber)}
+.chip.blue{background:var(--bluebg);color:var(--blue)}
+button{font:inherit;cursor:pointer}
+.btn{
+  width:100%;min-height:50px;border:0;border-radius:10px;background:var(--blue);color:#fff;
+  font-weight:650;font-size:15.5px;margin-top:12px;padding:12px;
+}
+@media (prefers-color-scheme: dark){.btn{color:#0d1220}}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn.sec{background:transparent;color:var(--blue);border:1px solid var(--line);min-height:44px;font-size:14px}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+/* PROGRESS */
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:10px;align-items:center;padding:9px 0;font-size:14px;color:var(--muted)}
+.steps li.on{color:var(--ink)}
+.tick{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.steps li.on .tick{border-color:var(--green);background:var(--green)}
+.steps li.on .tick svg{display:block}
+.tick svg{display:none;width:11px;height:11px}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .25s linear}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:26px 10px}
+.empty svg{opacity:.5;margin-bottom:8px}
+/* FORM PREVIEW */
+.f{border-top:1px solid var(--line);padding:10px 0}
+.f:first-child{border-top:0}
+.lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.val{font-size:14.5px;margin-top:2px}
+.src{margin-top:5px;background:none;border:0;padding:4px 8px 4px 0;color:var(--green);font-size:11.5px;font-weight:600;text-align:left}
+.src span{background:var(--greenbg);padding:3px 8px;border-radius:999px;display:inline-block;min-height:24px}
+.tip{display:none;margin-top:6px;background:var(--bluebg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--ink)}
+.tip.open{display:block}
+.f.amber{background:var(--amberbg);border-radius:8px;padding:10px;border-top:0;margin-top:8px}
+.f.amber .lbl{color:var(--amber)}
+.f.amber .src{color:var(--amber)}
+.f.amber .src span{background:rgba(0,0,0,.05)}
+.big{font-size:21px;font-weight:700;letter-spacing:-.4px}
+.strike{color:var(--muted);text-decoration:line-through;font-weight:500;font-size:15px}
+/* CLOCK */
+.banner{background:var(--redbg);color:var(--red);border:1px solid rgba(179,38,30,.3);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;display:flex;gap:9px;align-items:flex-start}
+.tl{list-style:none;margin:14px 0 0;padding:0 0 0 22px;position:relative}
+.tl:before{content:"";position:absolute;left:5px;top:6px;bottom:10px;width:2px;background:var(--line)}
+.tl li{position:relative;padding:0 0 15px}
+.tl li:before{content:"";position:absolute;left:-22px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:2px solid var(--line)}
+.tl li.done:before{background:var(--green);border-color:var(--green)}
+.tl li.now:before{background:var(--amber);border-color:var(--amber)}
+.tl .t{font-size:14px;font-weight:600}
+.tl .d{font-size:12.5px;color:var(--muted)}
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 8px;border-bottom:1px solid var(--line);font-weight:600}
+.tbl td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr.clickable{cursor:pointer}
+.tbl tr.clickable:hover td{background:var(--bluebg)}
+.pj{font-weight:600}
+.sub{color:var(--muted);font-size:11.5px}
+.days{font-weight:700;white-space:nowrap}
+.days.r{color:var(--red)}.days.a{color:var(--amber)}.days.g{color:var(--green)}
+.tapme{font-size:10.5px;color:var(--blue);font-weight:600}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* PANEL */
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:10px;margin:10px 0 2px;padding:12px}
+.raw{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--red);border-radius:6px;padding:10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--ink);white-space:pre-wrap}
+.pl{list-style:none;margin:8px 0 0;padding:0}
+.pl li{display:flex;gap:8px;padding:7px 0;font-size:13px;align-items:flex-start;border-bottom:1px dashed var(--line)}
+.pl li:last-child{border-bottom:0}
+.mail{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px;white-space:pre-wrap;margin-top:8px}
+.sec-t{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px;font-weight:700}
+.sec-t:first-child{margin-top:0}
+.ok{background:var(--greenbg);color:var(--green);border-radius:8px;padding:10px;font-weight:650;font-size:13.5px;margin-top:10px;display:flex;gap:8px;align-items:center}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 30px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.fade{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reservation <span class="dot">—</span> your C&amp;I incentive clock</h1>
+  <div class="strap"><b>9 open applications</b> · <b>$142,400</b> reserved · <b id="risk">$18,000</b> at risk this week</div>
+</header>
+
+<main class="wrap">
+
+  <!-- SECTION 1 -->
+  <section class="card" aria-labelledby="h-before">
+    <div class="hd"><h2 id="h-before">1 · What the coordinator has today</h2><span class="demo">Demo data</span></div>
+    <div class="body">
+      <ul class="pile" id="pile"></ul>
+      <button class="btn" id="run">Run Reservation</button>
+      <p class="note">Nothing is uploaded. This prototype runs on hard-coded sample documents.</p>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section class="card" aria-labelledby="h-app">
+    <div class="hd"><h2 id="h-app">2 · Filled application</h2><span class="demo" id="appstate">Waiting</span></div>
+    <div class="body" id="appbody">
+      <div class="empty">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9.5 13h5M9.5 16.5h5"/></svg>
+        <div>Press <b>Run Reservation</b> to turn the pile into a submitted-ready application.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section class="card" aria-labelledby="h-clock">
+    <div class="hd"><h2 id="h-clock">3 · The clock</h2><span class="demo">Demo data</span></div>
+    <div class="body">
+      <div class="banner">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;margin-top:1px"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        <span>DTE cancels a project if an incomplete-application notice goes unanswered for 2 business days.</span>
+      </div>
+      <div class="sec-t" style="margin-top:14px">Northgate Plaza RTU replacement</div>
+      <ul class="tl" id="tl"></ul>
+
+      <div class="sec-t">Portfolio · 10 applications · 5 utilities</div>
+      <div class="scroll">
+        <table class="tbl" id="tbl">
+          <thead><tr><th>Project</th><th>Utility</th><th>Incentive</th><th>Stage</th><th>Deadline</th><th>Days</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="note">Tap a red row to open the deficiency notice.</p>
+    </div>
+  </section>
+</main>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(s,r){return (r||document).querySelector(s)};
+
+  /* ---------- SECTION 1 ---------- */
+  var pile=[
+    ["RE: Northgate Plaza RTU replacement — quote_rev3_FINAL(2).pdf","not started"],
+    ["Carrier 48TC spec sheet.pdf","not started"],
+    ["DTE_BEE_Custom_App_2026_fillable.pdf (blank)","not started"],
+    ["Fwd: Fwd: utility wants something?","unknown"],
+    ["rebate tracker.xlsx — last edited 23 days ago","unknown"],
+    ["VM from Mark at DTE","unknown"]
+  ];
+  var ul=$("#pile");
+  pile.forEach(function(p){
+    var li=document.createElement("li");
+    var a=document.createElement("span"); a.className="fn"; a.textContent=p[0];
+    var b=document.createElement("span"); b.className="chip red"; b.textContent=p[1];
+    li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+  });
+
+  /* ---------- DATES ---------- */
+  var TODAY=new Date(); TODAY.setHours(0,0,0,0);
+  function addDays(n){var d=new Date(TODAY.getTime()); d.setDate(d.getDate()+n); return d;}
+  var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function fmt(d){return d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear();}
+
+  /* ---------- TIMELINE ---------- */
+  var tl=[
+    {t:"Pre-approval submitted",d:"Day 0 · "+fmt(TODAY),s:"done"},
+    {t:"DTE reservation letter expected",d:"Day 14–28 · "+fmt(addDays(14))+" – "+fmt(addDays(28)),s:"now"},
+    {t:"Install must complete",d:"Within 90 days of reservation · by "+fmt(addDays(118)),s:""},
+    {t:"Final docs due",d:"30 days after completion · by "+fmt(addDays(148)),s:""},
+    {t:"Hard program cut-off",d:"31 Dec "+(TODAY.getMonth()===11?TODAY.getFullYear()+1:TODAY.getFullYear()),s:""}
+  ];
+  var tle=$("#tl");
+  tl.forEach(function(m){
+    var li=document.createElement("li"); li.className=m.s;
+    var a=document.createElement("div"); a.className="t"; a.textContent=m.t;
+    var b=document.createElement("div"); b.className="d"; b.textContent=m.d;
+    li.appendChild(a); li.appendChild(b); tle.appendChild(li);
+  });
+
+  /* ---------- PORTFOLIO ---------- */
+  var apps=[
+    {id:"A1",p:"Northgate Plaza — (3) 40-ton RTU replacement",c:"Lakeshore Mechanical",u:"DTE Energy",amt:21300,st:"Pre-approval submitted",dl:28,note:null},
+    {id:"A2",p:"Harbor Logistics — lighting + controls retrofit",c:"Midstate Lighting Solutions",u:"Tucson Electric Power",amt:8400,st:"Deficiency notice open",dl:1,note:{
+      ref:"2026-C-4471",
+      raw:"Application 2026-C-4471 incomplete. Provide itemised invoice showing equipment model numbers and installed date. Respond within 10 business days or application will be cancelled.",
+      items:[
+        {k:"Itemised invoice (line-item pricing)",s:"ok",w:"found in your files — Midstate_Lighting_INV_8841.pdf"},
+        {k:"Equipment model numbers",s:"ok",w:"found in your files — fixture schedule, p.4 (LED-HB-150-4K ×188)"},
+        {k:"Installed date (per fixture group)",s:"need",w:"need from you — foreman's sign-off sheet not in the folder"}
+      ],
+      mail:"To: bizrebates@tep.com\nSubject: RE: Application 2026-C-4471 — itemised invoice and model numbers\n\nHello,\n\nIn response to your incomplete-application notice for 2026-C-4471 (Harbor Logistics, 4120 S Palo Verde Rd), please find attached:\n\n1. Midstate_Lighting_INV_8841.pdf — itemised invoice, line-item pricing\n2. Fixture_schedule_rev2.pdf — model numbers (LED-HB-150-4K ×188, LED-WP-40-4K ×22) and control sequence\n3. Installation_signoff_2026-11.pdf — installed dates by fixture group\n\nPlease confirm receipt. Happy to provide site photos on request.\n\nRegards,\nD. Alvarez — Energy Projects Coordinator"
+    }},
+    {id:"A3",p:"Mercy Clinic — 180-ton chiller replacement",c:"Lakeshore Mechanical",u:"Elizabethtown Gas",amt:31000,st:"Missing invoice",dl:3,note:{
+      ref:"2026-G-0912",
+      raw:"Application 2026-G-0912 placed on hold. Final paid invoice not received. Submit documentation within 3 business days or the reservation will be released.",
+      items:[
+        {k:"Final paid invoice",s:"need",w:"need from you — contractor has not issued the paid copy"},
+        {k:"Equipment nameplate / model",s:"ok",w:"found in your files — chiller_submittal_rev1.pdf, p.7"},
+        {k:"Commissioning report",s:"ok",w:"found in your files — Cx_report_MercyClinic.pdf"}
+      ],
+      mail:"To: commercialrebates@elizabethtowngas.com\nSubject: RE: Application 2026-G-0912 — Mercy Clinic chiller documentation\n\nHello,\n\nRegarding the hold on 2026-G-0912, attached are:\n\n1. chiller_submittal_rev1.pdf — nameplate and model (YVAA-0180-SE)\n2. Cx_report_MercyClinic.pdf — commissioning sign-off, dated last month\n\nThe final paid invoice has been requested from Lakeshore Mechanical today and will follow by close of business tomorrow. Please hold the reservation pending that single document.\n\nRegards,\nD. Alvarez — Energy Projects Coordinator"
+    }},
+    {id:"A4",p:"Prairie Foods — refrigeration controls + EC motors",c:"Lakeshore Mechanical",u:"Nicor Gas",amt:44000,st:"Reservation letter issued",dl:62,note:null},
+    {id:"A5",p:"Westgate Mall — garage lighting retrofit",c:"Midstate Lighting Solutions",u:"Ameren Illinois",amt:12750,st:"Awaiting pre-approval",dl:9,note:null},
+    {id:"A6",p:"Fairview Industrial — (4) VFDs on supply fans",c:"Beacon Electric & Controls",u:"SMUD",amt:6900,st:"Install in progress",dl:7,note:null},
+    {id:"A7",p:"Delta Plastics — compressed air leak survey + controls",c:"Beacon Electric & Controls",u:"Ameren Illinois",amt:15200,st:"Final docs drafting",dl:21,note:null},
+    {id:"A8",p:"Cedar Ridge Apartments — common-area LED",c:"Midstate Lighting Solutions",u:"DTE Energy",amt:3200,st:"Pre-approval submitted",dl:34,note:null},
+    {id:"A9",p:"Sunbelt Cold Storage — evaporator fan VFDs",c:"Beacon Electric & Controls",u:"Tucson Electric Power",amt:9800,st:"Reservation letter issued",dl:45,note:null},
+    {id:"A10",p:"Ironwood Brewing — boiler economiser + heat recovery",c:"Lakeshore Mechanical",u:"Nicor Gas",amt:18650,st:"Awaiting pre-approval",dl:10,note:null}
+  ];
+
+  function money(n){return "$"+n.toLocaleString("en-US");}
+  function cls(d){return d<=2?"r":(d<=10?"a":"g");}
+
+  var rows=$("#rows");
+  function render(){
+    rows.textContent="";
+    apps.forEach(function(a){
+      var tr=document.createElement("tr");
+      tr.id="row-"+a.id;
+      var td1=document.createElement("td");
+      var n=document.createElement("div"); n.className="pj"; n.textContent=a.p;
+      var s=document.createElement("div"); s.className="sub"; s.textContent=a.c;
+      td1.appendChild(n); td1.appendChild(s);
+      if(a.note&&!a.resolved){var tap=document.createElement("div");tap.className="tapme";tap.textContent="▸ open notice";td1.appendChild(tap);}
+      var td2=document.createElement("td"); td2.textContent=a.u;
+      var td3=document.createElement("td"); td3.textContent=money(a.amt);
+      var td4=document.createElement("td");
+      var ch=document.createElement("span");
+      ch.className="chip "+(a.resolved?"green":(a.note?"red":"blue"));
+      ch.textContent=a.st; td4.appendChild(ch);
+      var td5=document.createElement("td"); td5.textContent=fmt(addDays(a.dl));
+      var td6=document.createElement("td");
+      td6.className="days "+(a.resolved?"g":cls(a.dl));
+      td6.textContent=a.resolved?"—":(a.dl+(a.dl===1?" day":" days"));
+      [td1,td2,td3,td4,td5,td6].forEach(function(t){tr.appendChild(t)});
+      rows.appendChild(tr);
+
+      if(a.note&&!a.resolved){
+        tr.className="clickable"; tr.tabIndex=0; tr.setAttribute("role","button");
+        tr.setAttribute("aria-label","Open deficiency notice for "+a.p);
+        var open=function(){toggle(a,tr)};
+        tr.addEventListener("click",open);
+        tr.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
+      }
+      if(a.panelOpen) rows.appendChild(buildPanel(a));
+    });
+  }
+
+  function toggle(a,tr){
+    a.panelOpen=!a.panelOpen;
+    apps.forEach(function(o){if(o!==a)o.panelOpen=false;});
+    render();
+    var p=document.getElementById("panel-"+a.id);
+    if(p) p.scrollIntoView({block:"nearest",behavior:"smooth"});
+  }
+
+  function buildPanel(a){
+    var tr=document.createElement("tr"); tr.id="panel-"+a.id;
+    var td=document.createElement("td"); td.colSpan=6; td.style.padding="0 8px 12px";
+    var box=document.createElement("div"); box.className="panel fade";
+
+    function t(txt){var d=document.createElement("div");d.className="sec-t";d.textContent=txt;return d;}
+    box.appendChild(t("Utility notice · ref "+a.note.ref));
+    var raw=document.createElement("div"); raw.className="raw"; raw.textContent=a.note.raw; box.appendChild(raw);
+
+    box.appendChild(t("Reservation's parse — what they are actually asking for"));
+    var pl=document.createElement("ul"); pl.className="pl";
+    a.note.items.forEach(function(it){
+      var li=document.createElement("li");
+      var ic=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      ic.setAttribute("viewBox","0 0 24 24");ic.setAttribute("width","16");ic.setAttribute("height","16");
+      ic.setAttribute("fill","none");ic.setAttribute("stroke","currentColor");ic.setAttribute("stroke-width","3");
+      ic.style.flex="none";ic.style.marginTop="2px";
+      ic.style.color=it.s==="ok"?"var(--green)":"var(--amber)";
+      var path=document.createElementNS("http://www.w3.org/2000/svg","path");
+      path.setAttribute("d", it.s==="ok" ? "M4 13l5 5L20 6" : "M12 7v7M12 18h.01");
+      ic.appendChild(path);
+      var wrap=document.createElement("div");
+      var k=document.createElement("div"); k.style.fontWeight="600"; k.textContent=it.k;
+      var w=document.createElement("div"); w.className="sub"; w.textContent=it.w;
+      wrap.appendChild(k); wrap.appendChild(w);
+      li.appendChild(ic); li.appendChild(wrap); pl.appendChild(li);
+    });
+    box.appendChild(pl);
+
+    box.appendChild(t("Pre-drafted reply · 3 attachments"));
+    var m=document.createElement("div"); m.className="mail"; m.textContent=a.note.mail; box.appendChild(m);
+
+    var send=document.createElement("button"); send.className="btn"; send.textContent="Send reply";
+    send.addEventListener("click",function(e){
+      e.stopPropagation();
+      a.resolved=true; a.st="Response sent — awaiting review"; a.panelOpen=false;
+      var left=apps.filter(function(x){return x.note&&!x.resolved}).reduce(function(s,x){return s+x.amt},0);
+      $("#risk").textContent="$"+left.toLocaleString("en-US");
+      render();
+      var row=document.getElementById("row-"+a.id);
+      if(row){row.classList.add("fade");}
+      var ok=document.createElement("tr");
+      var okt=document.createElement("td"); okt.colSpan=6; okt.style.padding="0 8px 10px";
+      var d=document.createElement("div"); d.className="ok fade";
+      d.textContent="✓ Reply sent to "+a.u+" · clock stopped on "+a.note.ref+" · cancellation risk cleared";
+      okt.appendChild(d); ok.appendChild(okt);
+      if(row&&row.parentNode) row.parentNode.insertBefore(ok,row.nextSibling);
+      setTimeout(function(){if(ok.parentNode)ok.parentNode.removeChild(ok)},6000);
+    });
+    box.appendChild(send);
+
+    var close=document.createElement("button"); close.className="btn sec"; close.textContent="Close";
+    close.style.marginTop="8px";
+    close.addEventListener("click",function(e){e.stopPropagation();a.panelOpen=false;render();});
+    box.appendChild(close);
+
+    td.appendChild(box); tr.appendChild(td); return tr;
+  }
+  render();
+
+  /* ---------- SECTION 2 ---------- */
+  var STEPS=["Reading 4 documents","Matching DTE Business Energy Efficiency 2026 rules","Computing deadlines"];
+  var fields=[
+    {l:"Utility / program",v:"DTE Energy — Business Energy Efficiency, Custom",s:"from DTE_BEE_Custom_App_2026_fillable.pdf, cover page — program year 2026, custom track"},
+    {l:"Project",v:"Northgate Plaza — (3) Carrier 48TC 40-ton RTU replacement with DDC controls",s:"from quote_rev3_FINAL(2).pdf, p.1 — scope of work, Lakeshore Mechanical"},
+    {l:"Baseline",v:"Existing 1998 packaged units, 8.9 EER, 4,100 annual run hours",s:"from rebate tracker.xlsx, tab 'Northgate' — nameplate survey, 14 Oct"},
+    {l:"Proposed",v:"3 × 40-ton, 12.1 EER + economiser + DDC",s:"from Carrier 48TC spec sheet.pdf, p.2 — 48TCED40 performance table"},
+    {l:"Estimated annual savings",v:"212,400 kWh",s:"from quote_rev3_FINAL(2).pdf, p.2 — savings calc, cross-checked against DTE custom M&V method"},
+    {l:"Incentive formula",v:"$0.12/kWh, capped at 50% of incremental cost",s:"from DTE_BEE_Custom_App_2026_fillable.pdf, p.6 — custom HVAC incentive table"}
+  ];
+  var amber=[
+    {l:"Annual operating hours — confirm with site",q:"Mark — can you confirm Northgate Plaza's actual RTU run hours? Our baseline assumes 4,100 hrs/yr; DTE will want the schedule or BAS trend to back it."},
+    {l:"Incremental cost basis",q:"Lakeshore — please split quote rev3 into code-minimum baseline cost vs high-efficiency upgrade cost, so we can evidence the 50% cap."}
+  ];
+
+  var btn=$("#run"), appbody=$("#appbody"), appstate=$("#appstate"), running=false;
+
+  btn.addEventListener("click",function(){
+    if(running) return;
+    running=true; btn.disabled=true; btn.textContent="Running…"; appstate.textContent="Working";
+    appbody.textContent="";
+    var box=document.createElement("div"); box.className="fade";
+    var ol=document.createElement("ul"); ol.className="steps";
+    STEPS.forEach(function(s){
+      var li=document.createElement("li");
+      var tk=document.createElement("span"); tk.className="tick";
+      tk.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M4 13l5 5L20 6"/></svg>';
+      var tx=document.createElement("span"); tx.textContent=s;
+      li.appendChild(tk); li.appendChild(tx); ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    var bar=document.createElement("div"); bar.className="bar";
+    var fill=document.createElement("i"); bar.appendChild(fill); box.appendChild(bar);
+    appbody.appendChild(box);
+
+    var i=0, pct=0;
+    var grow=setInterval(function(){pct=Math.min(100,pct+7);fill.style.width=pct+"%";},100);
+    var tick=setInterval(function(){
+      if(i<3){ ol.children[i].classList.add("on"); i++; }
+      if(i===3){
+        clearInterval(tick); clearInterval(grow);
+        fill.style.width="100%";
+        setTimeout(done,320);
+      }
+    },500);
+  });
+
+  function done(){
+    running=false;
+    btn.disabled=false; btn.textContent="Run Reservation again";
+    appstate.textContent="Ready to submit";
+    Array.prototype.forEach.call(document.querySelectorAll("#pile li"),function(li,n){
+      li.style.opacity="1";
+      var c=li.querySelector(".chip");
+      if(n<4){c.className="chip green";c.textContent="read";}
+      else {c.className="chip blue";c.textContent="cross-checked";}
+    });
+
+    appbody.textContent="";
+    var w=document.createElement("div"); w.className="fade";
+
+    var head=document.createElement("div");
+    head.innerHTML='<span class="chip green">4 documents read</span> <span class="chip amber">2 fields need a human</span>';
+    head.style.marginBottom="8px";
+    w.appendChild(head);
+
+    fields.forEach(function(f){
+      var d=document.createElement("div"); d.className="f";
+      var l=document.createElement("div"); l.className="lbl"; l.textContent=f.l;
+      var v=document.createElement("div"); v.className="val"; v.textContent=f.v;
+      var b=document.createElement("button"); b.className="src"; b.setAttribute("aria-expanded","false");
+      var sp=document.createElement("span"); sp.textContent="✓ source"; b.appendChild(sp);
+      var tip=document.createElement("div"); tip.className="tip"; tip.textContent=f.s;
+      b.addEventListener("click",function(){
+        var o=tip.classList.toggle("open");
+        b.setAttribute("aria-expanded",o?"true":"false");
+      });
+      d.appendChild(l); d.appendChild(v); d.appendChild(b); d.appendChild(tip);
+      w.appendChild(d);
+    });
+
+    var calc=document.createElement("div"); calc.className="f";
+    var cl=document.createElement("div"); cl.className="lbl"; cl.textContent="Calculated incentive";
+    var cv=document.createElement("div"); cv.className="val";
+    cv.innerHTML='<span class="strike">$25,488</span> <span class="big">→ $21,300</span>';
+    var cs=document.createElement("div"); cs.className="sub";
+    cs.textContent="212,400 kWh × $0.12 = $25,488, reduced by the 50%-of-incremental-cost cap.";
+    calc.appendChild(cl); calc.appendChild(cv); calc.appendChild(cs);
+    w.appendChild(calc);
+
+    amber.forEach(function(a){
+      var d=document.createElement("div"); d.className="f amber";
+      var l=document.createElement("div"); l.className="lbl"; l.textContent=a.l;
+      var v=document.createElement("div"); v.className="val"; v.textContent="Couldn't source — ask the contractor";
+      var b=document.createElement("button"); b.className="src"; b.setAttribute("aria-expanded","false");
+      var sp=document.createElement("span"); sp.textContent="! draft the question"; b.appendChild(sp);
+      var tip=document.createElement("div"); tip.className="tip"; tip.textContent=a.q;
+      b.addEventListener("click",function(){
+        var o=tip.classList.toggle("open");
+        b.setAttribute("aria-expanded",o?"true":"false");
+      });
+      d.appendChild(l); d.appendChild(v); d.appendChild(b); d.appendChild(tip);
+      w.appendChild(d);
+    });
+
+    var n=document.createElement("p"); n.className="note";
+    n.textContent="Tap any green source chip to see where the value came from. Demo data — nothing is sent anywhere.";
+    w.appendChild(n);
+
+    appbody.appendChild(w);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Impostors — the wall of fakes built to look like your dependencies</title>
+<style>
+:root{
+  --bg:#0a0b0d; --panel:#111317; --panel2:#15181d; --line:#23262d;
+  --txt:#e6e8ea; --muted:#878d96; --ghost:#5d636c; --red:#ff3b30; --redsoft:rgba(255,59,48,.12);
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#f6f6f4; --panel:#ffffff; --panel2:#f0f0ee; --line:#dcdcd8;
+    --txt:#15171a; --muted:#5f666e; --ghost:#8b9198; --red:#d81f12; --redsoft:rgba(216,31,18,.1); }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--txt);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:15px; line-height:1.5; -webkit-text-size-adjust:100%;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+header.top{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel);
+  position:sticky; top:0; z-index:20;
+}
+.brand{font-weight:700; letter-spacing:.5px}
+.brand .dot{color:var(--red)}
+.tag{color:var(--muted); font-size:12.5px}
+.spacer{flex:1 1 auto}
+.tabs{display:flex; gap:6px}
+button{font:inherit; cursor:pointer}
+.tabs button, .btn{
+  background:var(--panel2); color:var(--txt); border:1px solid var(--line);
+  border-radius:8px; padding:10px 14px; min-height:44px;
+}
+.tabs button{min-height:40px; padding:8px 12px; font-size:13px}
+.tabs button[aria-selected="true"]{border-color:var(--red); color:var(--red)}
+.btn.primary{background:var(--red); border-color:var(--red); color:#fff; font-weight:700}
+.btn:active{transform:translateY(1px)}
+main{max-width:1060px; margin:0 auto; padding:18px 16px 40px}
+.hidden{display:none !important}
+
+/* screen 1 */
+.hero{text-align:center; padding:34px 4px 6px}
+.hero h1{font-size:clamp(22px,5.4vw,34px); line-height:1.25; margin:0 0 12px; letter-spacing:-.5px}
+.hero h1 .red{color:var(--red)}
+.hero p{color:var(--muted); margin:0 auto 22px; max-width:46ch; font-size:14px}
+.drop{
+  border:2px dashed var(--line); border-radius:14px; background:var(--panel);
+  padding:26px 16px; text-align:center; transition:border-color .15s,background .15s;
+}
+.drop.over{border-color:var(--red); background:var(--redsoft)}
+.drop .big{font-size:15px; margin-bottom:6px}
+.drop .sm{color:var(--muted); font-size:12.5px}
+textarea{
+  width:100%; margin-top:14px; min-height:120px; resize:vertical;
+  background:var(--panel2); color:var(--txt); border:1px solid var(--line);
+  border-radius:10px; padding:12px; font:inherit; font-size:13px;
+}
+.row{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:14px}
+.err{color:var(--red); font-size:13px; margin-top:10px; min-height:18px; text-align:center}
+.demo{color:var(--ghost); font-size:11.5px; text-align:center; margin-top:18px; letter-spacing:.4px}
+
+/* loading */
+.loader{text-align:center; padding:60px 10px; color:var(--muted); font-size:13px}
+.loader .line{margin:4px 0}
+.bar{height:3px; background:var(--panel2); border-radius:2px; overflow:hidden; max-width:320px; margin:18px auto 0}
+.bar i{display:block; height:100%; width:0; background:var(--red); transition:width .2s linear}
+
+/* count */
+.count{padding:16px 0 6px}
+.count .num{font-size:clamp(54px,16vw,104px); line-height:1; font-weight:700; color:var(--red); letter-spacing:-3px}
+.count .say{font-size:clamp(15px,3.6vw,20px); margin-top:8px; max-width:30ch}
+.count .sub{color:var(--muted); font-size:12.5px; margin-top:10px}
+.filters{display:flex; gap:8px; flex-wrap:wrap; margin:18px 0 14px; border-top:1px solid var(--line); padding-top:14px}
+.filters button{background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:9px 14px; min-height:40px; font-size:13px}
+.filters button[aria-pressed="true"]{color:var(--red); border-color:var(--red); background:var(--redsoft)}
+.grid{display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.card{
+  position:relative; background:var(--panel); border:1px solid var(--line); border-radius:12px;
+  padding:16px 14px 12px; text-align:left; width:100%; color:inherit; min-height:132px;
+  display:flex; flex-direction:column; justify-content:space-between;
+}
+.card:hover{border-color:var(--ghost)}
+.card .name{font-size:clamp(19px,4.6vw,23px); font-weight:700; word-break:break-all; letter-spacing:-.5px}
+.card .name .d{color:var(--red); background:var(--redsoft); border-radius:3px}
+.card .looks{color:var(--ghost); font-size:12.5px; margin-top:6px; word-break:break-all}
+.card .foot{color:var(--muted); font-size:11.5px; margin-top:14px; border-top:1px solid var(--line); padding-top:8px}
+.new{position:absolute; top:10px; right:10px; font-size:10px; letter-spacing:1px; color:var(--red); border:1px solid var(--red); border-radius:4px; padding:2px 5px}
+.card .back{font-size:13.5px; line-height:1.6}
+.card .back b{color:var(--red)}
+.card .hint{color:var(--ghost); font-size:11px; margin-top:12px}
+.unknown{margin-top:18px; border:1px dashed var(--line); border-radius:10px; padding:12px; color:var(--ghost); font-size:12.5px}
+.unknown b{color:var(--muted); font-weight:400}
+
+/* share */
+.sect{margin-top:28px; border-top:1px solid var(--line); padding-top:18px}
+.sect h2{font-size:14px; letter-spacing:1px; color:var(--muted); text-transform:uppercase; margin:0 0 12px; font-weight:400}
+.cardimg{
+  background:#0a0b0d; color:#e6e8ea; border:1px solid var(--line); border-radius:12px;
+  aspect-ratio:1200/630; padding:5%; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden;
+}
+.cardimg .cnum{font-size:clamp(34px,10vw,76px); font-weight:700; color:var(--red); line-height:1; letter-spacing:-2px}
+.cardimg .csay{font-size:clamp(11px,2.7vw,19px); color:#e6e8ea; margin-top:2%}
+.cardimg .clist{display:flex; gap:3%; flex-wrap:wrap; font-size:clamp(11px,3.2vw,24px); font-weight:700}
+.cardimg .clist span .d{color:var(--red)}
+.cardimg .cfoot{display:flex; justify-content:space-between; font-size:clamp(9px,2vw,14px); color:#878d96}
+.watch{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px}
+.watch .since{margin-top:10px; font-size:13px; color:var(--muted)}
+.watch code{color:var(--red)}
+.two{display:grid; gap:16px; grid-template-columns:1fr}
+@media(min-width:760px){ .two{grid-template-columns:1.3fr 1fr} }
+
+/* leaderboard */
+table{width:100%; border-collapse:collapse}
+tr.lb{border-bottom:1px solid var(--line); cursor:pointer}
+tr.lb:hover{background:var(--panel)}
+td{padding:12px 6px; vertical-align:middle; font-size:13.5px}
+td.rank{color:var(--ghost); width:28px}
+td.pkg{font-weight:700; word-break:break-all}
+td.n{color:var(--red); text-align:right; width:52px; font-weight:700}
+td.date{color:var(--muted); font-size:11.5px; text-align:right; white-space:nowrap}
+.spark{background:var(--panel2); height:8px; border-radius:4px; min-width:50px}
+.spark i{display:block; height:100%; background:var(--red); border-radius:4px; opacity:.85}
+footer{color:var(--ghost); font-size:11.5px; text-align:center; padding:26px 16px 34px; border-top:1px solid var(--line); margin-top:30px}
+.toast{
+  position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+  background:var(--red); color:#fff; padding:12px 20px; border-radius:999px; font-size:13px;
+  opacity:0; pointer-events:none; transition:all .2s; z-index:50; font-weight:700;
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">impostors<span class="dot">.</span>dev</div>
+  <div class="tag">the wall of fakes built to look like your dependencies</div>
+  <div class="spacer"></div>
+  <nav class="tabs" id="tabs">
+    <button id="tabWall" aria-selected="true">Wall</button>
+    <button id="tabLb" aria-selected="false">Leaderboard</button>
+  </nav>
+</header>
+
+<main>
+  <!-- SCREEN 1 -->
+  <section id="s1">
+    <div class="hero">
+      <h1>Someone built a package to look like <span class="red">yours</span>.</h1>
+      <p>Drop your package.json. See every malicious npm package that was actually published to impersonate your dependencies.</p>
+    </div>
+    <div class="drop" id="drop">
+      <div class="big">Drop package.json here</div>
+      <div class="sm">or paste the JSON below — nothing leaves your browser</div>
+      <textarea id="paste" spellcheck="false" placeholder='{ "dependencies": { "express": "^4.19.2", "axios": "^1.7.2" } }'></textarea>
+      <div class="row">
+        <button class="btn primary" id="scan">Scan my stack</button>
+        <button class="btn" id="example">Try an example stack</button>
+      </div>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="demo">DEMO DATA · STATIC INDEX SNAPSHOT 25 DEC 2026</div>
+  </section>
+
+  <!-- LOADING -->
+  <section id="sLoad" class="hidden">
+    <div class="loader">
+      <div class="line" id="l1">reading package.json…</div>
+      <div class="line" id="l2"></div>
+      <div class="line" id="l3"></div>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section id="s2" class="hidden">
+    <div class="count">
+      <div class="num" id="bigNum">0</div>
+      <div class="say" id="bigSay"></div>
+      <div class="sub" id="bigSub"></div>
+    </div>
+    <div class="filters" id="filters">
+      <button data-f="all" aria-pressed="true">All</button>
+      <button data-f="new" aria-pressed="false">Last 30 days</button>
+      <button data-f="close" aria-pressed="false">Closest calls</button>
+      <span class="spacer"></span>
+      <button id="again" style="color:var(--muted)">↺ New scan</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div id="unknown"></div>
+
+    <!-- SCREEN 3 -->
+    <div class="sect">
+      <h2>Share &amp; come back</h2>
+      <div class="row" style="justify-content:flex-start">
+        <button class="btn primary" id="mkCard">Make my card</button>
+        <button class="btn" id="watch">Watch this stack</button>
+      </div>
+      <div class="two" style="margin-top:16px">
+        <div id="shareWrap" class="hidden">
+          <div class="cardimg" id="shareCard">
+            <div>
+              <div class="cnum" id="cNum">0</div>
+              <div class="csay" id="cSay"></div>
+            </div>
+            <div class="clist" id="cList"></div>
+            <div class="cfoot"><span>impostors.dev</span><span>1200×630 · demo render</span></div>
+          </div>
+          <div class="row" style="justify-content:flex-start">
+            <button class="btn" id="copyImg">Copy image</button>
+            <button class="btn" id="copyTxt">Copy post text</button>
+          </div>
+        </div>
+        <div id="watchWrap" class="hidden">
+          <div class="watch">
+            <div><b>Checked 25 Dec.</b> Come back Monday — we rebuild the index every week.</div>
+            <div class="since">Since your last visit: <b style="color:var(--txt)">3 new fakes</b> — <code>vitte</code>, <code>@octokit/restt</code>, <code>zod-schemaa</code>.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 4 -->
+  <section id="s4" class="hidden">
+    <h2 style="font-size:clamp(18px,4.6vw,24px); margin:14px 0 4px">Most impersonated packages this year</h2>
+    <div class="tag" style="margin-bottom:12px">Tap a row to load its fakes into the wall. Demo data.</div>
+    <table><tbody id="lbBody"></tbody></table>
+  </section>
+</main>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+(function(){
+"use strict";
+var TODAY = new Date(2026,11,25);
+
+var FAKES = [
+ {f:"expres",t:"express",id:"MAL-2025-22760",d:"2025-03-14"},
+ {f:"expresss",t:"express",id:"MAL-2026-04112",d:"2026-02-02"},
+ {f:"lodahs",t:"lodash",id:"MAL-2026-07781",d:"2026-05-19"},
+ {f:"lodash-es-utils",t:"lodash",id:"MAL-2026-11204",d:"2026-07-08"},
+ {f:"axioss",t:"axios",id:"MAL-2026-18960",d:"2026-08-04"},
+ {f:"axios-http-client",t:"axios",id:"MAL-2026-19422",d:"2026-09-12"},
+ {f:"react-domm",t:"react-dom",id:"MAL-2026-20110",d:"2026-10-01"},
+ {f:"reactt",t:"react",id:"MAL-2026-20884",d:"2026-10-28"},
+ {f:"@types/nodee",t:"@types/node",id:"MAL-2026-21330",d:"2026-11-09"},
+ {f:"zod-schemaa",t:"zod",id:"MAL-2026-22340",d:"2026-11-30"},
+ {f:"vitte",t:"vite",id:"MAL-2026-22871",d:"2026-12-06"},
+ {f:"chalk-colors",t:"chalk",id:"MAL-2026-23014",d:"2026-12-11"},
+ {f:"dotenv-config",t:"dotenv",id:"MAL-2026-23190",d:"2026-12-17"},
+ {f:"eslintt",t:"eslint",id:"MAL-2026-23255",d:"2026-12-19"}
+];
+var USE = {express:"40 times a day",lodash:"in every service you own",axios:"on every deploy",
+ react:"in every build",'react-dom':"in every build",zod:"at every API boundary",vite:"every time you run dev",
+ typescript:"in every build",'@types/node':"in every build",chalk:"in every CLI you ship",
+ dotenv:"on every boot",eslint:"on every commit"};
+var LB = [["express",412,"2026-12-02"],["react",388,"2026-12-14"],["lodash",341,"2026-11-21"],
+ ["axios",297,"2026-12-09"],["@types/node",256,"2026-11-09"],["chalk",233,"2026-12-11"],
+ ["next",198,"2026-12-18"],["zod",162,"2026-11-30"],["vite",147,"2026-12-06"],["dotenv",121,"2026-12-17"]];
+var SAMPLE = {name:"acme-dashboard",version:"2.4.0",dependencies:{express:"^4.19.2",lodash:"^4.17.21",
+ axios:"^1.7.2",react:"^18.3.1","react-dom":"^18.3.1",zod:"^3.23.8",chalk:"^5.3.0",dotenv:"^16.4.5"},
+ devDependencies:{vite:"^5.3.1",typescript:"^5.5.3","@types/node":"^20.14.9",eslint:"^9.6.0"}};
+
+var $=function(id){return document.getElementById(id);};
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function parseD(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function fmt(s){var d=parseD(s);return d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear();}
+function days(s){return Math.round((TODAY-parseD(s))/86400000);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+/* diff: mark the first differing char region of fake vs target */
+function diffHTML(fake,target){
+  var i=0,n=Math.min(fake.length,target.length);
+  while(i<n && fake[i]===target[i]) i++;
+  var tailF=fake.length,tailT=target.length;
+  while(tailF>i && tailT>i && fake[tailF-1]===target[tailT-1]){tailF--;tailT--;}
+  if(tailF<=i) tailF=Math.min(i+1,fake.length);
+  return esc(fake.slice(0,i))+'<span class="d">'+esc(fake.slice(i,tailF))+'</span>'+esc(fake.slice(tailF));
+}
+function closeness(r){ return Math.abs(r.f.length-r.t.length); } // 1-char swaps rank first
+
+var state={deps:[],unknown:[],rows:[],filter:"all",title:""};
+
+/* ---- parsing ---- */
+function depsFromText(txt){
+  var o=JSON.parse(txt);
+  if(!o||typeof o!=="object"||Array.isArray(o)) throw new Error("not an object");
+  var out=[],seen={};
+  ["dependencies","devDependencies","peerDependencies","optionalDependencies"].forEach(function(k){
+    var b=o[k];
+    if(b&&typeof b==="object"&&!Array.isArray(b)){
+      Object.keys(b).forEach(function(n){ if(!seen[n]){seen[n]=1; out.push(n);} });
+    }
+  });
+  return out;
+}
+function run(deps,title){
+  state.deps=deps; state.title=title||"";
+  var rows=[],unk=[];
+  deps.forEach(function(d){
+    var m=FAKES.filter(function(x){return x.t===d;});
+    if(m.length) rows=rows.concat(m); else unk.push(d);
+  });
+  state.rows=rows; state.unknown=unk; state.filter="all";
+  Array.prototype.forEach.call($("filters").querySelectorAll("button[data-f]"),function(b){
+    b.setAttribute("aria-pressed", b.getAttribute("data-f")==="all" ? "true":"false");});
+  $("shareWrap").classList.add("hidden"); $("watchWrap").classList.add("hidden");
+  loadingThen(renderWall);
+}
+function loadingThen(cb){
+  show("sLoad");
+  var steps=["matching "+state.deps.length+" package names…","querying static advisory index…","building the wall…"];
+  $("l2").textContent=""; $("l3").textContent=""; $("barFill").style.width="0%";
+  var i=0;
+  var t=setInterval(function(){
+    i++;
+    if(i===1){$("l2").textContent=steps[0]; $("barFill").style.width="35%";}
+    if(i===2){$("l3").textContent=steps[1]; $("barFill").style.width="70%";}
+    if(i===3){$("l3").textContent=steps[2]; $("barFill").style.width="100%";}
+    if(i>=4){clearInterval(t); cb();}
+  },260);
+}
+function show(id){
+  ["s1","sLoad","s2","s4"].forEach(function(x){ $(x).classList.toggle("hidden", x!==id); });
+  $("tabWall").setAttribute("aria-selected", id!=="s4" ? "true":"false");
+  $("tabLb").setAttribute("aria-selected", id==="s4" ? "true":"false");
+  window.scrollTo(0,0);
+}
+
+/* ---- count up ---- */
+function countUp(el,target){
+  var start=null, dur=900;
+  function step(ts){
+    if(start===null) start=ts;
+    var p=Math.min(1,(ts-start)/dur);
+    el.textContent=Math.round(target*(1-Math.pow(1-p,3)));
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function sortRows(rows){
+  return rows.slice().sort(function(a,b){
+    var c=closeness(a)-closeness(b);
+    if(c) return c;
+    return parseD(b.d)-parseD(a.d);
+  });
+}
+
+function renderWall(){
+  show("s2");
+  var rows=sortRows(state.rows);
+  var n=rows.length, depN=state.deps.length;
+  var recent=rows.filter(function(r){return days(r.d)<=30;}).length;
+  countUp($("bigNum"), n);
+  $("bigSay").innerHTML = n
+    ? "fake packages were built to look like your "+depN+" dependencies"
+    : "fakes found for "+depN+" "+(depN===1?"dependency":"dependencies")+" — nothing in the index yet";
+  if(n){
+    var dates=rows.map(function(r){return r.d;}).sort();
+    $("bigSub").textContent="Earliest: "+fmt(dates[0])+" · Most recent: "+fmt(dates[dates.length-1])+" · "+recent+" appeared in the last 30 days";
+  } else { $("bigSub").textContent="Index snapshot 25 Dec 2026 · demo data"; }
+
+  var f=state.filter, list=rows;
+  if(f==="new") list=rows.filter(function(r){return days(r.d)<=30;});
+  if(f==="close") list=rows.filter(function(r){return closeness(r)<=1;});
+
+  var g=$("grid");
+  if(!list.length){
+    g.innerHTML='<div class="unknown">No fakes match this filter. Try “All”.</div>';
+  } else {
+    g.innerHTML=list.map(function(r,i){
+      var isNew=days(r.d)<=30;
+      return '<button class="card" data-i="'+i+'" aria-expanded="false">'+
+        (isNew?'<span class="new">NEW</span>':'')+
+        '<div class="front"><div class="name">'+diffHTML(r.f,r.t)+'</div>'+
+        '<div class="looks">looks like: '+esc(r.t)+'</div></div>'+
+        '<div class="foot">'+esc(r.id)+' · reported '+fmt(r.d)+'</div></button>';
+    }).join("");
+    Array.prototype.forEach.call(g.querySelectorAll(".card"),function(btn){
+      btn.addEventListener("click",function(){ flip(btn, list[+btn.getAttribute("data-i")]); });
+    });
+  }
+
+  var u=$("unknown");
+  u.innerHTML = state.unknown.length
+    ? '<div class="unknown">No fakes reported yet for: <b>'+state.unknown.map(esc).join(", ")+'</b></div>' : "";
+}
+function flip(btn,r){
+  if(btn.getAttribute("aria-expanded")==="true"){ renderWall(); return; }
+  var use=USE[r.t]||"you install without thinking";
+  var diffN=Math.abs(r.f.length-r.t.length)<=1&&r.f.length===r.t.length?"One character":
+            (closeness(r)<=1?"One character":"A few characters");
+  btn.setAttribute("aria-expanded","true");
+  btn.innerHTML='<div class="back">'+diffN+' from <b>'+esc(r.t)+'</b>, a package you use '+esc(use)+'. '+
+    'Published to npm and reported malicious '+fmt(r.d)+'.</div>'+
+    '<div class="hint">'+esc(r.id)+' · tap to flip back</div>';
+  btn.addEventListener("click",function(){ renderWall(); },{once:true});
+}
+
+/* ---- share card ---- */
+function makeCard(){
+  var rows=sortRows(state.rows).slice(0,3);
+  $("cNum").textContent=state.rows.length;
+  $("cSay").textContent="fake packages were built to look like my "+state.deps.length+" dependencies";
+  $("cList").innerHTML=rows.map(function(r){return '<span>'+diffHTML(r.f,r.t)+'</span>';}).join("");
+  $("shareWrap").classList.remove("hidden");
+  $("shareWrap").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+var tT;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(tT); tT=setTimeout(function(){t.classList.remove("show");},1400);
+}
+
+/* ---- leaderboard ---- */
+function renderLB(){
+  var max=LB[0][1];
+  $("lbBody").innerHTML=LB.map(function(r,i){
+    return '<tr class="lb" data-p="'+esc(r[0])+'"><td class="rank">'+(i+1)+'</td>'+
+      '<td class="pkg">'+esc(r[0])+'</td><td class="n">'+r[1]+'</td>'+
+      '<td><div class="spark"><i style="width:'+Math.round(r[1]/max*100)+'%"></i></div></td>'+
+      '<td class="date">'+fmt(r[2])+'</td></tr>';
+  }).join("");
+  Array.prototype.forEach.call($("lbBody").querySelectorAll("tr.lb"),function(tr){
+    tr.addEventListener("click",function(){ run([tr.getAttribute("data-p")], tr.getAttribute("data-p")); });
+  });
+}
+
+/* ---- events ---- */
+$("example").addEventListener("click",function(){
+  $("paste").value=JSON.stringify(SAMPLE,null,2);
+  $("err").textContent="";
+  run(depsFromText($("paste").value),"example stack");
+});
+$("scan").addEventListener("click",function(){
+  var txt=$("paste").value.trim();
+  if(!txt){ $("err").textContent="Paste a package.json first — or try the example stack."; return; }
+  var deps;
+  try{ deps=depsFromText(txt); }
+  catch(e){ $("err").textContent="That doesn’t look like valid JSON. Check for a stray comma."; return; }
+  if(!deps.length){ $("err").textContent="Valid JSON, but no dependencies block found."; return; }
+  $("err").textContent=""; run(deps,"your stack");
+});
+$("again").addEventListener("click",function(){ show("s1"); });
+$("mkCard").addEventListener("click",makeCard);
+$("watch").addEventListener("click",function(){
+  $("watchWrap").classList.remove("hidden");
+  $("watchWrap").scrollIntoView({behavior:"smooth",block:"nearest"});
+});
+$("copyImg").addEventListener("click",function(){toast("Copied");});
+$("copyTxt").addEventListener("click",function(){toast("Copied");});
+$("filters").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-f]"); if(!b) return;
+  state.filter=b.getAttribute("data-f");
+  Array.prototype.forEach.call($("filters").querySelectorAll("button[data-f]"),function(x){
+    x.setAttribute("aria-pressed", x===b ? "true":"false");});
+  renderWall();
+});
+$("tabWall").addEventListener("click",function(){ show(state.rows.length||state.deps.length ? "s2":"s1"); });
+$("tabLb").addEventListener("click",function(){ show("s4"); });
+
+var dz=$("drop");
+["dragenter","dragover"].forEach(function(ev){ dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add("over");}); });
+["dragleave","drop"].forEach(function(ev){ dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove("over");}); });
+dz.addEventListener("drop",function(e){
+  var dt=e.dataTransfer; if(!dt) return;
+  var file=dt.files&&dt.files[0];
+  if(file){
+    var fr=new FileReader();
+    fr.onload=function(){
+      $("paste").value=String(fr.result);
+      try{ var d=depsFromText($("paste").value); if(!d.length) throw 0; $("err").textContent=""; run(d,file.name); }
+      catch(err){ $("err").textContent="Couldn’t read that file as a package.json."; }
+    };
+    fr.onerror=function(){ $("err").textContent="Couldn’t read that file."; };
+    fr.readAsText(file);
+  } else {
+    var txt=dt.getData("text");
+    if(txt){ $("paste").value=txt; }
+  }
+});
+
+renderLB();
+})();
+</script>
+</body>
+</html>

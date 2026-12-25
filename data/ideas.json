@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T20:49:47.773Z",
+  "updated": "2026-12-25T20:49:51.240Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -1987,6 +1987,66 @@
       "sources_count": 20,
       "superseded_by": null,
       "sibling": "2026-12-24-clickrace"
+    },
+    {
+      "id": "2026-12-25-impostors",
+      "number": 69,
+      "date": "2026-12-25",
+      "track": "build",
+      "short_name": "Impostors",
+      "verdict": "dig_deeper",
+      "score": 7.8,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 8,
+        "freshness": 8,
+        "usefulness": 7
+      },
+      "effort": "a weekend",
+      "category": "Developer tools",
+      "tags": [
+        "npm",
+        "security",
+        "supply-chain",
+        "open-data"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Drop your package.json and Impostors shows the wall of real, reported malicious packages that were published to look like your dependencies — the exact fake spelling, the day it appeared, how close it was to a name you actually type — plus a shareable \"X fakes were built for your stack\" card and a weekly re-check of what appeared since.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-25-impostors/",
+      "sources_count": 16,
+      "superseded_by": null,
+      "sibling": "2026-12-25-reservation"
+    },
+    {
+      "id": "2026-12-25-reservation",
+      "number": 70,
+      "date": "2026-12-25",
+      "track": "venture",
+      "short_name": "Reservation",
+      "verdict": "dig_deeper",
+      "score": 7.6,
+      "scores": {
+        "pain": 8,
+        "market_pull": 8,
+        "timing": 8,
+        "gap": 7,
+        "wedge": 7
+      },
+      "effort": "3+ months",
+      "category": "Back-office automation",
+      "tags": [
+        "energy",
+        "agents",
+        "construction",
+        "incentives"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the incentives/project-operations owner at a $5M–$150M commercial mechanical, electrical, lighting or controls contractor or small ESCO, Reservation is an email-and-document agent that owns every open commercial utility incentive application: it assembles the pre-approval package from the quote and spec sheets, watches each program's deficiency and completion clocks (2 business days at DTE, 10 at TEP, 30 days at Elizabethtown Gas, 60 at SMUD), drafts the response to each utility's missing-information notice, and shows a per-project board of money reserved, at risk and paid.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-25-reservation/",
+      "sources_count": 25,
+      "superseded_by": null,
+      "sibling": "2026-12-25-impostors"
     }
   ]
 }
