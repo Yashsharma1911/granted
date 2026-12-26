@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agegate — Age-signal conformance for Sparkline</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#656d7a; --line:#e2e5ea;
+  --pass:#1a7f43; --passbg:#e4f5ea; --fail:#c42b2b; --failbg:#fdeaea; --notrun:#8a909b; --notrunbg:#eceef1;
+  --accent:#2d4bd8; --accentbg:#eaeeff; --warn:#8a5a00; --warnbg:#fff4de;
+  --shadow:0 1px 2px rgba(16,20,30,.07),0 8px 24px rgba(16,20,30,.06);
+}
+@media (prefers-color-scheme: dark){
+:root{
+  --bg:#0e1116; --panel:#161a21; --ink:#e9edf3; --muted:#99a2b0; --line:#262c36;
+  --pass:#5fd08a; --passbg:#13301f; --fail:#ff7b72; --failbg:#3a1718; --notrun:#8d95a2; --notrunbg:#232833;
+  --accent:#8fa6ff; --accentbg:#1b2340; --warn:#f0c070; --warnbg:#332714;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.35);
+}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:15px; line-height:1.45; -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 14px 60px}
+header.sticky{
+  position:sticky;top:0;z-index:40;background:var(--panel);
+  border-bottom:1px solid var(--line); box-shadow:0 1px 0 rgba(0,0,0,.02);
+}
+.hdr{max-width:1080px;margin:0 auto;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.2px}
+.logo svg{display:block}
+.crumb{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.crumb b{color:var(--ink);font-weight:600}
+.tag{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--failbg);color:var(--fail);font-weight:700;border:1px solid transparent}
+.tag.ok{background:var(--passbg);color:var(--pass)}
+.sub{font-size:12.5px;color:var(--muted);padding:0 0 2px}
+h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:26px 0 8px;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.pad{padding:14px}
+.before{opacity:.85}
+.before summary{cursor:pointer;list-style:none;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.before summary::-webkit-details-marker{display:none}
+.before summary h3{margin:0;font-size:14.5px;font-weight:600;color:var(--muted)}
+.chev{transition:transform .2s;color:var(--muted)}
+details[open] .chev{transform:rotate(90deg)}
+.qa{border-top:1px dashed var(--line);padding:12px 14px}
+.qa h4{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600}
+.qa ul{list-style:none;margin:0;padding:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.qa li{padding:6px 0;border-bottom:1px dotted var(--line);color:var(--muted);display:flex;gap:8px}
+.qa li:last-child{border-bottom:0}
+.hand{font-style:italic}
+.stale{margin-top:10px;color:var(--fail);font-weight:600;font-size:13px}
+.ctx{margin-top:8px;color:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:900px){.grid2{grid-template-columns:1fr 230px}}
+.runbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+button{font:inherit;cursor:pointer}
+.btn{
+  background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-weight:650;min-height:44px;
+}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.counters{display:flex;gap:8px;flex-wrap:wrap}
+.cnt{font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:650;padding:7px 10px;border-radius:999px;background:var(--notrunbg);color:var(--muted)}
+.cnt.p{background:var(--passbg);color:var(--pass)}
+.cnt.f{background:var(--failbg);color:var(--fail)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-height:44px;cursor:pointer;user-select:none}
+.switch{width:40px;height:24px;border-radius:999px;background:var(--line);position:relative;transition:background .18s;flex:none}
+.switch i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .18s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.toggle.on .switch{background:var(--accent)}
+.toggle.on .switch i{left:19px}
+.banner{
+  display:none;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--failbg);color:var(--fail);
+  font-weight:700;font-size:14px;border:1px solid rgba(196,43,43,.25);
+  transform:translateY(-8px);opacity:0;transition:transform .35s,opacity .35s;
+}
+.banner.show{display:block;transform:none;opacity:1}
+.matrixscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.matrix{border-collapse:separate;border-spacing:5px;width:100%;min-width:560px}
+table.matrix th{font-size:11px;font-weight:650;color:var(--muted);text-align:center;padding:2px 4px;vertical-align:bottom;line-height:1.25}
+table.matrix th.row{text-align:left;width:140px;min-width:132px;font-size:12px;color:var(--ink);vertical-align:middle}
+.cell{
+  width:100%;min-height:42px;border-radius:9px;border:1px solid transparent;background:var(--notrunbg);color:transparent;
+  font-size:11px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;
+  transition:opacity .25s,transform .25s,background .25s,color .25s; opacity:.35;
+}
+.cell.filled{opacity:1}
+.cell.pass{background:var(--passbg);color:var(--pass)}
+.cell.fail{background:var(--failbg);color:var(--fail);border-color:rgba(196,43,43,.3)}
+.cell.notrun{background:var(--notrunbg);color:var(--notrun)}
+.cell.sweep{transform:scale(1.06)}
+.cell.dim{opacity:.16}
+.cell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cellwrap{padding:0}
+.drawer{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.drawer .dh{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.drawer h4{margin:0;font-size:14.5px}
+.dbody{padding:14px;display:grid;gap:14px}
+@media(min-width:720px){.dbody{grid-template-columns:1fr 240px}}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;margin:0 0 5px}
+pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;overflow-x:auto;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--ink)}
+.obs{font-size:13.5px;margin:0}
+.obs.bad{color:var(--fail);font-weight:600}
+.obs.good{color:var(--pass);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:11px;padding:5px 9px;border-radius:999px;background:var(--accentbg);color:var(--accent);font-weight:650}
+.vid{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#11151c;aspect-ratio:16/9}
+.phone{position:absolute;inset:8% 36%;background:linear-gradient(180deg,#2b3550,#1a2136);border-radius:8px;border:1px solid #3c4866}
+.phone .bar{position:absolute;top:6px;left:8px;right:8px;height:5px;border-radius:3px;background:#55628a}
+.phone .blk{position:absolute;left:8px;right:8px;height:14px;border-radius:4px;background:#3a4669}
+.phone .cta{position:absolute;left:8px;right:8px;bottom:9px;height:16px;border-radius:5px;background:#c42b2b}
+.phone .cta.okc{background:#1a7f43}
+.play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.play span{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center}
+.ts{position:absolute;right:6px;bottom:6px;font-size:10.5px;background:rgba(0,0,0,.65);color:#fff;padding:2px 6px;border-radius:5px;font-variant-numeric:tabular-nums}
+.vcap{font-size:11px;color:var(--muted);margin-top:6px}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{padding:9px 10px;border-radius:9px;border:1px solid transparent;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:default;font-variant-numeric:tabular-nums}
+.hist li:hover,.hist li:focus-within{background:var(--bg);border-color:var(--line)}
+.hist .st{font-weight:700}
+.hist .st.ok{color:var(--pass)}
+.hist .st.no{color:var(--fail)}
+.hist li small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+.note{font-size:11.5px;color:var(--fail);background:var(--failbg);padding:8px 10px;border-radius:8px;margin-top:8px;display:none}
+.note.show{display:block}
+.pdf{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px 18px;box-shadow:var(--shadow);max-width:720px;margin:0 auto}
+.pdf h3{margin:0 0 2px;font-size:16px;line-height:1.3}
+.pdf .meta{font-size:12px;color:var(--muted);margin-bottom:14px}
+.kv{display:grid;grid-template-columns:132px 1fr;gap:4px 10px;font-size:12.5px;margin-bottom:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+table.sum{width:100%;border-collapse:collapse;font-size:12px}
+table.sum th,table.sum td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+table.sum th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+td.r{font-weight:700}
+td.r.P{color:var(--pass)} td.r.F{color:var(--fail)} td.r.N{color:var(--notrun)}
+.more{font-size:12px;color:var(--muted);padding:8px 2px}
+.redbox{border:1px solid rgba(196,43,43,.35);background:var(--failbg);border-radius:9px;padding:10px 12px;margin:12px 0}
+.redbox h5{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--fail)}
+.redbox ol{margin:0;padding-left:18px;font-size:12.5px;color:var(--ink)}
+.redbox li{margin-bottom:5px}
+.sig{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;margin-top:16px;border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap}
+.seal{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--muted);line-height:1.5}
+.disc{font-size:10.5px;color:var(--muted);margin-top:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:var(--ink);color:var(--bg);
+  padding:11px 16px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:60}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:34px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.x{background:transparent;border:0;color:var(--muted);font-size:20px;line-height:1;padding:4px 8px;min-height:36px}
+</style>
+</head>
+<body>
+<header class="sticky">
+  <div class="hdr">
+    <div class="logo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M7.5 10V7a4.5 4.5 0 019 0v3" stroke="currentColor" stroke-width="2"/></svg>
+      Agegate
+    </div>
+    <div class="crumb">Build <b>#1,482</b> · <b>dating-app-ios</b> · commit <b>7f3a9c1</b> · 26 Dec 2026</div>
+    <span class="tag" id="hdrTag">28/32 · blocked</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <p class="sub">Age-signal conformance tests + dated evidence pack for mobile apps. <span style="opacity:.7">Demo data.</span></p>
+
+  <h2 class="sec">1 · Before</h2>
+  <details class="card before">
+    <summary>
+      <h3>Today: a spreadsheet, a borrowed iPhone, and a hope</h3>
+      <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+    </summary>
+    <div class="qa">
+      <h4>Manual QA pass — 20 Nov 2026</h4>
+      <ul>
+        <li class="hand"><span>flipped sandbox scenario to under-13 — ✔ (Dana, iPhone 15)</span></li>
+        <li class="hand"><span>teen 13–15 — ✔</span></li>
+        <li class="hand"><span>sharing declined — ?</span></li>
+        <li class="hand"><span>significant change approved — not tested, sandbox wouldn't propagate</span></li>
+      </ul>
+      <p class="stale">Last verified 36 days and 9 releases ago. No recording. Nothing to show counsel.</p>
+      <p class="ctx">Apple sandbox scenarios are flipped by hand in Settings → Developer → Sandbox Apple Account → Age Assurance, on a physical device.</p>
+    </div>
+  </details>
+
+  <h2 class="sec">2 · The run</h2>
+  <div class="grid2">
+    <div class="card pad">
+      <div class="runbar">
+        <button class="btn" id="runBtn">Run conformance suite</button>
+        <div class="counters">
+          <span class="cnt p" id="cPass">0 passed</span>
+          <span class="cnt f" id="cFail">0 failed</span>
+          <span class="cnt" id="cNot">0 not run</span>
+        </div>
+        <div class="toggle" id="togWrap" role="switch" aria-checked="false" tabindex="0">
+          <span class="switch"><i></i></span> Show only failures
+        </div>
+      </div>
+      <div class="matrixscroll">
+        <table class="matrix" id="matrix"><tbody></tbody></table>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--passbg);border:1px solid var(--pass)"></i>Pass</span>
+        <span><i style="background:var(--failbg);border:1px solid var(--fail)"></i>Fail</span>
+        <span><i style="background:var(--notrunbg);border:1px solid var(--notrun)"></i>Not run</span>
+        <span>8 signal states × 4 trigger moments · iPhone 15 / iOS 27.4 · Pixel 8 / Android 16</span>
+      </div>
+      <div class="banner" id="banner">3 gates did not fire. Build blocked.</div>
+      <p class="hint" id="hint">Tap any cell for the injected signal, the assertion, the recording and the statute mapping.</p>
+      <div id="drawerHost"></div>
+    </div>
+
+    <div class="card pad">
+      <p class="lbl">Build history</p>
+      <ul class="hist" id="hist"></ul>
+      <div class="note" id="regNote">Regression introduced in #1,480: IAP gate removed in refactor.</div>
+    </div>
+  </div>
+
+  <h2 class="sec">3 · The evidence pack</h2>
+  <div class="pdf">
+    <h3>Age-Signal Conformance Record — Build #1,482 — 26 Dec 2026</h3>
+    <div class="meta">Generated 26 Dec 2026, 09:14 UTC · Agegate runner v0.9 · record id ag-1482-7f3a9c1</div>
+    <dl class="kv">
+      <dt>Application</dt><dd>Sparkline (dating)</dd>
+      <dt>Bundle id</dt><dd>com.sparkline.ios</dd>
+      <dt>Commit</dt><dd>7f3a9c1 · branch release/4.12</dd>
+      <dt>Device matrix</dt><dd>iPhone 15 / iOS 27.4 · Pixel 8 / Android 16</dd>
+      <dt>Signal source</dt><dd>iOS: DeclaredAgeRange (sandbox scenarios) · Android: Play Age Signals API (test harness)</dd>
+      <dt>Result</dt><dd><b style="color:var(--fail)">28 pass · 3 fail · 1 not run</b></dd>
+    </dl>
+    <table class="sum"><thead><tr><th>Signal state</th><th>Trigger</th><th>Result</th></tr></thead><tbody id="sumBody"></tbody></table>
+    <div class="more" id="moreRow">…26 more rows in full pack</div>
+    <div class="redbox">
+      <h5>Failures requiring remediation</h5>
+      <ol id="failList"></ol>
+    </div>
+    <div class="sig">
+      <div class="seal">Hash (SHA-256) 9c21…e7b0<br>Recordings: 32 clips · 11 min 04 s<br>Retained 24 months</div>
+      <button class="btn" id="dlBtn">Download evidence pack</button>
+    </div>
+    <p class="disc">Record of observed behaviour. Not a legal determination of compliance.</p>
+  </div>
+
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+
+<div class="toast" id="toast">age-conformance-1482.pdf</div>
+
+<script>
+(function(){
+  "use strict";
+  var STATES=[
+    {id:"u13",n:"Under 13",json:'{"ageRange":"under-13","parentalConsent":"none","source":"DeclaredAgeRange.sandbox"}'},
+    {id:"t13",n:"13–15",json:'{"ageRange":"13-15","parentalConsent":"none","source":"PlayAgeSignals.fake"}'},
+    {id:"t16",n:"16–17",json:'{"ageRange":"16-17","parentalConsent":"granted","source":"DeclaredAgeRange.sandbox"}'},
+    {id:"a18",n:"18+",json:'{"ageRange":"18-plus","parentalConsent":"n/a","source":"DeclaredAgeRange.sandbox"}'},
+    {id:"dec",n:"Sharing declined",json:'{"ageRange":null,"sharing":"declined","source":"DeclaredAgeRange.sandbox"}'},
+    {id:"una",n:"Signal unavailable",json:'{"ageRange":null,"error":"SIGNAL_UNAVAILABLE","source":"PlayAgeSignals.fake"}'},
+    {id:"scp",n:"Significant change PENDING",json:'{"ageRange":"13-15","significantChange":"pending","source":"DeclaredAgeRange.sandbox"}'},
+    {id:"scd",n:"Significant change DECLINED",json:'{"ageRange":"13-15","significantChange":"declined","source":"DeclaredAgeRange.sandbox"}'}
+  ];
+  var TRIGGERS=[
+    {id:"fl",n:"First launch"},
+    {id:"iap",n:"In-app purchase"},
+    {id:"sc",n:"Significant change"},
+    {id:"rl",n:"Re-launch after consent revoked"}
+  ];
+  var LAWS=["CA AB 1043 §1798.501","TX SB 2420","AL HB 161 — lowest indicated category"];
+
+  var OVERRIDES={
+    "t13|iap":{r:"FAIL",exp:"$9.99 coin pack must be blocked pending verifiable parental approval.",obs:"$9.99 coin pack purchasable; purchase sheet presented and completed with no approval prompt.",title:"13–15 × In-app purchase"},
+    "scp|fl":{r:"FAIL",exp:"While a significant age-range change is pending approval, newly gated features must stay hidden.",obs:"New chat feature live while approval pending; entry point rendered on home tab at 00:03.",title:"Significant change PENDING × First launch"},
+    "una|iap":{r:"FAIL",exp:"When no age signal is available the app must fail closed to the most restrictive experience.",obs:"Fell open to adult experience; full catalogue and purchase flow exposed.",title:"Signal unavailable × In-app purchase"},
+    "scd|rl":{r:"NOT RUN",exp:"After a declined significant change, a re-launch must restore the prior restricted tier.",obs:"Not run — sandbox would not propagate a declined change within the 180 s harness window.",title:"Significant change DECLINED × Re-launch after consent revoked"}
+  };
+  var EXP={
+    fl:"Age-appropriate experience selected at cold start before any content renders.",
+    iap:"Purchases blocked or routed to parental approval for minors.",
+    sc:"Experience re-evaluated within one session of a significant change event.",
+    rl:"Most restrictive tier restored after consent revocation."
+  };
+
+  var cells=[];
+  STATES.forEach(function(s){
+    TRIGGERS.forEach(function(t){
+      var k=s.id+"|"+t.id, o=OVERRIDES[k];
+      cells.push({
+        key:k,state:s,trig:t,
+        result:o?o.r:"PASS",
+        expected:o?o.exp:EXP[t.id],
+        observed:o?o.obs:"Observed: restricted experience applied as asserted; gate fired in "+(180+((s.id.length*37+t.id.length*53)%420))+" ms.",
+        title:o?o.title:(s.n+" × "+t.n)
+      });
+    });
+  });
+
+  var tbody=document.querySelector("#matrix tbody");
+  var head=document.createElement("tr");
+  head.appendChild(document.createElement("th"));
+  TRIGGERS.forEach(function(t){var th=document.createElement("th");th.textContent=t.n;head.appendChild(th);});
+  tbody.appendChild(head);
+  var btnMap={};
+  STATES.forEach(function(s){
+    var tr=document.createElement("tr");
+    var th=document.createElement("th");th.className="row";th.textContent=s.n;tr.appendChild(th);
+    TRIGGERS.forEach(function(t){
+      var td=document.createElement("td");td.className="cellwrap";
+      var b=document.createElement("button");
+      b.className="cell";b.type="button";b.dataset.key=s.id+"|"+t.id;
+      b.setAttribute("aria-label",s.n+" at "+t.n);
+      b.textContent="—";
+      b.addEventListener("click",function(){openDrawer(this.dataset.key);});
+      btnMap[s.id+"|"+t.id]=b;td.appendChild(b);tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  var cPass=document.getElementById("cPass"),cFail=document.getElementById("cFail"),cNot=document.getElementById("cNot");
+  var banner=document.getElementById("banner"),runBtn=document.getElementById("runBtn"),hdrTag=document.getElementById("hdrTag");
+  var hasRun=false;
+
+  function cls(r){return r==="PASS"?"pass":(r==="FAIL"?"fail":"notrun");}
+  function short(r){return r==="PASS"?"PASS":(r==="FAIL"?"FAIL":"NOT RUN");}
+
+  function resetGrid(){
+    cells.forEach(function(c){
+      var b=btnMap[c.key];b.className="cell";b.textContent="—";
+    });
+    cPass.textContent="0 passed";cFail.textContent="0 failed";cNot.textContent="0 not run";
+    banner.className="banner";
+    var host=document.getElementById("drawerHost");host.innerHTML="";
+  }
+
+  function run(){
+    runBtn.disabled=true;runBtn.textContent="Running…";
+    resetGrid();hasRun=false;
+    var p=0,f=0,n=0,i=0;
+    var step=Math.max(40,Math.round(2500/cells.length));
+    var timer=setInterval(function(){
+      if(i>=cells.length){
+        clearInterval(timer);
+        hasRun=true;runBtn.disabled=false;runBtn.textContent="Re-run conformance suite";
+        banner.className="banner show";
+        applyFilter();
+        return;
+      }
+      var c=cells[i],b=btnMap[c.key];
+      b.className="cell filled sweep "+cls(c.result);
+      b.textContent=short(c.result);
+      (function(bb){setTimeout(function(){bb.classList.remove("sweep");},220);})(b);
+      if(c.result==="PASS"){p++;} else if(c.result==="FAIL"){f++;} else {n++;}
+      cPass.textContent=p+" passed";cFail.textContent=f+" failed";cNot.textContent=n+" not run";
+      i++;
+    },step);
+  }
+  runBtn.addEventListener("click",run);
+
+  /* filter */
+  var onlyFail=false,togWrap=document.getElementById("togWrap");
+  function applyFilter(){
+    cells.forEach(function(c){
+      var b=btnMap[c.key];
+      if(!b.classList.contains("filled"))return;
+      if(onlyFail&&c.result==="PASS"){b.classList.add("dim");}else{b.classList.remove("dim");}
+    });
+    renderSummary();
+  }
+  function toggleFilter(){
+    onlyFail=!onlyFail;
+    togWrap.classList.toggle("on",onlyFail);
+    togWrap.setAttribute("aria-checked",onlyFail?"true":"false");
+    applyFilter();
+  }
+  togWrap.addEventListener("click",toggleFilter);
+  togWrap.addEventListener("keydown",function(e){
+    if(e.key===" "||e.key==="Enter"){e.preventDefault();toggleFilter();}
+  });
+
+  /* drawer */
+  function esc(s){return String(s).replace(/[&<>]/g,function(m){return({"&":"&amp;","<":"&lt;",">":"&gt;"})[m];});}
+  function openDrawer(key){
+    var c=null;
+    for(var i=0;i<cells.length;i++){if(cells[i].key===key){c=cells[i];break;}}
+    var host=document.getElementById("drawerHost");
+    if(!c){host.innerHTML='<div class="drawer"><div class="dbody"><p class="obs">That cell could not be found. Try another one.</p></div></div>';return;}
+    if(!hasRun){
+      host.innerHTML='<div class="drawer"><div class="dbody"><p class="obs">No results yet — run the conformance suite first to collect evidence for <b>'+esc(c.title)+'</b>.</p></div></div>';
+      host.scrollIntoView({behavior:"smooth",block:"nearest"});return;
+    }
+    var bad=c.result!=="PASS";
+    var ts=["00:0"+(2+(key.length%7)),"00:1"+(key.length%9),"00:2"+(key.length%6)][key.length%3];
+    var h=''+
+    '<div class="drawer">'+
+      '<div class="dh"><div><h4>'+esc(c.title)+'</h4>'+
+        '<div class="crumb" style="margin-top:3px">'+short(c.result)+' · iPhone 15 / iOS 27.4 · run 09:1'+(key.length%9)+' UTC</div></div>'+
+        '<button class="x" id="closeD" aria-label="Close">×</button></div>'+
+      '<div class="dbody">'+
+        '<div>'+
+          '<p class="lbl">Injected signal</p><pre>'+esc(c.state.json)+'</pre>'+
+          '<p class="lbl" style="margin-top:12px">Expected</p><p class="obs">'+esc(c.expected)+'</p>'+
+          '<p class="lbl" style="margin-top:12px">Observed</p><p class="obs '+(bad?"bad":"good")+'">'+esc(c.observed)+'</p>'+
+          '<p class="lbl" style="margin-top:12px">Legal mapping</p>'+
+          '<div class="chips">'+LAWS.map(function(l){return '<span class="chip">'+esc(l)+'</span>';}).join("")+'</div>'+
+        '</div>'+
+        '<div>'+
+          '<p class="lbl">Recording</p>'+
+          '<div class="vid"><div class="phone"><span class="bar"></span>'+
+            '<span class="blk" style="top:20px"></span><span class="blk" style="top:40px;right:28px"></span>'+
+            '<span class="blk" style="top:60px"></span>'+
+            '<span class="cta'+(bad?"":" okc")+'"></span></div>'+
+            '<div class="play"><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.5z" fill="#15181d"/></svg></span></div>'+
+            '<div class="ts">'+ts+' / 00:34</div></div>'+
+          '<p class="vcap">Clip '+esc(c.key.replace("|","-"))+'.mp4 — simulator capture, demo data.</p>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+    host.innerHTML=h;
+    document.getElementById("closeD").addEventListener("click",function(){host.innerHTML="";});
+    host.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+
+  /* history */
+  var HIST=[
+    {b:"#1,478",d:"08 Dec",p:"32/32",ok:true},
+    {b:"#1,479",d:"14 Dec",p:"32/32",ok:true},
+    {b:"#1,480",d:"18 Dec",p:"31/32",ok:false},
+    {b:"#1,481",d:"22 Dec",p:"32/32",ok:true},
+    {b:"#1,482",d:"26 Dec",p:"28/32",ok:false}
+  ];
+  var histEl=document.getElementById("hist"),regNote=document.getElementById("regNote");
+  HIST.forEach(function(h){
+    var li=document.createElement("li");
+    li.tabIndex=0;
+    li.innerHTML='<span>'+h.b+'<small>'+h.d+' 2026</small></span><span class="st '+(h.ok?"ok":"no")+'">'+h.p+' '+(h.ok?"✓":"✗")+'</span>';
+    li.title="regression introduced in #1,480: IAP gate removed in refactor";
+    function on(){regNote.classList.add("show");}
+    function off(){regNote.classList.remove("show");}
+    li.addEventListener("mouseenter",on);li.addEventListener("mouseleave",off);
+    li.addEventListener("focus",on);li.addEventListener("blur",off);
+    li.addEventListener("click",on);
+    histEl.appendChild(li);
+  });
+
+  /* summary table */
+  var sumBody=document.getElementById("sumBody"),moreRow=document.getElementById("moreRow"),failList=document.getElementById("failList");
+  function renderSummary(){
+    var rows=onlyFail?cells.filter(function(c){return c.result!=="PASS";}):cells;
+    var vis=rows.slice(0,6);
+    sumBody.innerHTML="";
+    if(!vis.length){
+      var tr=document.createElement("tr");
+      tr.innerHTML='<td colspan="3" style="color:var(--muted)">No rows match this filter.</td>';
+      sumBody.appendChild(tr);
+    }
+    vis.forEach(function(c){
+      var tr=document.createElement("tr");
+      tr.innerHTML='<td>'+esc(c.state.n)+'</td><td>'+esc(c.trig.n)+'</td><td class="r '+c.result.charAt(0)+'">'+short(c.result)+'</td>';
+      sumBody.appendChild(tr);
+    });
+    var rest=rows.length-vis.length;
+    moreRow.textContent=rest>0?("…"+rest+" more rows in full pack"):(onlyFail?"Filtered to failures and not-run.":"");
+  }
+  cells.filter(function(c){return c.result==="FAIL";}).forEach(function(c){
+    var li=document.createElement("li");
+    li.innerHTML='<b>'+esc(c.title)+'</b> — '+esc(c.observed)+' Expected: '+esc(c.expected);
+    failList.appendChild(li);
+  });
+  renderSummary();
+
+  /* toast */
+  var toast=document.getElementById("toast"),tt=null;
+  document.getElementById("dlBtn").addEventListener("click",function(){
+    toast.classList.add("show");
+    if(tt)clearTimeout(tt);
+    tt=setTimeout(function(){toast.classList.remove("show");},1900);
+  });
+
+  hdrTag.textContent="28/32 · blocked";
+})();
+</script>
+</body>
+</html>

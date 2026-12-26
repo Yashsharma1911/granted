@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T20:49:51.240Z",
+  "updated": "2026-12-26T20:51:57.433Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -2047,6 +2047,66 @@
       "sources_count": 25,
       "superseded_by": null,
       "sibling": "2026-12-25-impostors"
+    },
+    {
+      "id": "2026-12-26-agegate",
+      "number": 71,
+      "date": "2026-12-26",
+      "track": "venture",
+      "short_name": "Agegate",
+      "verdict": "dig_deeper",
+      "score": 7.8,
+      "scores": {
+        "pain": 8,
+        "market_pull": 7,
+        "timing": 10,
+        "gap": 8,
+        "wedge": 8
+      },
+      "effort": "2-4 weeks",
+      "category": "Compliance automation",
+      "tags": [
+        "mobile",
+        "compliance",
+        "agents",
+        "qa"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the mobile release lead / head of engineering at a 20–500 person consumer app company (dating, social, gaming, edtech, fintech, health) that is in scope of the 2027 US state age-signal laws, Agegate is a drop-in test harness plus CI agent that drives the real build through every age-signal state (under-13, 13–15, 16–17, 18+, sharing declined, signal unavailable, significant-change pending/approved/declined) and emits a dated, per-release evidence pack — video, screenshots, the signal injected, the gate observed — so legal can show what the shipped app actually did.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-26-agegate/",
+      "sources_count": 31,
+      "superseded_by": null,
+      "sibling": "2026-12-26-rollcall"
+    },
+    {
+      "id": "2026-12-26-rollcall",
+      "number": 72,
+      "date": "2026-12-26",
+      "track": "build",
+      "short_name": "Rollcall",
+      "verdict": "dig_deeper",
+      "score": 7.6,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 8,
+        "freshness": 7,
+        "usefulness": 7
+      },
+      "effort": "a weekend",
+      "category": "Developer tools",
+      "tags": [
+        "agents",
+        "mcp",
+        "skills",
+        "voice"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Drop your .mcp.json / opencode.json / skills folder into a web page and Rollcall calls the register on your agent's crew — which MCP servers are archived or dead upstream, how many context tokens each one eats before you type a word, and which of \"your\" skills are byte-identical copies of someone else's — read out loud as a 45-second roll call in the browser, with a shareable \"crew card\" and a weekly re-check.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-26-rollcall/",
+      "sources_count": 12,
+      "superseded_by": null,
+      "sibling": "2026-12-26-agegate"
     }
   ]
 }
