@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidday — post-bid award chaser</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#616b7a; --line:#e2e6ec;
+  --accent:#1f5eff; --accent-ink:#ffffff; --red:#c0271c; --redbg:#fdecea;
+  --green:#136f3c; --greenbg:#e6f5ec; --amber:#8a5a00; --amberbg:#fdf3dc;
+  --grey:#4a5costume; --shadow:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1116; --panel:#161b22; --ink:#e8edf4; --muted:#97a3b4; --line:#262d38;
+    --accent:#5b8bff; --accent-ink:#0b0f16; --red:#ff7b6e; --redbg:#331a17;
+    --green:#58d68d; --greenbg:#10291c; --amber:#ffc55c; --amberbg:#2e2412;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:16px 14px 48px}
+header.top{padding:18px 0 10px}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{width:30px;height:30px;flex:0 0 auto}
+h1{font-size:19px;margin:0;letter-spacing:-.3px}
+.tag{color:var(--muted);font-size:14px;margin:6px 0 0}
+.demo{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 8px;margin-left:auto}
+section{margin-top:22px}
+.sec-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.step{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+h2{font-size:16px;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.pad{padding:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+.collapse-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:none;border:0;padding:14px;text-align:left;min-height:52px;border-radius:14px}
+.collapse-btn h2{font-size:16px}
+.chev{transition:transform .2s ease;flex:0 0 auto}
+.collapsed .chev{transform:rotate(-90deg)}
+.xl-wrap{overflow-x:auto;border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}
+table.xl{border-collapse:collapse;width:100%;min-width:860px;font-family:"Segoe UI",Tahoma,Verdana,sans-serif;font-size:12.5px;background:var(--panel)}
+table.xl th,table.xl td{border:1px solid var(--line);padding:6px 8px;white-space:nowrap;text-align:left}
+table.xl thead th{background:#dfe3e8;color:#1b1f24;font-weight:700;position:sticky;top:0}
+@media (prefers-color-scheme: dark){table.xl thead th{background:#20262f;color:#dbe3ee}}
+table.xl tbody tr:nth-child(even){background:rgba(127,127,127,.06)}
+.rownum{background:#eceff3;color:#6a7382;text-align:right;width:28px}
+@media (prefers-color-scheme: dark){.rownum{background:#1b212a;color:#7d879a}}
+.stale{color:var(--red);font-weight:700}
+.st-open{color:var(--red);font-weight:700}
+.cap{padding:12px 14px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--line)}
+.cap b{color:var(--ink)}
+.runbar{text-align:center;padding:20px 14px}
+.runbtn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:16px 22px;font-size:16px;font-weight:700;min-height:54px;width:100%;max-width:420px;box-shadow:var(--shadow)}
+.runbtn:disabled{opacity:.55;cursor:default}
+.runsub{color:var(--muted);font-size:13px;margin-top:10px}
+.log{margin:14px auto 0;max-width:420px;text-align:left;font-size:14px}
+.log li{list-style:none;display:flex;gap:9px;align-items:flex-start;padding:5px 0;color:var(--muted);opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s}
+.log li.on{opacity:1;transform:none;color:var(--ink)}
+.spin{width:15px;height:15px;flex:0 0 auto;margin-top:2px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tick{width:15px;height:15px;flex:0 0 auto;margin-top:2px}
+.cols{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media(min-width:800px){.cols{grid-template-columns:1.15fr .85fr}}
+.subh{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 8px}
+.msg{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);margin-bottom:10px}
+.msg .from{font-size:13px;font-weight:700}
+.msg .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.quote{margin:9px 0 10px;padding:8px 10px;border-left:3px solid var(--line);color:var(--ink);font-size:14px;font-style:italic;background:rgba(127,127,127,.06);border-radius:0 8px 8px 0}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.03em;padding:5px 9px;border-radius:999px;border:1px solid transparent}
+.b-lost{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.b-open{background:var(--amberbg);color:var(--amber);border-color:var(--amber)}
+.b-po{background:var(--greenbg);color:var(--green);border-color:var(--green)}
+.b-esc{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.mail{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.mail .hd{padding:10px 12px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.mail .hd b{color:var(--ink)}
+.mail .body{padding:12px;font-size:14.5px;white-space:pre-wrap}
+.mail textarea{width:100%;min-height:150px;font:inherit;font-size:14.5px;padding:12px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);resize:vertical}
+.mail .acts{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 16px;font-weight:600;min-height:48px;flex:1 1 140px}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.sent{display:flex;align-items:center;gap:8px;color:var(--green);font-weight:700;font-size:14px;padding:12px}
+.tiles{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px}
+@media(min-width:620px){.tiles{grid-template-columns:repeat(3,1fr)}}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;box-shadow:var(--shadow)}
+.tile .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.tile .v{font-size:22px;font-weight:800;margin-top:4px;letter-spacing:-.5px}
+.tile .n{font-size:12.5px;color:var(--muted);margin-top:3px}
+.tile.alert .v{color:var(--red)}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:78%;gap:10px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+@media(min-width:760px){.board{grid-auto-columns:1fr;overflow:visible}}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:120px}
+.col h3{font-size:12px;margin:0 0 2px;text-transform:uppercase;letter-spacing:.05em}
+.col .cnt{font-size:11.5px;color:var(--muted);margin-bottom:9px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.jc{width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;margin-bottom:8px;min-height:52px}
+.jc:hover{border-color:var(--accent)}
+.jc .t{font-size:13.5px;font-weight:700;line-height:1.3}
+.jc .d{font-size:13px;font-weight:700;margin-top:4px}
+.jc .r{font-size:12px;color:var(--red);margin-top:4px}
+.jc .s{font-size:12px;color:var(--muted);margin-top:4px}
+.scrim{position:fixed;inset:0;background:rgba(10,14,20,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--panel);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .25s ease;z-index:50;overflow-y:auto;padding:16px 16px 40px}
+.panel.on{transform:none}
+.panel .x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;line-height:1}
+.panel h3{margin:4px 44px 2px 0;font-size:17px}
+.ev{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.ev .lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px}
+.ev pre{margin:0;font:inherit;font-size:14px;white-space:pre-wrap;background:rgba(127,127,127,.07);padding:10px;border-radius:9px;border:1px solid var(--line)}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.kv span:first-child{color:var(--muted)}
+.hidden{display:none !important}
+footer{margin-top:30px;text-align:center;color:var(--muted);font-size:12.5px}
+.hint{font-size:12.5px;color:var(--muted);margin:6px 0 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="#1f5eff"/>
+      <path d="M9 22V10h6.2c2.6 0 4.1 1.2 4.1 3.1 0 1.3-.7 2.2-1.9 2.6 1.6.3 2.6 1.4 2.6 3 0 2.1-1.7 3.3-4.5 3.3H9zm3-7.2h2.6c1.1 0 1.7-.5 1.7-1.3s-.6-1.2-1.7-1.2H12v2.5zm0 4.9h3c1.2 0 1.8-.5 1.8-1.4 0-.9-.6-1.3-1.8-1.3h-3v2.7z" fill="#fff"/>
+      <circle cx="24" cy="23" r="4" fill="#fff"/><path d="m22.2 23 1.3 1.4 2.4-2.6" stroke="#1f5eff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1>Bidday — the post-bid award chaser</h1>
+    <span class="demo">Demo data</span>
+  </div>
+  <p class="tag">Bid day was six weeks ago. Where did your quotes go?</p>
+</header>
+
+<!-- SECTION 1 -->
+<section>
+  <div class="sec-head"><span class="step">1 · Before</span></div>
+  <div class="card" id="beforeCard">
+    <button class="collapse-btn" id="collapseBtn" aria-expanded="true" aria-controls="beforeBody">
+      <h2>What the agency has today</h2>
+      <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div id="beforeBody">
+      <div class="xl-wrap">
+        <table class="xl">
+          <thead><tr>
+            <th class="rownum"></th><th>Job</th><th>Bid Date</th><th>Contractor Quoted</th>
+            <th>Our Equipment</th><th>Quoted $</th><th>Status</th><th>Last Touched</th>
+          </tr></thead>
+          <tbody id="xlBody"></tbody>
+        </table>
+      </div>
+      <div class="cap"><b>9 quotes, $2.4M, no recorded outcome.</b> Average 47 days since anyone touched them. Last saved by dave.k — <i>quote_log_FINAL_v7(1).xlsx</i></div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 2 -->
+<section>
+  <div class="sec-head"><span class="step">2 · The agent</span></div>
+  <div class="card">
+    <div class="runbar">
+      <button class="runbtn" id="runBtn">Run Bidday on these 12 quotes</button>
+      <div class="runsub" id="runSub">Drafts the chase emails, reads the replies, checks public award notices. Simulated — nothing is sent.</div>
+      <ul class="log" id="log"></ul>
+    </div>
+    <div id="results" class="hidden" style="border-top:1px solid var(--line);padding:14px">
+      <div class="cols">
+        <div>
+          <p class="subh">What came back</p>
+          <div id="msgs"></div>
+        </div>
+        <div>
+          <p class="subh">Draft outbound · 1 of 6 awaiting approval</p>
+          <div class="mail">
+            <div class="hd">To <b>mike.ruiz@vancemech.com</b> · Re: Lincoln MS Addition — 4x RTU 25-ton ($212,500)</div>
+            <div class="body" id="mailBody">Hi Mike — we quoted the 4 RTUs on Lincoln MS back on 10/22. Did the district award yet, and are you still holding our Daikin number? Happy to re-issue if the scope moved.
+
+— Dave</div>
+            <textarea id="mailEdit" class="hidden" aria-label="Edit draft email"></textarea>
+            <div class="acts" id="mailActs">
+              <button class="btn pri" id="sendBtn">Approve &amp; send</button>
+              <button class="btn" id="editBtn">Edit</button>
+            </div>
+            <div class="sent hidden" id="sentNote">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5.5 5.5L20 7"/></svg>
+              Sent 7:04 AM · follow-up set for 12/16 (demo)
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3 -->
+<section id="afterSec" class="hidden">
+  <div class="sec-head"><span class="step">3 · After</span><h2>Every quote has an outcome</h2></div>
+  <div class="tiles">
+    <div class="tile"><div class="k">Outcomes recovered</div><div class="v">7 of 9</div><div class="n">open quotes now resolved</div></div>
+    <div class="tile alert"><div class="k">Revenue at risk found</div><div class="v">$684,000</div><div class="n">substitution nobody logged</div></div>
+    <div class="tile"><div class="k">Should have a PO by now</div><div class="v">2 jobs</div><div class="n">$531,000 awaiting release</div></div>
+  </div>
+  <p class="hint">Tap a card for its evidence trail. Swipe the board sideways on mobile.</p>
+  <div class="board" id="board"></div>
+</section>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="side" role="dialog" aria-modal="true" aria-label="Evidence trail">
+  <button class="x" id="closeSide" aria-label="Close">×</button>
+  <div id="sideContent"></div>
+</aside>
+
+<script>
+(function(){
+  "use strict";
+
+  var JOBS = [
+    {id:"mercy", job:"Mercy Regional — Chiller Plant Replacement", bid:"11/03/26", gc:"Kirby Mechanical", eq:"2x 400-ton centrifugal + CT", amt:684000, status:"OPEN", touched:"11/04/26", stale:53,
+     col:"lost", reason:"value-engineered to York by the ESCO",
+     ev:{type:"Contractor reply · Kirby Mechanical", who:"dave@kirbymech.com", when:"12/22/26 4:12 PM",
+         text:"Dave —\n\nWe got Mercy, award came through last week. But the ESCO value-engineered to York on the chillers, sorry. Cooling towers are still up in the air, I'll let you know.\n\n— Kirby",
+         parse:"AWARDED · WE LOST · substitution: York · confidence: high"}},
+    {id:"lincoln", job:"Lincoln MS Addition", bid:"10/22/26", gc:"Vance Mechanical", eq:"4x RTU 25-ton", amt:212500, status:"OPEN", touched:"10/23/26", stale:65,
+     col:"await", reason:"", sub:"recheck 12/16 · board meets 12/15",
+     ev:{type:"Contractor reply · Vance Mechanical", who:"mike.ruiz@vancemech.com", when:"12/23/26 8:41 AM",
+         text:"Still waiting on the district, board meets 12/15. Your number is still in our carry.",
+         parse:"STILL OPEN · recheck 12/16 · confidence: high"}},
+    {id:"harbor", job:"Harbor Point Apartments", bid:"11/17/26", gc:"Delta Air Systems", eq:"AHU + VRF", amt:398000, status:"OPEN", touched:"11/18/26", stale:39,
+     col:"await", reason:"", sub:"owner financing review",
+     ev:{type:"Contractor reply · Delta Air Systems", who:"r.okafor@deltaairsystems.com", when:"12/23/26 11:02 AM",
+         text:"Owner pushed the award to January, financing review. Nothing's changed on scope — hold your VRF pricing if you can.",
+         parse:"STILL OPEN · recheck 01/12 · confidence: medium"}},
+    {id:"northgate", job:"Northgate Logistics Center", bid:"09/29/26", gc:"Trammel Industrial", eq:"6x RTU 40-ton + exhaust", amt:341000, status:"OPEN", touched:"10/30/26", stale:58,
+     col:"po", reason:"", sub:"PO expected · 18 days past normal",
+     ev:{type:"Public award notice", who:"County purchasing portal (PDF)", when:"Posted 11/12/26",
+         text:"Notice of Award — Northgate Logistics Center, Phase 2 Mechanical.\nAwarded to Trammel Industrial Contractors, $2,780,000.\n(source: county procurement portal, award_notice_1142.pdf)",
+         parse:"AWARDED · PO EXPECTED · confidence: high · our quote still live with the winning GC"}},
+    {id:"stanne", job:"St. Anne's Surgery Center", bid:"10/09/26", gc:"Pellman Mechanical", eq:"2x AHU 20,000 cfm + DOAS", amt:276000, status:"OPEN", touched:"10/12/26", stale:76,
+     col:"lost", reason:"contractor not awarded",
+     ev:{type:"Contractor reply · Pellman Mechanical", who:"j.pell@pellmanmech.com", when:"12/22/26 6:55 PM",
+         text:"We didn't get it — went to Hartwell at about 4% under us. Appreciate the quote, next one.",
+         parse:"AWARDED TO OTHERS · WE LOST · reason: contractor not awarded · confidence: high"}},
+    {id:"fairview", job:"Fairview WWTP Pump Station", bid:"10/15/26", gc:"Hensel Phelps Construction", eq:"Process pumps + VFD package", amt:189500, status:"OPEN", touched:"10/16/26", stale:72,
+     col:"po", reason:"", sub:"Notice of Award 11/26/26",
+     ev:{type:"Public award notice", who:"City procurement portal (PDF)", when:"Posted 11/26/26",
+         text:"Fairview WWTP Pump Station — Notice of Award posted 11/26/26.\nHensel Phelps Construction, $4,100,000.\n(source: city procurement portal, PDF)",
+         parse:"AWARDED · PO EXPECTED · confidence: high"}},
+    {id:"bluebird", job:"Bluebird Foods Cold Storage", bid:"11/10/26", gc:"Arctic Line Refrigeration", eq:"Ammonia condensers + AHU", amt:452000, status:"OPEN", touched:"11/11/26", stale:46,
+     col:"await", reason:"", sub:"second round of pricing 01/08",
+     ev:{type:"Contractor reply · Arctic Line Refrigeration", who:"estimating@arcticline.com", when:"12/23/26 9:18 AM",
+         text:"Project is real but they rebid the refrigeration package. Second round of pricing due 01/08. Want us to carry you again?",
+         parse:"STILL OPEN · rebid · recheck 01/08 · confidence: high"}},
+    {id:"riverside", job:"Riverside HS Boiler Replacement", bid:"09/24/26", gc:"Tom Beltran Mechanical", eq:"3x condensing boiler 3,000 MBH", amt:164000, status:"OPEN", touched:"10/20/26", stale:68,
+     col:"await", reason:"", sub:"ESCALATE · call Tom",
+     ev:{type:"No reply", who:"tom@beltranmech.com", when:"Attempts 12/19 and 12/23",
+         text:"No reply after 2 attempts. Mailbox active, no bounce. Last human contact 10/20/26.",
+         parse:"ESCALATE · call Tom · confidence: n/a"}},
+    {id:"catalyst", job:"Catalyst Data Hall 2", bid:"11/05/26", gc:"Meridian Critical Systems", eq:"CRAH units + dry coolers", amt:815000, status:"QUOTED", touched:"12/18/26", stale:9,
+     col:"quoted", reason:"", sub:"bids due 01/14/27",
+     ev:{type:"Pre-bid", who:"Bidday watch", when:"12/18/26",
+         text:"Bids not yet due — package opens 01/14/27. No chase needed; Bidday will start the award watch the day after bid.",
+         parse:"QUOTED · awaiting bid day"}},
+    {id:"meadow", job:"Meadow Creek Hotel", bid:"11/19/26", gc:"Sun Valley Mechanical", eq:"PTAC 120 units + makeup air", amt:198000, status:"QUOTED", touched:"12/15/26", stale:12,
+     col:"quoted", reason:"", sub:"bids due 01/06/27",
+     ev:{type:"Pre-bid", who:"Bidday watch", when:"12/15/26",
+         text:"Scope re-issued by the architect 12/15. Bid date moved to 01/06/27. Quote still current.",
+         parse:"QUOTED · awaiting bid day"}},
+    {id:"pine", job:"Pine Ridge Senior Living", bid:"10/27/26", gc:"Calloway Brothers", eq:"VRF + ERV package", amt:243000, status:"OPEN", touched:"10/28/26", stale:60,
+     col:"dead", reason:"project shelved — owner pulled funding",
+     ev:{type:"Contractor reply · Calloway Brothers", who:"b.calloway@callowaybros.com", when:"12/22/26 3:30 PM",
+         text:"Owner pulled funding in November, whole thing is shelved. They say 2028 but I wouldn't hold the quote.",
+         parse:"DEAD · project shelved · confidence: high"}},
+    {id:"allied", job:"Allied Plastics Plant Expansion", bid:"10/02/26", gc:"Kirby Mechanical", eq:"Process chiller 250-ton", amt:157000, status:"OPEN", touched:"11/02/26", stale:55,
+     col:"lost", reason:"value-engineered to a packaged air-cooled unit",
+     ev:{type:"Contractor reply · Kirby Mechanical", who:"dave@kirbymech.com", when:"12/22/26 4:14 PM",
+         text:"Allied went packaged air-cooled to save first cost. Our scope dropped out with it.",
+         parse:"AWARDED · WE LOST · substitution: packaged air-cooled · confidence: medium"}}
+  ];
+
+  var money = function(n){ return "$" + n.toLocaleString("en-US"); };
+  var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); };
+
+  /* ---- Section 1 table ---- */
+  try{
+    var tb = document.getElementById("xlBody"), rows = "";
+    JOBS.forEach(function(j,i){
+      var staleCls = j.stale >= 30 ? " class=\"stale\"" : "";
+      rows += "<tr><td class=\"rownum\">" + (i+2) + "</td><td>" + esc(j.job) + "</td><td>" + j.bid +
+        "</td><td>" + esc(j.gc) + "</td><td>" + esc(j.eq) + "</td><td>" + money(j.amt) +
+        "</td><td class=\"" + (j.status === "OPEN" ? "st-open" : "") + "\">" + j.status +
+        "</td><td" + staleCls + ">" + j.touched + (j.stale >= 30 ? " (" + j.stale + "d)" : "") + "</td></tr>";
+    });
+    tb.innerHTML = rows;
+  }catch(e){}
+
+  /* ---- Collapse ---- */
+  var cBtn = document.getElementById("collapseBtn"), cBody = document.getElementById("beforeBody"), cCard = document.getElementById("beforeCard");
+  cBtn.addEventListener("click", function(){
+    var open = cBody.classList.toggle("hidden") === false;
+    cCard.classList.toggle("collapsed", !open);
+    cBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  /* ---- Section 2 run ---- */
+  var STEPS = ["Drafting 9 award-status emails…","3 contractor replies parsed…","Checking 4 public award portals…","Done."];
+  var MSGS = [
+    {from:"Kirby Mechanical · Dave Kirby", meta:"Reply · 12/22/26 · re: Mercy Regional",
+     q:"We got Mercy — but the ESCO value-engineered to York on the chillers, sorry Dave",
+     badge:"AWARDED · WE LOST · substitution: York", cls:"b-lost"},
+    {from:"Vance Mechanical · Mike Ruiz", meta:"Reply · 12/23/26 · re: Lincoln MS Addition",
+     q:"Still waiting on the district, board meets 12/15",
+     badge:"STILL OPEN · recheck 12/16", cls:"b-open"},
+    {from:"City procurement portal", meta:"Public notice · scanned 12/23/26",
+     q:"Fairview WWTP Pump Station — Notice of Award posted 11/26/26, Hensel Phelps Construction, $4.1M (source: city procurement portal, PDF)",
+     badge:"AWARDED · PO EXPECTED · confidence: high", cls:"b-po"},
+    {from:"Tom Beltran Mechanical", meta:"Riverside HS Boiler Replacement · 2 attempts",
+     q:"No reply after 2 attempts",
+     badge:"ESCALATE · call Tom", cls:"b-esc"}
+  ];
+
+  var runBtn = document.getElementById("runBtn"), logEl = document.getElementById("log"),
+      results = document.getElementById("results"), after = document.getElementById("afterSec"),
+      runSub = document.getElementById("runSub"), timers = [];
+
+  function renderMsgs(){
+    var h = "";
+    MSGS.forEach(function(m){
+      h += "<div class=\"msg\"><div class=\"from\">" + esc(m.from) + "</div><div class=\"meta\">" + esc(m.meta) +
+           "</div><div class=\"quote\">“" + esc(m.q) + "”</div><span class=\"badge " + m.cls + "\">" + esc(m.badge) + "</span></div>";
+    });
+    document.getElementById("msgs").innerHTML = h;
+  }
+
+  runBtn.addEventListener("click", function(){
+    if (runBtn.disabled) return;
+    runBtn.disabled = true;
+    runBtn.textContent = "Running…";
+    runSub.textContent = "Simulated agent run over the 12 rows above.";
+    logEl.innerHTML = "";
+    results.classList.add("hidden");
+    after.classList.add("hidden");
+    timers.forEach(clearTimeout); timers = [];
+
+    STEPS.forEach(function(txt, i){
+      var li = document.createElement("li");
+      li.innerHTML = "<span class=\"spin\"></span><span>" + esc(txt) + "</span>";
+      logEl.appendChild(li);
+      timers.push(setTimeout(function(){ li.classList.add("on"); }, i * 800 + 60));
+      timers.push(setTimeout(function(){
+        var s = li.querySelector(".spin");
+        if (s) s.outerHTML = "<svg class=\"tick\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#136f3c\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4 12 5.5 5.5L20 7\"/></svg>";
+      }, i * 800 + 740));
+    });
+
+    timers.push(setTimeout(function(){
+      renderMsgs();
+      renderBoard();
+      results.classList.remove("hidden");
+      after.classList.remove("hidden");
+      runBtn.textContent = "Run again";
+      runBtn.disabled = false;
+      runSub.textContent = "Run complete · 7 of 9 open quotes resolved. Nothing was actually sent.";
+      results.scrollIntoView({behavior:"smooth", block:"start"});
+    }, STEPS.length * 800 + 400));
+  });
+
+  /* ---- Mail actions ---- */
+  var mailBody = document.getElementById("mailBody"), mailEdit = document.getElementById("mailEdit"),
+      sendBtn = document.getElementById("sendBtn"), editBtn = document.getElementById("editBtn"),
+      mailActs = document.getElementById("mailActs"), sentNote = document.getElementById("sentNote");
+
+  editBtn.addEventListener("click", function(){
+    if (mailEdit.classList.contains("hidden")){
+      mailEdit.value = mailBody.textContent;
+      mailEdit.classList.remove("hidden");
+      mailBody.classList.add("hidden");
+      editBtn.textContent = "Save draft";
+      mailEdit.focus();
+    } else {
+      var v = mailEdit.value.trim();
+      if (!v){
+        runSub.textContent = runSub.textContent;
+        editBtn.textContent = "Save draft";
+        mailEdit.setAttribute("placeholder","Email can't be empty — write a line first.");
+        mailEdit.focus();
+        return;
+      }
+      mailBody.textContent = v;
+      mailEdit.classList.add("hidden");
+      mailBody.classList.remove("hidden");
+      editBtn.textContent = "Edit";
+    }
+  });
+
+  sendBtn.addEventListener("click", function(){
+    var text = mailEdit.classList.contains("hidden") ? mailBody.textContent : mailEdit.value;
+    if (!text.trim()){
+      mailEdit.setAttribute("placeholder","Email can't be empty — write a line first.");
+      mailEdit.focus();
+      return;
+    }
+    mailActs.classList.add("hidden");
+    sentNote.classList.remove("hidden");
+  });
+
+  /* ---- Section 3 board ---- */
+  var COLS = [
+    {key:"quoted", title:"Quoted (awaiting bid)", color:"#8a93a3"},
+    {key:"await",  title:"Awaiting award",        color:"#c9941f"},
+    {key:"po",     title:"Awarded — PO expected", color:"#2f9e63"},
+    {key:"lost",   title:"Awarded — we lost",     color:"#d2473a"},
+    {key:"dead",   title:"Dead",                  color:"#6b7280"}
+  ];
+
+  function renderBoard(){
+    var board = document.getElementById("board"), h = "";
+    COLS.forEach(function(c){
+      var items = JOBS.filter(function(j){ return j.col === c.key; });
+      var total = items.reduce(function(a,b){ return a + b.amt; }, 0);
+      h += "<div class=\"col\"><h3><span class=\"dot\" style=\"background:" + c.color + "\"></span>" + esc(c.title) + "</h3>" +
+           "<div class=\"cnt\">" + items.length + " job" + (items.length === 1 ? "" : "s") + " · " + money(total) + "</div>";
+      if (!items.length){
+        h += "<div class=\"cnt\" style=\"padding:8px 2px\">Nothing here.</div>";
+      }
+      items.forEach(function(j){
+        h += "<button class=\"jc\" data-id=\"" + j.id + "\"><div class=\"t\">" + esc(j.job) + "</div>" +
+             "<div class=\"d\">" + money(j.amt) + "</div>" +
+             (j.reason ? "<div class=\"r\">" + esc(j.reason) + "</div>" : "") +
+             (j.sub ? "<div class=\"s\">" + esc(j.sub) + "</div>" : "") +
+             "</button>";
+      });
+      h += "</div>";
+    });
+    board.innerHTML = h;
+    Array.prototype.forEach.call(board.querySelectorAll(".jc"), function(b){
+      b.addEventListener("click", function(){ openSide(b.getAttribute("data-id")); });
+    });
+  }
+
+  /* ---- Side panel ---- */
+  var side = document.getElementById("side"), scrim = document.getElementById("scrim"),
+      sideContent = document.getElementById("sideContent");
+
+  function openSide(id){
+    var j = null;
+    for (var i = 0; i < JOBS.length; i++){ if (JOBS[i].id === id) j = JOBS[i]; }
+    if (!j){
+      sideContent.innerHTML = "<h3>Not found</h3><p class=\"hint\">We couldn't load that job's evidence. Try another card.</p>";
+    } else {
+      var colTitle = "";
+      COLS.forEach(function(c){ if (c.key === j.col) colTitle = c.title; });
+      sideContent.innerHTML =
+        "<h3>" + esc(j.job) + "</h3>" +
+        "<div class=\"kv\"><span>Status</span><span><b>" + esc(colTitle) + "</b></span></div>" +
+        "<div class=\"kv\"><span>Quoted</span><span>" + money(j.amt) + "</span></div>" +
+        "<div class=\"kv\"><span>Contractor</span><span>" + esc(j.gc) + "</span></div>" +
+        "<div class=\"kv\"><span>Equipment</span><span style=\"text-align:right\">" + esc(j.eq) + "</span></div>" +
+        "<div class=\"kv\"><span>Bid date</span><span>" + j.bid + "</span></div>" +
+        (j.reason ? "<div class=\"kv\"><span>Reason</span><span style=\"text-align:right;color:var(--red)\">" + esc(j.reason) + "</span></div>" : "") +
+        "<div class=\"ev\"><div class=\"lbl\">Evidence · " + esc(j.ev.type) + "</div>" +
+        "<div class=\"cnt\" style=\"font-size:12.5px;color:var(--muted);margin-bottom:6px\">" + esc(j.ev.who) + " · " + esc(j.ev.when) + "</div>" +
+        "<pre>" + esc(j.ev.text) + "</pre>" +
+        "<div class=\"lbl\" style=\"margin-top:12px\">Bidday parse</div>" +
+        "<span class=\"badge " + (j.col === "lost" ? "b-lost" : j.col === "po" ? "b-po" : j.col === "dead" ? "b-esc" : "b-open") + "\">" + esc(j.ev.parse) + "</span></div>";
+    }
+    side.classList.add("on");
+    scrim.classList.add("on");
+  }
+  function closeSide(){ side.classList.remove("on"); scrim.classList.remove("on"); }
+  document.getElementById("closeSide").addEventListener("click", closeSide);
+  scrim.addEventListener("click", closeSide);
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeSide(); });
+})();
+</script>
+</body>
+</html>

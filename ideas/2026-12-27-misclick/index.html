@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misclick — what your app sounds like to an agent</title>
+<style>
+:root{
+  --bg:#0b0d10; --panel:#13171c; --panel2:#171c22; --line:#242b33;
+  --text:#e9edf2; --muted:#8b96a3; --red:#ff4d4d; --redsoft:#2a1416;
+  --green:#2fd27a; --greensoft:#0f2419; --accent:#e9edf2;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f4f6f8; --panel:#ffffff; --panel2:#f7f9fb; --line:#dfe4ea;
+    --text:#10151b; --muted:#5f6b78; --red:#d4232c; --redsoft:#fdecec;
+    --green:#117a46; --greensoft:#e7f7ee; --accent:#10151b;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; line-height:1.45;
+}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+header.top{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:12px 0 18px;border-bottom:1px solid var(--line);margin-bottom:22px;
+}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.02em}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block}
+.tagline{color:var(--muted);font-size:13px}
+.demo-tag{
+  margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line);
+  padding:3px 8px;border-radius:999px;white-space:nowrap;
+}
+h1{font-size:26px;line-height:1.2;letter-spacing:-.02em;margin:0 0 14px}
+@media(min-width:640px){h1{font-size:34px}}
+.sub{color:var(--muted);font-size:13px;margin:10px 0 0}
+.center{text-align:center}
+.inputrow{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+@media(min-width:560px){.inputrow{flex-direction:row}}
+input[type=url],input[type=text]{
+  flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);color:var(--text);
+  border-radius:12px;padding:16px 14px;font-size:16px;font-family:inherit;
+}
+input:focus{outline:2px solid var(--red);outline-offset:1px}
+button{font-family:inherit;font-size:16px;cursor:pointer}
+.btn{
+  background:var(--red);color:#fff;border:0;border-radius:12px;padding:16px 22px;
+  font-weight:650;min-height:52px;
+}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.chip{
+  background:var(--panel);border:1px solid var(--line);color:var(--muted);
+  border-radius:999px;padding:10px 14px;font-size:13px;min-height:42px;
+}
+.chip:hover{color:var(--text);border-color:var(--red)}
+.hidden{display:none !important}
+/* scanning */
+.scan{min-height:300px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.scanline{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted);opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+.scanline.on{opacity:1;transform:none;color:var(--text)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--red);animation:sp .7s linear infinite;flex:none}
+.tick{color:var(--green);flex:none;width:14px;text-align:center}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+/* result */
+.headline{font-size:24px;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+@media(min-width:640px){.headline{font-size:30px}}
+.headline em{font-style:normal;color:var(--red)}
+.scanned{font-size:13px;color:var(--muted);margin:0 0 16px;word-break:break-all}
+.bar{height:12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8a3d,var(--red));transition:width 1s ease}
+.barlabel{display:flex;justify-content:space-between;font-size:13px;margin-top:8px;color:var(--muted)}
+.barlabel b{color:var(--red)}
+h2.sec{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:32px 0 12px;font-weight:650}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--red);
+  border-radius:14px;padding:16px;margin-bottom:12px;
+}
+.card.good{border-left-color:var(--green)}
+.said{display:flex;gap:10px;align-items:flex-start}
+.said svg{flex:none;margin-top:4px}
+.quote{font-size:20px;font-weight:650;letter-spacing:-.01em;margin:0}
+@media(min-width:640px){.quote{font-size:23px}}
+.verdict{
+  display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;
+  padding:3px 8px;border-radius:6px;margin:10px 0 8px;
+}
+.v-bad{background:var(--redsoft);color:var(--red)}
+.v-good{background:var(--greensoft);color:var(--green)}
+.what{margin:0;font-size:14.5px;color:var(--text);opacity:.9}
+.fix{
+  margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);
+  font-size:14px;color:var(--muted);
+}
+.fix b{color:var(--green);font-weight:650}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:5px}
+/* table */
+.toggle{
+  width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);
+  color:var(--text);border-radius:12px;padding:15px 14px;display:flex;align-items:center;gap:10px;min-height:52px;
+}
+.toggle .arw{margin-left:auto;color:var(--muted);transition:transform .2s}
+.toggle[aria-expanded="true"] .arw{transform:rotate(90deg)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:13.5px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:var(--panel2);position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.pill{font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.p-clear{background:var(--greensoft);color:var(--green)}
+.p-bad{background:var(--redsoft);color:var(--red)}
+.none{color:var(--red);font-style:italic}
+/* share card */
+.sharecard{
+  margin-top:14px;background:#0b0d10;color:#e9edf2;border:1px solid #242b33;border-radius:16px;
+  aspect-ratio:1200/630;padding:5%;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
+}
+.sc-dom{font-size:clamp(11px,2.1vw,15px);color:#8b96a3;letter-spacing:.06em;text-transform:uppercase}
+.sc-q{font-size:clamp(22px,6.4vw,54px);font-weight:750;letter-spacing:-.03em;margin:2% 0 0;line-height:1.05}
+.sc-sub{color:#ff4d4d;font-size:clamp(12px,2.8vw,22px);font-weight:600;margin-top:2%}
+.sc-bar{height:clamp(6px,1.4vw,12px);border-radius:999px;background:#1d242c;overflow:hidden;margin-top:3%}
+.sc-bar>i{display:block;height:100%;width:78%;background:linear-gradient(90deg,#ff8a3d,#ff4d4d)}
+.sc-foot{display:flex;justify-content:space-between;font-size:clamp(10px,2vw,15px);color:#8b96a3;margin-top:2%}
+/* hook */
+.panelmuted{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.diff{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:8px 10px;border-radius:8px;margin-top:8px}
+.diff.add{background:var(--redsoft);color:var(--red)}
+.diff.fixed{background:var(--greensoft);color:var(--green)}
+label.check{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px;color:var(--muted);cursor:pointer;min-height:44px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+.linkbtn{background:none;border:0;color:var(--red);font-weight:650;padding:14px 0;text-align:left;font-size:15px}
+.wall li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.wall{list-style:none;margin:10px 0 0;padding:0}
+.wall li:last-child{border-bottom:0}
+.score{font-variant-numeric:tabular-nums;font-weight:700;flex:none}
+.s-hi{color:var(--red)} .s-mid{color:#e8a33d}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
+  background:var(--text);color:var(--bg);padding:12px 18px;border-radius:999px;font-size:14px;font-weight:600;
+  opacity:0;pointer-events:none;transition:.25s;z-index:30;
+}
+.toast.on{opacity:1;transform:translateX(-50%)}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;text-align:center}
+.err{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
+.row-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo"><span class="dot"></span>Misclick</div>
+    <div class="tagline">hears your app the way an agent does</div>
+    <div class="demo-tag">Demo data</div>
+  </header>
+
+  <!-- SCREEN 1 -->
+  <section id="s1">
+    <div class="center">
+      <h1>What does your app sound like to an agent?</h1>
+      <div class="inputrow">
+        <input id="url" type="url" value="https://acme-notes.app/dashboard" aria-label="Page URL" spellcheck="false">
+        <button class="btn" id="listen">Listen</button>
+      </div>
+      <p class="sub">We read your page the way ChatGPT Skydive does — then say the five things a user would say out loud.</p>
+      <div class="err" id="err" role="alert"></div>
+      <div class="chips">
+        <button class="chip" data-u="https://acme-notes.app">acme-notes.app</button>
+        <button class="chip" data-u="https://paygrid.io/pricing">paygrid.io/pricing</button>
+        <button class="chip" data-u="https://lumen-crm.com/settings">lumen-crm.com/settings</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section id="s2" class="hidden">
+    <div class="scan" id="scan"></div>
+  </section>
+
+  <!-- SCREEN 3 -->
+  <section id="s3" class="hidden">
+    <h2 class="headline"><em>4 of your 5</em> most likely voice commands are ambiguous.</h2>
+    <p class="scanned" id="scanned"></p>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="barlabel"><span><b>Misclick Risk: 78 — High</b></span><span>0 — 100</span></div>
+
+    <h2 class="sec">The commands</h2>
+    <div id="cards"></div>
+
+    <h2 class="sec">The controls</h2>
+    <button class="toggle" id="tbtn" aria-expanded="false" aria-controls="tbl">
+      <span>See all 34 controls</span><span class="arw">›</span>
+    </button>
+    <div id="tbl" class="tablewrap hidden">
+      <table>
+        <thead><tr><th>Visible text</th><th>Accessible name</th><th>Role</th><th>Verdict</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <h2 class="sec">Share</h2>
+    <div class="row-actions">
+      <button class="btn" id="copycard">Copy my card</button>
+      <button class="btn ghost" id="again">Scan another page</button>
+    </div>
+    <div id="cardbox" class="hidden">
+      <div class="sharecard">
+        <div class="sc-dom" id="scdom">acme-notes.app</div>
+        <div>
+          <p class="sc-q">“Click Continue”</p>
+          <div class="sc-sub">3 of your buttons answer to this</div>
+          <div class="sc-bar"><i></i></div>
+        </div>
+        <div class="sc-foot"><span>Misclick Risk 78 — High</span><span>misclick.app</span></div>
+      </div>
+    </div>
+
+    <h2 class="sec">Since last time</h2>
+    <div class="panelmuted">
+      <div style="font-size:14px">Last scanned 7 days ago. Since then: <b>2 new controls, 1 new collision.</b></div>
+      <div class="diff add">+ NEW &nbsp;Button “Try the beta” duplicates “Try it free”</div>
+      <div class="diff fixed">✓ FIXED &nbsp;Save button now has a name</div>
+      <label class="check"><input type="checkbox" id="weekly"> Recheck weekly and email me the diff</label>
+    </div>
+
+    <button class="linkbtn" id="wallbtn" aria-expanded="false" aria-controls="wall">This week’s worst collisions →</button>
+    <div id="wall" class="panelmuted hidden">
+      <div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Anonymised · last 7 days</div>
+      <ul class="wall" id="walllist"></ul>
+    </div>
+  </section>
+
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+
+  var BUBBLE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.9 9.9 0 0 1-3.6-.7L3 21l1.9-4.8A8.4 8.4 0 1 1 21 11.5z"/></svg>';
+
+  var COMMANDS=[
+    {q:"Click Continue",bad:true,
+     what:"3 controls answer to this: <b>Continue</b> (footer, primary), <b>Continue with Google</b> (auth modal), <b>Continue reading</b> (blog teaser). An agent picks the first one it sees.",
+     fix:"Rename the footer one to “Continue to billing”."},
+    {q:"Save my note",bad:true,
+     what:"The save control is an icon-only button with no accessible name. To an agent it reads: <code>button</code>. Nothing to match “save”.",
+     fix:"Add <code>aria-label=\"Save note\"</code>."},
+    {q:"Close this",bad:true,
+     what:"4 controls have the accessible name “×”. Nothing distinguishes the modal close from the three toast dismissers.",
+     fix:"<code>aria-label=\"Close upgrade dialog\"</code>."},
+    {q:"Upgrade to Pro",bad:true,
+     what:"The visible text says “Upgrade to Pro”. The accessible name says <code>cta-primary-2</code>. An agent listening for your own words will not find them.",
+     fix:"Remove the aria-label; let the visible text be the name."},
+    {q:"Open settings",bad:false,
+     what:"Exactly one match: <code>link</code>, “Open settings”. An agent gets this right first try.",
+     fix:"Nothing to do. This is what the other four should look like."}
+  ];
+
+  var ROWS=[
+    ["Continue","Continue","button","Duplicate"],
+    ["Continue with Google","Continue with Google","button","Duplicate"],
+    ["Continue reading","Continue reading","link","Duplicate"],
+    ["(icon only)","—","button","Unnamed"],
+    ["×","×","button","Duplicate"],
+    ["×","×","button","Duplicate"],
+    ["Upgrade to Pro","cta-primary-2","button","Mismatch"],
+    ["(search field)","—","textbox","Unnamed"],
+    ["Learn more","Learn more","link","Duplicate"],
+    ["Learn more","Learn more","link","Duplicate"],
+    ["Open settings","Open settings","link","Clear"],
+    ["Delete","Delete","button","Clear"],
+    ["Acme logo","acme","link","Clear"]
+  ];
+
+  var WALL=[
+    ["a YC-backed CRM: 6 buttons named “View”",91],
+    ["a billing dashboard: “Continue” appears 4×",88],
+    ["an AI notetaker: primary CTA has no accessible name",85],
+    ["a hiring tool: 9 controls named “×”",82],
+    ["a dev-tools console: “Run” means 3 different things",79],
+    ["a scheduling app: visible “Book” / name “btn-7”",74],
+    ["an analytics suite: 5 unlabelled icon buttons in the header",71],
+    ["a design handoff tool: “Share” duplicated in modal + toolbar",66]
+  ];
+
+  var SCAN=["Rendering page…","Reading 34 controls…","Writing the sentences a user would say…","Checking for collisions…"];
+
+  var domain="acme-notes.app", full="https://acme-notes.app/dashboard";
+
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("on");
+    clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove("on");},1900);
+  }
+
+  function parseDomain(v){
+    v=(v||"").trim();
+    if(!v) return null;
+    if(!/^https?:\/\//i.test(v)) v="https://"+v;
+    var m=/^https?:\/\/([^\/\s?#]+)/i.exec(v);
+    if(!m) return null;
+    var host=m[1].replace(/^www\./i,"");
+    if(host.indexOf(".")===-1||/\s/.test(host)) return null;
+    return {host:host,full:v};
+  }
+
+  function show(id){
+    ["s1","s2","s3"].forEach(function(s){ $(s).classList.toggle("hidden", s!==id); });
+    window.scrollTo(0,0);
+  }
+
+  function renderCards(){
+    var h="";
+    COMMANDS.forEach(function(c){
+      h+='<div class="card'+(c.bad?"":" good")+'">'
+       + '<div class="said">'+BUBBLE+'<p class="quote">“'+c.q+'”</p></div>'
+       + '<span class="verdict '+(c.bad?"v-bad":"v-good")+'">'+(c.bad?"AMBIGUOUS":"CLEAR")+'</span>'
+       + '<p class="what">'+c.what+'</p>'
+       + '<div class="fix"><b>Fix:</b> '+c.fix+'</div></div>';
+    });
+    $("cards").innerHTML=h;
+  }
+
+  function renderTable(){
+    var order={Duplicate:0,Unnamed:1,Mismatch:2,Clear:3};
+    var rows=ROWS.slice().sort(function(a,b){return order[a[3]]-order[b[3]];});
+    var h="";
+    rows.forEach(function(r){
+      var good=r[3]==="Clear";
+      var nm=r[1]==="—"?'<span class="none">no name</span>':r[1];
+      h+="<tr><td>"+r[0]+'</td><td class="mono">'+nm+'</td><td class="mono">'+r[2]
+       +'</td><td><span class="pill '+(good?"p-clear":"p-bad")+'">'+r[3]+"</span></td></tr>";
+    });
+    $("tbody").innerHTML=h;
+  }
+
+  function renderWall(){
+    var h="";
+    WALL.forEach(function(w){
+      h+="<li><span>"+w[0]+'</span><span class="score '+(w[1]>=80?"s-hi":"s-mid")+'">'+w[1]+"</span></li>";
+    });
+    $("walllist").innerHTML=h;
+  }
+
+  function runScan(){
+    show("s2");
+    var box=$("scan"); box.innerHTML="";
+    var els=SCAN.map(function(t){
+      var d=document.createElement("div");
+      d.className="scanline";
+      d.innerHTML='<span class="spin"></span><span>'+t+"</span>";
+      box.appendChild(d); return d;
+    });
+    els.forEach(function(d,i){
+      setTimeout(function(){
+        d.classList.add("on");
+        if(i>0){ els[i-1].querySelector(".spin").outerHTML='<span class="tick">✓</span>'; }
+      }, i*480);
+    });
+    setTimeout(function(){
+      var s=els[els.length-1].querySelector(".spin");
+      if(s) s.outerHTML='<span class="tick">✓</span>';
+    }, SCAN.length*480+300);
+    setTimeout(showResult, 2100);
+  }
+
+  function showResult(){
+    $("scanned").textContent="Scanned "+full+" · 34 controls · demo data";
+    $("scdom").textContent=domain;
+    show("s3");
+    $("barfill").style.width="0%";
+    setTimeout(function(){ $("barfill").style.width="78%"; },80);
+  }
+
+  function start(v){
+    var p=parseDomain(v);
+    if(!p){ $("err").textContent="That doesn’t look like a URL. Try acme-notes.app"; return; }
+    $("err").textContent="";
+    domain=p.host; full=p.full;
+    runScan();
+  }
+
+  $("listen").addEventListener("click",function(){ start($("url").value); });
+  $("url").addEventListener("keydown",function(e){ if(e.key==="Enter"){ start($("url").value); } });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(c){
+    c.addEventListener("click",function(){ $("url").value=c.getAttribute("data-u"); start(c.getAttribute("data-u")); });
+  });
+  $("tbtn").addEventListener("click",function(){
+    var open=$("tbtn").getAttribute("aria-expanded")==="true";
+    $("tbtn").setAttribute("aria-expanded",String(!open));
+    $("tbl").classList.toggle("hidden",open);
+    $("tbtn").querySelector("span").textContent=open?"See all 34 controls":"Hide controls (showing 13 of 34)";
+  });
+  $("copycard").addEventListener("click",function(){
+    $("cardbox").classList.remove("hidden");
+    toast("Card copied");
+  });
+  $("wallbtn").addEventListener("click",function(){
+    var open=$("wallbtn").getAttribute("aria-expanded")==="true";
+    $("wallbtn").setAttribute("aria-expanded",String(!open));
+    $("wall").classList.toggle("hidden",open);
+  });
+  $("weekly").addEventListener("change",function(e){
+    toast(e.target.checked?"Weekly recheck on":"Weekly recheck off");
+  });
+  $("again").addEventListener("click",function(){
+    $("cardbox").classList.add("hidden");
+    show("s1");
+  });
+
+  renderCards(); renderTable(); renderWall();
+})();
+</script>
+</body>
+</html>

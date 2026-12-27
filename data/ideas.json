@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T20:51:57.433Z",
+  "updated": "2026-12-27T20:51:11.920Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -2107,6 +2107,66 @@
       "sources_count": 12,
       "superseded_by": null,
       "sibling": "2026-12-26-agegate"
+    },
+    {
+      "id": "2026-12-27-bidday",
+      "number": 73,
+      "date": "2026-12-27",
+      "track": "venture",
+      "short_name": "Bidday",
+      "verdict": "watch",
+      "score": 7.2,
+      "scores": {
+        "pain": 7.5,
+        "market_pull": 7,
+        "timing": 6.5,
+        "gap": 7.5,
+        "wedge": 7.5
+      },
+      "effort": "2-4 weeks",
+      "category": "Back-office automation",
+      "tags": [
+        "agents",
+        "construction",
+        "sales ops",
+        "email"
+      ],
+      "pain_type": "latent",
+      "one_liner": "For the inside-sales/quotations manager at a 3–25 person HVAC, plumbing or industrial manufacturers' rep agency, Bidday is an email agent that takes every quote the agency issued, chases each bidding contractor after bid day for who won and whether the quoted equipment survived, cross-checks public award notices where the job is public, and keeps a live board of \"quoted → awarded → PO received → no PO, competitor bought\" so the agency stops discovering losses six months late.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-27-bidday/",
+      "sources_count": 19,
+      "superseded_by": null,
+      "sibling": "2026-12-27-misclick"
+    },
+    {
+      "id": "2026-12-27-misclick",
+      "number": 74,
+      "date": "2026-12-27",
+      "track": "build",
+      "short_name": "Misclick",
+      "verdict": "watch",
+      "score": 7,
+      "scores": {
+        "wow": 7.5,
+        "shareability": 7,
+        "buildability": 8,
+        "freshness": 8,
+        "usefulness": 6.5
+      },
+      "effort": "a weekend",
+      "category": "Developer tools",
+      "tags": [
+        "agents",
+        "frontend",
+        "accessibility",
+        "voice"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Paste your app's URL and Misclick shows the five things a user would actually say to ChatGPT Skydive on your page (\"click Continue\"), ranks every control by how badly a voice agent would misfire on it — three buttons that all read \"Learn more\", the unnamed icon, the save button that is just a glyph — and hands you a shareable \"Misclick Risk\" card plus a one-line fix per control, rechecked weekly.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-27-misclick/",
+      "sources_count": 12,
+      "superseded_by": null,
+      "sibling": "2026-12-27-bidday"
     }
   ]
 }
