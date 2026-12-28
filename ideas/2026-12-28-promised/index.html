@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Promised — the app-update promise tracker</title>
+<style>
+:root{
+  --bg:#0c0d10; --panel:#15171c; --panel2:#1b1e24; --line:#272b33;
+  --text:#eef1f6; --dim:#9aa3b2; --faint:#6c7483;
+  --green:#3ddc91; --greenDim:#1f7a53; --red:#ff6b6b; --redDim:#8c2f36;
+  --accent:#7aa2ff; --chip:#20242c;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f5f6f9; --panel:#ffffff; --panel2:#f0f2f6; --line:#e0e3ea;
+    --text:#13161c; --dim:#5b6372; --faint:#848c9b;
+    --green:#0f9d58; --greenDim:#bfe7d3; --red:#d93025; --redDim:#f6cdcb;
+    --accent:#2b5cd9; --chip:#eceff4;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; line-height:1.45;
+}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none !important}
+
+/* ---------- top product header ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;background:var(--bg);
+  border-bottom:1px solid var(--line);
+  padding:10px 16px;display:flex;align-items:center;gap:10px;
+}
+.topbar .mark{width:24px;height:24px;border-radius:7px;background:linear-gradient(140deg,#ff6b6b,#7aa2ff);flex:0 0 auto}
+.topbar h1{font-size:14px;margin:0;font-weight:700;letter-spacing:.2px}
+.topbar span{font-size:13px;color:var(--dim);font-weight:400}
+@media(max-width:520px){.topbar span{display:block;font-size:12px}}
+
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 80px}
+
+/* ---------- screen 1 ---------- */
+#screen1{min-height:72vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:48px 0 32px}
+.bigtitle{font-size:clamp(44px,13vw,76px);font-weight:800;letter-spacing:-2px;margin:0 0 10px}
+.sub{color:var(--dim);font-size:clamp(15px,4vw,19px);max-width:30ch;margin:0 auto 30px}
+.inputrow{width:100%;max-width:560px;display:flex;gap:8px;flex-direction:column}
+input[type=text]{
+  width:100%;padding:16px 18px;border-radius:14px;border:1px solid var(--line);
+  background:var(--panel);color:var(--text);font-size:16px;min-height:56px;
+}
+input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.go{
+  min-height:54px;border-radius:14px;border:0;background:var(--accent);color:#fff;
+  font-weight:700;font-size:16px;padding:0 20px;
+}
+@media (prefers-color-scheme: light){.go{color:#fff}}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:26px;max-width:560px}
+.chip{
+  background:var(--chip);border:1px solid var(--line);border-radius:999px;
+  padding:12px 18px;font-size:15px;min-height:48px;
+}
+.chip:active{transform:scale(.97)}
+.hint{color:var(--faint);font-size:12px;margin-top:24px}
+
+/* ---------- loading ---------- */
+#loading{min-height:70vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;max-width:420px;margin:0 auto;padding:40px 0}
+.step{display:flex;gap:12px;align-items:center;font-size:16px;color:var(--faint);margin:10px 0;transition:color .3s}
+.step.on{color:var(--text)}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:0 0 auto;display:grid;place-items:center}
+.step.on .dot{border-color:var(--green)}
+.step.on .dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--green)}
+.bar{height:3px;background:var(--line);border-radius:3px;width:100%;max-width:420px;margin-top:26px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);animation:fill 1.2s linear forwards}
+@keyframes fill{to{width:100%}}
+
+/* ---------- screen 2 header ---------- */
+.appbar{display:flex;gap:14px;align-items:flex-start;padding:22px 0 16px;flex-wrap:wrap}
+.sq{border-radius:14px;display:grid;place-items:center;font-weight:800;color:#fff;flex:0 0 auto}
+.sq.lg{width:56px;height:56px;font-size:26px}
+.sq.sm{width:34px;height:34px;font-size:15px;border-radius:10px}
+.sq.xl{width:72px;height:72px;font-size:34px;border-radius:18px}
+.appname{font-size:20px;font-weight:700;margin:0}
+.appmeta{color:var(--faint);font-size:12.5px;margin-top:2px}
+.backlink{background:none;border:0;color:var(--dim);font-size:13px;padding:8px 0;min-height:44px}
+.stat{
+  margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:14px 18px;min-width:200px;
+}
+.stat .lbl{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--dim)}
+.stat .val{font-size:34px;font-weight:800;line-height:1.1;color:var(--red)}
+.stat .sm{font-size:13px;color:var(--dim)}
+.stat .tick{font-size:11.5px;color:var(--faint);margin-top:6px}
+@media(max-width:620px){.stat{margin-left:0;width:100%}}
+
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 18px}
+.btn{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:12px 16px;font-size:14px;font-weight:600;min-height:46px;
+}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ---------- timeline ---------- */
+.sectionhead{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--dim);margin:26px 0 10px}
+.tl{position:relative;padding-left:22px}
+.tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.ver{position:relative;margin-bottom:14px}
+.ver::before{content:"";position:absolute;left:-21px;top:22px;width:10px;height:10px;border-radius:50%;background:var(--line);border:2px solid var(--bg)}
+.ver.bad::before{background:var(--red)}
+.ver.good::before{background:var(--green)}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  width:100%;text-align:left;padding:0;display:block;
+}
+.card:hover{border-color:var(--accent)}
+.vhead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.vnum{font-weight:800;font-size:15px}
+.vdate{color:var(--faint);font-size:12.5px}
+.badge{font-size:11px;font-weight:700;border-radius:999px;padding:4px 9px;letter-spacing:.3px}
+.badge.red{background:var(--redDim);color:var(--red)}
+.badge.green{background:var(--greenDim);color:var(--green)}
+.badge.grey{background:var(--chip);color:var(--dim)}
+@media (prefers-color-scheme: dark){.badge.red{background:rgba(255,107,107,.15)}.badge.green{background:rgba(61,220,145,.14)}}
+.caret{margin-left:auto;color:var(--faint);font-size:12px;display:flex;align-items:center;gap:5px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0}
+@media(max-width:720px){.cols{grid-template-columns:1fr}}
+.colL{padding:14px;border-right:1px solid var(--line)}
+@media(max-width:720px){.colL{border-right:0;border-bottom:1px solid var(--line)}}
+.colR{padding:14px}
+.collbl{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);margin-bottom:9px}
+.note{background:var(--panel2);border-radius:12px;padding:12px;font-size:13.2px;line-height:1.75}
+.claim{display:block;padding-left:20px;position:relative;margin:2px 0}
+.claim.kept::before{
+  content:"";position:absolute;left:3px;top:7px;width:5px;height:9px;
+  border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(42deg);
+}
+.claim.kept{color:var(--text)}
+.claim.broken{color:var(--red);text-decoration:line-through;text-decoration-thickness:1.5px}
+.claim.broken::before{content:"×";position:absolute;left:2px;top:0;color:var(--red);text-decoration:none;font-weight:700}
+.claim.none{color:var(--dim)}
+.claim.none::before{content:"•";position:absolute;left:4px;top:0;color:var(--faint)}
+.pill{display:inline-block;font-size:10px;background:var(--chip);color:var(--dim);border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:1px;letter-spacing:.3px}
+.pill.r{background:var(--redDim);color:var(--red)}
+.quote{border-left:3px solid var(--line);padding:8px 0 8px 11px;margin-bottom:10px;font-size:13.4px}
+.quote.contra{border-left-color:var(--red)}
+.quote.confirm{border-left-color:var(--green)}
+.qmeta{font-size:12px;color:var(--faint);margin-bottom:3px}
+.stars{letter-spacing:1px;font-size:12.5px}
+.s-low{color:var(--red)} .s-high{color:var(--green)} .s-mid{color:var(--dim)}
+.qtext{color:var(--text);opacity:.95}
+.verdict{font-size:12.5px;color:var(--dim);background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:4px}
+.more{border-top:1px dashed var(--line);margin-top:4px;padding-top:12px}
+.morehint{font-size:11.5px;color:var(--faint);padding:0 14px 12px}
+
+/* ---------- wall ---------- */
+.wall{margin-top:36px}
+.walltable{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
+.wrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;min-height:62px}
+.wrow:last-child{border-bottom:0}
+.wrow:hover{background:var(--panel2)}
+.wrow.me{background:rgba(122,162,255,.09);box-shadow:inset 3px 0 0 var(--accent)}
+.wname{font-weight:700;font-size:14.5px}
+.wclaim{font-size:12px;color:var(--dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+.wmid{flex:1;min-width:0}
+.wrate{text-align:right;flex:0 0 auto}
+.wrate b{font-size:17px;display:block;line-height:1.2}
+.wrate small{font-size:10.5px;color:var(--faint)}
+.r-bad{color:var(--red)} .r-ok{color:#e0a33a} .r-good{color:var(--green)}
+
+/* ---------- modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:18px;z-index:60}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:20px;max-width:480px;width:100%;padding:16px}
+.modal h3{margin:2px 0 12px;font-size:15px}
+.sharecard{
+  aspect-ratio:2/1;border-radius:16px;padding:18px;display:flex;flex-direction:column;
+  background:linear-gradient(145deg,#171a21,#0e1014);color:#eef1f6;border:1px solid #2a2f39;overflow:hidden;
+}
+.sc-top{display:flex;align-items:center;gap:10px}
+.sc-rate{font-size:10px;letter-spacing:1.8px;color:#9aa3b2;margin-top:12px}
+.sc-num{font-size:clamp(26px,9vw,40px);font-weight:800;color:#ff6b6b;line-height:1}
+.sc-claim{font-size:clamp(12px,3.4vw,15px);margin-top:auto;line-height:1.35;text-decoration:line-through;text-decoration-color:rgba(255,107,107,.8);color:#dfe4ec}
+.sc-sub{font-size:11px;color:#9aa3b2;margin-top:6px;text-decoration:none}
+.sc-foot{font-size:10px;color:#6c7483;margin-top:8px;letter-spacing:.6px}
+.modalrow{display:flex;gap:10px;margin-top:14px}
+.modalrow .btn{flex:1;text-align:center;justify-content:center}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:26px;z-index:90;
+  background:#1f232b;color:#fff;border:1px solid #333a45;border-radius:999px;
+  padding:11px 20px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.4);
+}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:30px 16px 20px;border-top:1px solid var(--line);margin-top:34px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="mark"></div>
+  <h1>Promised <span>— paste an app link, see which release-note promises its users say were kept.</span></h1>
+</div>
+
+<div class="wrap">
+
+  <!-- SCREEN 1 -->
+  <section id="screen1">
+    <h2 class="bigtitle">Promised</h2>
+    <p class="sub">Every app tells you what it fixed. The reviews tell you if it did.</p>
+    <div class="inputrow">
+      <input id="urlInput" type="text" inputmode="url" autocomplete="off" placeholder="Paste an App Store link…" aria-label="App Store link">
+      <button class="go" id="goBtn">Check the promises</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <p class="hint">Demo data · no network calls</p>
+  </section>
+
+  <!-- LOADING -->
+  <section id="loading" class="hidden" aria-live="polite">
+    <div class="step" id="st0"><span class="dot"></span><span>Fetching 25 versions…</span></div>
+    <div class="step" id="st1"><span class="dot"></span><span>Reading 500 reviews…</span></div>
+    <div class="step" id="st2"><span class="dot"></span><span>Matching promises to complaints…</span></div>
+    <div class="bar"><i></i></div>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section id="screen2" class="hidden">
+    <button class="backlink" id="backBtn">← Check another app</button>
+    <div class="appbar">
+      <div class="sq lg" style="background:#5b8def">L</div>
+      <div>
+        <h2 class="appname">Lumen Notes</h2>
+        <div class="appmeta">Productivity · 9 of 25 versions shown · Demo data</div>
+      </div>
+      <div class="stat">
+        <div class="lbl">Promise Kept Rate</div>
+        <div class="val">41%</div>
+        <div class="sm">18 of 44 claims held up</div>
+        <div class="tick">re-checked 6 hours ago · next check tonight</div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" id="shareBtn">Share this</button>
+      <button class="btn" id="expandAll">Expand all versions</button>
+    </div>
+
+    <div class="sectionhead">The ledger — newest first</div>
+    <div class="tl" id="timeline"></div>
+
+    <div class="wall">
+      <div class="sectionhead">The Wall — worst promise keepers this week</div>
+      <div class="walltable" id="wall"></div>
+    </div>
+  </section>
+
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var CHIPS = ["Lumen Notes","Trailhead GPS","Pocket Budget","Vectorly"];
+
+// claim: t=text, s=kept|broken|none
+function c(t,s,extra){return {t:t,s:s,x:extra||null};}
+function q(stars,who,when,text,kind){return {stars:stars,who:who,when:when,text:text,kind:kind};}
+
+var VERSIONS = [
+{v:"4.2.1",d:"12 Dec 2026",flag:"bad",badge:"Promised 3 times",
+ claims:[c("Fixed an issue where notes could fail to sync after waking from sleep.","broken"),
+         c("Improved launch time on older devices.","kept"),
+         c("Bug fixes and performance improvements.","none","no claim")],
+ reviews:[
+  q(1,"@mara_k","4 days later","Still losing notes after my Mac sleeps. Third update in a row that says this is fixed.","contra"),
+  q(2,"@d_oyelaran","2 days later","Sync broke again overnight. I keep a screenshot of every note now, which rather defeats the point.","contra"),
+  q(4,"@pennyforth","6 days later","Launch is genuinely snappy on my 2019 iPad now — that part they nailed.","confirm")],
+ extra:[
+  q(1,"@tobias.w","1 day later","Woke the laptop, two notes gone. Same as 4.1.0.","contra"),
+  q(3,"@sunita_r","5 days later","Faster to open, but I don't trust it with anything important.","contra"),
+  q(5,"@quietfox","7 days later","Opens instantly now. No sync trouble on my iPhone at least.","confirm")]},
+
+{v:"4.2.0",d:"28 Nov 2026",flag:"good",
+ claims:[c("Added nested folders, up to five levels deep.","kept"),
+         c("Search now matches text inside attached PDFs.","kept"),
+         c("Fixed a crash when pasting very large tables.","kept")],
+ reviews:[
+  q(5,"@archivist_jo","3 days later","Nested folders work exactly as advertised. Finally restructured four years of notes in one evening.","confirm"),
+  q(5,"@mara_k","5 days later","PDF search is real. Found a contract clause buried in a scanned attachment.","confirm"),
+  q(4,"@tobias.w","6 days later","Pasted a 400-row table, no crash. Credit where it's due.","confirm")],
+ extra:[
+  q(5,"@benji.loops","2 days later","Best update in a year. Everything in the notes did what it said.","confirm"),
+  q(4,"@pennyforth","4 days later","Folders are great. Slight lag at five levels but it holds.","confirm"),
+  q(5,"@h_vasquez","7 days later","No complaints. Rare.","confirm")]},
+
+{v:"4.1.2",d:"05 Nov 2026",flag:"bad",
+ claims:[c("Bug fixes and performance improvements.","none","no claim")],
+ verdict:"Nothing claimed, nothing to break.",
+ reviews:[
+  q(1,"@d_oyelaran","2 days later","\"Bug fixes and performance improvements.\" Which bugs? There are 40 pages of them in this review section.","contra"),
+  q(1,"@sunita_r","4 days later","Two months of silence and this is the note. Tell us something. Anything.","contra")],
+ extra:[
+  q(2,"@tobias.w","1 day later","Nothing visibly changed. Still slow on export.","contra"),
+  q(1,"@mara_k","3 days later","Can't tell if sync was touched because they won't say.","contra"),
+  q(3,"@quietfox","5 days later","Feels marginally smoother? Hard to score what isn't claimed.","contra"),
+  q(2,"@archivist_jo","6 days later","Release notes as a shrug emoji.","contra")]},
+
+{v:"4.1.0",d:"14 Oct 2026",flag:"bad",badge:"Promised 3 times",
+ claims:[c("Fixed an issue where notes could fail to sync after waking from sleep.","broken"),
+         c("Dark mode now follows the system schedule.","kept"),
+         c("Reduced memory use when many notes are open.","broken")],
+ reviews:[
+  q(1,"@tobias.w","3 days later","Sync still drops after sleep. They have now written this sentence twice.","contra"),
+  q(2,"@h_vasquez","5 days later","Memory use is worse, not better — 1.8GB with twelve notes open.","contra"),
+  q(4,"@quietfox","6 days later","Dark mode schedule works perfectly now, no more midnight white flash.","confirm")],
+ extra:[
+  q(1,"@mara_k","1 day later","Lost a meeting note after closing the lid. Again.","contra"),
+  q(2,"@benji.loops","4 days later","Fans spin up within ten minutes. Memory claim is fiction.","contra"),
+  q(4,"@pennyforth","7 days later","Dark mode: fixed. Everything else: ask the other reviewers.","confirm")]},
+
+{v:"4.0.3",d:"22 Sep 2026",flag:"bad",badge:"Promised 3 times",
+ claims:[c("Fixed an issue where notes could fail to sync after waking from sleep.","broken"),
+         c("Fixed duplicate notes appearing after an iCloud restore.","kept")],
+ reviews:[
+  q(1,"@sunita_r","2 days later","First thing I tested. Slept the Mac, woke it, lost the top note. Not fixed.","contra"),
+  q(2,"@d_oyelaran","6 days later","Sync after sleep is still a coin flip. The duplicates did stop though.","contra"),
+  q(4,"@archivist_jo","4 days later","Restore no longer doubles everything. That one's genuinely done.","confirm")],
+ extra:[
+  q(1,"@tobias.w","3 days later","Same bug, new version number.","contra"),
+  q(4,"@h_vasquez","5 days later","No duplicates after two restores. Good.","confirm"),
+  q(2,"@mara_k","7 days later","I've started drafting in a text editor and pasting in. That's where we are.","contra")]},
+
+{v:"4.0.0",d:"18 Aug 2026",flag:"bad",
+ claims:[c("Rebuilt editor — typing latency cut by half.","broken"),
+         c("New sharing links with expiry dates.","kept"),
+         c("Offline mode now queues edits reliably.","broken")],
+ reviews:[
+  q(2,"@benji.loops","3 days later","The 'rebuilt' editor drops characters when I type fast. It is slower, not half as fast.","contra"),
+  q(1,"@quietfox","5 days later","Offline edits vanished when I reconnected on a train. Queued nothing.","contra"),
+  q(5,"@pennyforth","2 days later","Expiring share links are excellent, exactly what was promised.","confirm")],
+ extra:[
+  q(2,"@sunita_r","1 day later","Cursor lag on long notes is visible. Rebuild made it worse.","contra"),
+  q(1,"@mara_k","6 days later","Lost an hour of offline writing. No queue, no warning.","contra"),
+  q(4,"@archivist_jo","7 days later","Share links work. Editor needs another pass.","confirm")]},
+
+{v:"3.9.4",d:"02 Jul 2026",flag:"",
+ claims:[c("Fixed PDF export cutting off the last line of a page.","kept"),
+         c("Improved handwriting recognition for cursive.","broken"),
+         c("Minor interface tweaks.","none","no claim")],
+ reviews:[
+  q(4,"@h_vasquez","3 days later","PDF exports are clean now, last line intact across 60 pages.","confirm"),
+  q(2,"@d_oyelaran","4 days later","Cursive recognition is identical to before. Still reads my 'n' as 'm' every time.","contra"),
+  q(3,"@tobias.w","6 days later","Export fixed, handwriting not. Half a win.","contra")],
+ extra:[
+  q(5,"@pennyforth","2 days later","Export bug gone. Thank you.","confirm"),
+  q(2,"@benji.loops","5 days later","Handwriting still unusable for cursive notes.","contra"),
+  q(3,"@quietfox","7 days later","UI tweaks are fine, nothing claimed there.","confirm")]},
+
+{v:"3.9.0",d:"11 May 2026",flag:"",
+ claims:[c("Added tags with colour coding.","kept"),
+         c("Fixed slow scrolling in notebooks over 500 notes.","broken")],
+ reviews:[
+  q(5,"@archivist_jo","2 days later","Colour tags landed and they work beautifully across devices.","confirm"),
+  q(2,"@mara_k","5 days later","My 900-note notebook still stutters badly when scrolling. Unchanged.","contra"),
+  q(3,"@sunita_r","6 days later","Tags yes, scrolling no.","contra")],
+ extra:[
+  q(4,"@h_vasquez","1 day later","Tagging is well done.","confirm"),
+  q(2,"@tobias.w","4 days later","Scroll jank at ~600 notes, same as March.","contra"),
+  q(5,"@benji.loops","7 days later","Tags alone were worth the update.","confirm")]},
+
+{v:"3.8.0",d:"19 Mar 2026",flag:"bad",
+ claims:[c("Fixed an issue where notes could fail to sync between devices.","broken"),
+         c("New widget for the home screen.","kept"),
+         c("Performance improvements throughout.","none","no claim")],
+ reviews:[
+  q(1,"@quietfox","4 days later","Sync between my iPad and Mac still misses edits. This is where the sync saga starts.","contra"),
+  q(4,"@d_oyelaran","3 days later","The widget is lovely and does what the note said.","confirm"),
+  q(2,"@pennyforth","7 days later","Widget good, sync bad. A sentence I will apparently repeat all year.","contra")],
+ extra:[
+  q(1,"@mara_k","2 days later","Edits on iPad never arrived on desktop.","contra"),
+  q(4,"@archivist_jo","5 days later","Widget is genuinely useful.","confirm"),
+  q(2,"@h_vasquez","6 days later","\"Performance improvements throughout\" means nothing measurable.","contra")]}
+];
+
+var WALL = [
+ {n:"Ferry Tracker NZ",i:"F",col:"#d1495b",rate:23,vers:14,claim:"\"Live departure times are now accurate\" — promised 5 times"},
+ {n:"Cloudmail Pro",i:"C",col:"#8e6cef",rate:29,vers:22,claim:"\"Fixed push notification delays\" — promised 4 times"},
+ {n:"Lumen Notes",i:"L",col:"#5b8def",rate:41,vers:25,claim:"\"Fixed an issue where notes could fail to sync\" — promised 3 times",me:true},
+ {n:"Trailhead GPS",i:"T",col:"#2a9d8f",rate:47,vers:18,claim:"\"Improved offline map downloads\" — promised 3 times"},
+ {n:"Pocket Budget",i:"P",col:"#e9a13b",rate:55,vers:31,claim:"\"Bank sync no longer duplicates transactions\" — promised 3 times"},
+ {n:"Stitchroom",i:"S",col:"#c45bb0",rate:68,vers:12,claim:"\"Fixed pattern export at high DPI\" — promised 2 times"},
+ {n:"Vectorly",i:"V",col:"#4c6ef5",rate:81,vers:27,claim:"\"Reduced file size on SVG export\" — promised 2 times"},
+ {n:"Nightjar Sleep",i:"N",col:"#49b06e",rate:94,vers:9,claim:"\"Alarm fires with Do Not Disturb on\" — promised once"}
+];
+
+// ---------- helpers ----------
+var $ = function(id){return document.getElementById(id);};
+function el(tag,cls,txt){var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e;}
+function stars(n){
+  var s=""; for(var i=0;i<5;i++) s += (i<n ? "★" : "☆");
+  return s;
+}
+function starClass(n){ return n<=2 ? "s-low" : (n>=4 ? "s-high" : "s-mid"); }
+
+var toastTimer=null;
+function toast(msg){
+  var old=document.querySelector(".toast"); if(old) old.remove();
+  var t=el("div","toast",msg); document.body.appendChild(t);
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ if(t.parentNode) t.remove(); },1800);
+}
+
+// ---------- chips ----------
+var chipsWrap=$("chips");
+CHIPS.forEach(function(name){
+  var b=el("button","chip",name);
+  b.type="button";
+  b.addEventListener("click",function(){ runLoad(); });
+  chipsWrap.appendChild(b);
+});
+
+// ---------- screen flow ----------
+function show(which){
+  ["screen1","loading","screen2"].forEach(function(id){
+    $(id).classList.toggle("hidden", id!==which);
+  });
+  window.scrollTo(0,0);
+}
+
+var loadTimers=[];
+function runLoad(){
+  loadTimers.forEach(clearTimeout); loadTimers=[];
+  ["st0","st1","st2"].forEach(function(id){ $(id).classList.remove("on"); });
+  var bar=document.querySelector(".bar i");
+  if(bar){ bar.style.animation="none"; void bar.offsetWidth; bar.style.animation=""; }
+  show("loading");
+  loadTimers.push(setTimeout(function(){ $("st0").classList.add("on"); },80));
+  loadTimers.push(setTimeout(function(){ $("st1").classList.add("on"); },480));
+  loadTimers.push(setTimeout(function(){ $("st2").classList.add("on"); },880));
+  loadTimers.push(setTimeout(function(){ show("screen2"); },1200));
+}
+
+$("goBtn").addEventListener("click",function(){
+  var v=$("urlInput").value.trim();
+  if(!v){ toast("Paste a link or tap an example below"); $("urlInput").focus(); return; }
+  runLoad();
+});
+$("urlInput").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){
+    if(!this.value.trim()){ toast("Paste a link or tap an example below"); return; }
+    runLoad();
+  }
+});
+$("backBtn").addEventListener("click",function(){ show("screen1"); });
+
+// ---------- build timeline ----------
+var tl=$("timeline");
+VERSIONS.forEach(function(ver,idx){
+  var wrap=el("div","ver"+(ver.flag?" "+ver.flag:""));
+  var card=el("button","card"); card.type="button";
+  card.setAttribute("aria-expanded","false");
+
+  var head=el("div","vhead");
+  head.appendChild(el("span","vnum","v"+ver.v));
+  head.appendChild(el("span","vdate",ver.d));
+  if(ver.badge) head.appendChild(el("span","badge red",ver.badge));
+  var broken=ver.claims.filter(function(x){return x.s==="broken";}).length;
+  var kept=ver.claims.filter(function(x){return x.s==="kept";}).length;
+  if(broken===0 && kept>0) head.appendChild(el("span","badge green","All claims held"));
+  if(kept===0 && broken===0) head.appendChild(el("span","badge grey","No claims made"));
+  var caret=el("div","caret"); caret.innerHTML='<span>'+(ver.reviews.length+ver.extra.length)+' reviews</span><span style="font-size:14px">▾</span>';
+  head.appendChild(caret);
+  card.appendChild(head);
+
+  var cols=el("div","cols");
+  var L=el("div","colL");
+  L.appendChild(el("div","collbl","Release note, as written"));
+  var note=el("div","note mono");
+  ver.claims.forEach(function(cl){
+    var line=el("div","claim "+cl.s);
+    line.appendChild(document.createTextNode(cl.t));
+    if(cl.x){ var p=el("span","pill",cl.x); line.appendChild(p); }
+    note.appendChild(line);
+  });
+  L.appendChild(note);
+
+  var R=el("div","colR");
+  R.appendChild(el("div","collbl","What users said in the 7 days after"));
+  function addQuote(container,r){
+    var box=el("div","quote "+(r.kind||""));
+    var m=el("div","qmeta");
+    var st=el("span","stars "+starClass(r.stars),stars(r.stars));
+    m.appendChild(st);
+    m.appendChild(document.createTextNode(" "+r.who+", "+r.when));
+    box.appendChild(m);
+    box.appendChild(el("div","qtext","“"+r.text+"”"));
+    container.appendChild(box);
+  }
+  ver.reviews.forEach(function(r){ addQuote(R,r); });
+  if(ver.verdict) R.appendChild(el("div","verdict",ver.verdict));
+
+  var more=el("div","more hidden");
+  ver.extra.forEach(function(r){ addQuote(more,r); });
+  R.appendChild(more);
+
+  cols.appendChild(L); cols.appendChild(R);
+  card.appendChild(cols);
+  var hint=el("div","morehint","Tap to see all "+(ver.reviews.length+ver.extra.length)+" reviews bucketed to this version");
+  card.appendChild(hint);
+
+  card.addEventListener("click",function(){
+    var open=more.classList.toggle("hidden")===false;
+    card.setAttribute("aria-expanded",open?"true":"false");
+    caret.lastChild.textContent = open ? "▴" : "▾";
+    hint.textContent = open ? "Showing all "+(ver.reviews.length+ver.extra.length)+" reviews · tap to collapse"
+                            : "Tap to see all "+(ver.reviews.length+ver.extra.length)+" reviews bucketed to this version";
+  });
+
+  card._more=more; card._hint=hint; card._caret=caret;
+  wrap.appendChild(card);
+  tl.appendChild(wrap);
+});
+
+var allOpen=false;
+$("expandAll").addEventListener("click",function(){
+  allOpen=!allOpen;
+  var cards=tl.querySelectorAll(".card");
+  for(var i=0;i<cards.length;i++){
+    var cd=cards[i], n=cd.querySelectorAll(".quote").length;
+    cd._more.classList.toggle("hidden",!allOpen);
+    cd.setAttribute("aria-expanded",allOpen?"true":"false");
+    cd._caret.lastChild.textContent = allOpen ? "▴" : "▾";
+    cd._hint.textContent = allOpen ? "Showing all "+n+" reviews · tap to collapse"
+                                   : "Tap to see all "+n+" reviews bucketed to this version";
+  }
+  this.textContent = allOpen ? "Collapse all versions" : "Expand all versions";
+});
+
+// ---------- wall ----------
+var wall=$("wall");
+WALL.forEach(function(a){
+  var row=el("button","wrow"+(a.me?" me":"")); row.type="button";
+  var sq=el("div","sq sm",a.i); sq.style.background=a.col;
+  row.appendChild(sq);
+  var mid=el("div","wmid");
+  var nm=el("div","wname",a.n + (a.me? "  ·  you're viewing this" : ""));
+  mid.appendChild(nm);
+  mid.appendChild(el("div","wclaim",a.claim));
+  row.appendChild(mid);
+  var rt=el("div","wrate");
+  var b=el("b",a.rate<40?"r-bad":(a.rate<70?"r-ok":"r-good"),a.rate+"%");
+  rt.appendChild(b);
+  rt.appendChild(el("small",null,a.vers+" versions"));
+  row.appendChild(rt);
+  row.addEventListener("click",function(){
+    if(a.me){ toast("Already loaded — scrolling up"); window.scrollTo({top:0,behavior:"smooth"}); }
+    else { toast("Demo: only Lumen Notes is loaded"); }
+  });
+  wall.appendChild(row);
+});
+
+// ---------- share modal ----------
+function openShare(){
+  var ov=el("div","overlay");
+  ov.setAttribute("role","dialog");
+  var m=el("div","modal");
+  m.appendChild(el("h3",null,"Share this ledger"));
+
+  var card=el("div","sharecard");
+  var top=el("div","sc-top");
+  var sq=el("div","sq xl","L"); sq.style.background="#5b8def"; sq.style.width="44px"; sq.style.height="44px"; sq.style.fontSize="20px"; sq.style.borderRadius="12px";
+  top.appendChild(sq);
+  var nm=el("div",null,"Lumen Notes"); nm.style.fontWeight="700"; nm.style.fontSize="16px";
+  top.appendChild(nm);
+  card.appendChild(top);
+
+  card.appendChild(el("div","sc-rate","PROMISE KEPT RATE"));
+  card.appendChild(el("div","sc-num","41%"));
+  card.appendChild(el("div","sc-claim","“Fixed an issue where notes could fail to sync”"));
+  card.appendChild(el("div","sc-sub","promised 3 times since March"));
+  card.appendChild(el("div","sc-foot","promised.app"));
+  m.appendChild(card);
+
+  var row=el("div","modalrow");
+  var copy=el("button","btn primary","Copy image"); copy.type="button";
+  copy.addEventListener("click",function(){ toast("Copied"); });
+  var close=el("button","btn","Close"); close.type="button";
+  close.addEventListener("click",function(){ ov.remove(); });
+  row.appendChild(copy); row.appendChild(close);
+  m.appendChild(row);
+
+  ov.appendChild(m);
+  ov.addEventListener("click",function(e){ if(e.target===ov) ov.remove(); });
+  document.body.appendChild(ov);
+}
+$("shareBtn").addEventListener("click",openShare);
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){ var ov=document.querySelector(".overlay"); if(ov) ov.remove(); }
+});
+
+})();
+</script>
+</body>
+</html>

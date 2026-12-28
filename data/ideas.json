@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T20:51:11.920Z",
+  "updated": "2026-12-28T20:53:06.993Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -2167,6 +2167,66 @@
       "sources_count": 12,
       "superseded_by": null,
       "sibling": "2026-12-27-bidday"
+    },
+    {
+      "id": "2026-12-28-promised",
+      "number": 75,
+      "date": "2026-12-28",
+      "track": "build",
+      "short_name": "Promised",
+      "verdict": "dig_deeper",
+      "score": 7.8,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 8,
+        "freshness": 7,
+        "usefulness": 8
+      },
+      "effort": "a weekend",
+      "category": "Public data tools",
+      "tags": [
+        "appstore",
+        "public-data",
+        "mobile",
+        "receipts"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Paste any App Store link and Promised lines up the last 25 release notes against what reviewers wrote in the days after each one — every \"we fixed the crash\" next to the people who said it was still broken — as a scrollable promise ledger with a shareable \"Promise Kept Rate\" card that re-scores itself every time the app ships.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-28-promised/",
+      "sources_count": 9,
+      "superseded_by": null,
+      "sibling": "2026-12-28-exceptions"
+    },
+    {
+      "id": "2026-12-28-exceptions",
+      "number": 76,
+      "date": "2026-12-28",
+      "track": "venture",
+      "short_name": "Exceptions",
+      "verdict": "dig_deeper",
+      "score": 7.8,
+      "scores": {
+        "pain": 8,
+        "market_pull": 8,
+        "timing": 8,
+        "gap": 7,
+        "wedge": 8
+      },
+      "effort": "3+ months",
+      "category": "Back-office automation",
+      "tags": [
+        "distribution",
+        "agents",
+        "erp",
+        "order-management"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the inside-sales / order-desk manager at a 10–150 person wholesale distributor on a legacy on-prem ERP (Prophet 21, Sage 100, Infor SX.e, Eclipse, DDI), Exceptions is an email agent that takes the emailed customer POs the order-entry tools choke on — unknown customer part numbers, price mismatches against contract, UOM/pack-size errors, out-of-stock lines — and runs the whole exception conversation with the customer to a signed-off, keyable order line, learning a customer-specific cross-reference table as it goes.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-28-exceptions/",
+      "sources_count": 15,
+      "superseded_by": null,
+      "sibling": "2026-12-28-promised"
     }
   ]
 }

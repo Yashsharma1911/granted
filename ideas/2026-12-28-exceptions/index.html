@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exceptions — order-desk exception closer</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#646c79; --line:#e3e6ea;
+  --accent:#1f5eff; --green:#0f8a4d; --greenbg:#e4f6ec; --amber:#9a6200; --amberbg:#fdf0d9;
+  --red:#b3261e; --redbg:#fdeae8; --blue:#0b5bb5; --bluebg:#e5effb; --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1116; --panel:#161b22; --ink:#e8ebef; --muted:#9aa4b2; --line:#272e38;
+    --accent:#6f9bff; --green:#4ad48c; --greenbg:#102a1d; --amber:#e8b457; --amberbg:#2c2213;
+    --red:#ff8a80; --redbg:#2d1715; --blue:#78b6ff; --bluebg:#122234; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 14px 48px}
+header.top{
+  position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line);
+  padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap
+}
+.logo{width:26px;height:26px;flex:0 0 auto}
+h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.2px}
+.tag{color:var(--muted);font-size:13px;margin:0}
+.demo{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line);padding:3px 8px;border-radius:999px;white-space:nowrap}
+section{margin-top:22px}
+.sec-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.step{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#fff;background:var(--accent);border-radius:999px;padding:3px 9px}
+h2{font-size:17px;margin:0;font-weight:700}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.split{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:860px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.mail{list-style:none;margin:0;padding:0}
+.mail li{border-bottom:1px solid var(--line)}
+.mail li:last-child{border-bottom:0}
+.mailbtn{
+  width:100%;display:block;text-align:left;background:none;border:0;color:inherit;
+  padding:13px 14px;min-height:62px;cursor:pointer;font:inherit
+}
+.mailbtn:hover,.mailbtn:focus-visible{background:rgba(127,127,127,.08);outline:none}
+.mailbtn[aria-current="true"]{background:rgba(31,94,255,.10);box-shadow:inset 3px 0 0 var(--accent)}
+.row1{display:flex;gap:8px;align-items:center}
+.from{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.time{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.subj{font-size:14px;margin-top:2px}
+.chip-att{
+  display:inline-flex;align-items:center;gap:5px;margin-top:7px;font-size:11.5px;color:var(--muted);
+  border:1px solid var(--line);border-radius:7px;padding:3px 8px;background:var(--bg)
+}
+.reader{padding:14px}
+.reader h3{margin:0 0 2px;font-size:14px}
+.meta{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+pre.raw{
+  margin:0;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px;
+  font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;max-height:340px
+}
+.hand{
+  margin-top:10px;font-size:14px;color:var(--amber);background:var(--amberbg);border-radius:10px;
+  padding:9px 11px;font-style:italic;border:1px solid rgba(154,98,0,.25)
+}
+.empty{padding:34px 16px;text-align:center;color:var(--muted);font-size:13.5px}
+.empty svg{opacity:.5;margin-bottom:8px}
+.strip{
+  display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);
+  font-size:13.5px;font-weight:600
+}
+.strip .dim{color:var(--muted);font-weight:500}
+.togglebtn{
+  margin-left:auto;background:var(--bg);border:1px solid var(--line);color:inherit;border-radius:999px;
+  padding:8px 13px;font:inherit;font-size:13px;cursor:pointer;min-height:40px
+}
+.togglebtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13px}
+th{
+  text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);
+  font-weight:700;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel)
+}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tr.clickable{cursor:pointer}
+tr.clickable:hover td{background:rgba(127,127,127,.07)}
+tr.sel td{background:rgba(31,94,255,.10)}
+tr.done td{background:var(--greenbg)}
+.mono{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.nowrap{white-space:nowrap}
+.chip{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;border-radius:999px;padding:4px 9px;white-space:nowrap}
+.c-match{background:var(--greenbg);color:var(--green)}
+.c-unknown{background:var(--amberbg);color:var(--amber)}
+.c-price{background:var(--redbg);color:var(--red)}
+.c-back{background:var(--bluebg);color:var(--blue)}
+.c-res{background:var(--greenbg);color:var(--green)}
+.hintcell{font-size:11px;color:var(--muted)}
+.panelcard{border-top:1px solid var(--line);padding:14px;animation:slide .22s ease-out}
+@keyframes slide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.panelcard h4{margin:0 0 3px;font-size:14px}
+.panelcard .lede{color:var(--muted);font-size:12.5px;margin:0 0 11px}
+.cand{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;padding:11px;margin-bottom:8px;background:var(--bg);cursor:pointer}
+.cand[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 2px rgba(31,94,255,.18)}
+.rank{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cand .sku{font-weight:700;font-size:13px}
+.cand .desc{font-size:12.5px}
+.cand .why{font-size:11.5px;color:var(--muted);margin-top:3px}
+.score{margin-left:auto;font-size:11px;font-weight:700;color:var(--green);white-space:nowrap}
+.facts{display:grid;gap:6px;margin:0 0 11px;padding:11px;background:var(--bg);border:1px solid var(--line);border-radius:11px;font-size:13px}
+.facts div{display:flex;gap:10px;justify-content:space-between}
+.facts span:first-child{color:var(--muted)}
+.facts b{font-variant-numeric:tabular-nums}
+label.lab{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;margin-bottom:5px}
+textarea{
+  width:100%;min-height:150px;border:1px solid var(--line);border-radius:11px;padding:11px;background:var(--bg);
+  color:inherit;font:13px/1.55 inherit;resize:vertical
+}
+textarea[readonly]{opacity:.92}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+button.b{
+  border-radius:10px;padding:11px 15px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;min-height:44px;border:1px solid var(--line);
+  background:var(--panel);color:inherit
+}
+button.b.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.b:disabled{opacity:.55;cursor:default}
+.thread{margin-top:11px;border-left:3px solid var(--accent);padding-left:11px;display:grid;gap:9px}
+.msg{font-size:12.5px}
+.msg .who{font-weight:700}
+.msg .body{color:var(--muted)}
+.typing{display:inline-flex;gap:3px;align-items:center;color:var(--muted);font-size:12.5px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:bl 1.1s infinite}
+.dot:nth-child(2){animation-delay:.18s}.dot:nth-child(3){animation-delay:.36s}
+@keyframes bl{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.learned{border-top:1px solid var(--line);background:var(--bg);padding:12px 14px}
+.learned p{margin:9px 0 0;font-size:12.5px;color:var(--muted)}
+.learned table{min-width:560px;font-size:12.5px}
+.learned th,.learned td{background:transparent}
+.summary{padding:13px 14px;border-top:1px solid var(--line);font-size:13.5px;display:flex;gap:10px;align-items:flex-start}
+.tick{flex:0 0 auto;margin-top:1px}
+.afterbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+.locked{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:7px}
+#toast{
+  position:fixed;left:50%;bottom:18px;transform:translate(-50%,120%);z-index:60;max-width:min(520px,92vw);
+  background:#15181d;color:#fff;border-radius:12px;padding:12px 15px;font-size:13.5px;box-shadow:var(--shadow);
+  transition:transform .28s ease;display:flex;gap:9px;align-items:flex-start
+}
+@media (prefers-color-scheme:dark){#toast{background:#283142;border:1px solid #3a4457}}
+#toast.show{transform:translate(-50%,0)}
+footer{margin-top:28px;text-align:center;color:var(--muted);font-size:12px;padding-bottom:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#1f5eff"/><path d="M7 12.4l3.1 3.1L17 8.6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div>
+    <h1>Exceptions</h1>
+    <p class="tag">Turns messy customer POs into clean, keyable orders — and learns every fix.</p>
+  </div>
+  <span class="demo">Demo data</span>
+</header>
+
+<div class="wrap">
+
+  <!-- SECTION 1 -->
+  <section>
+    <div class="sec-head"><span class="step">1 · Before</span><h2>The inbox</h2><p class="sub">6 POs landed overnight. Open one to see what your CSR actually gets.</p></div>
+    <div class="split">
+      <div class="card">
+        <ul class="mail" id="mailList"></ul>
+      </div>
+      <div class="card" id="reader">
+        <div class="empty" id="readerEmpty">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="M3 6.5l9 6 9-6"/></svg>
+          <div>Select an email to read the raw PO.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section>
+    <div class="sec-head"><span class="step">2 · The product</span><h2>Exception queue</h2><p class="sub">Every PO line parsed and matched. Only the exceptions need you.</p></div>
+    <div class="card">
+      <div class="strip">
+        <span id="stripText">12 lines · 7 clean · 5 exceptions · est. 48 min of CSR time</span>
+        <button class="togglebtn" id="learnToggle" aria-pressed="false">Show what we learned</button>
+      </div>
+      <div class="learned" id="learnedPanel" hidden>
+        <div class="tscroll">
+          <table>
+            <thead><tr><th>Customer</th><th>Their code</th><th>SKU</th><th>Learned</th><th class="nowrap">Times reused</th></tr></thead>
+            <tbody id="learnedBody"></tbody>
+          </table>
+        </div>
+        <p>47 lines auto-matched this month from rules learned by your team.</p>
+      </div>
+      <div class="tscroll">
+        <table>
+          <thead><tr>
+            <th>Customer</th><th>Their part #</th><th>Matched SKU</th><th class="nowrap">Qty/UOM</th><th class="nowrap">Their price</th><th class="nowrap">Contract price</th><th>Status</th>
+          </tr></thead>
+          <tbody id="queueBody"></tbody>
+        </table>
+      </div>
+      <div id="resolution"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section>
+    <div class="sec-head"><span class="step">3 · After</span><h2>Ready to key</h2><p class="sub">Unlocks when all 12 lines are resolved.</p></div>
+    <div class="card">
+      <div class="afterbar">
+        <button class="b primary" id="csvBtn" disabled>Copy as CSV</button>
+        <span class="locked" id="afterStatus">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+          <span id="afterStatusText">5 exceptions still open</span>
+        </span>
+      </div>
+      <div class="tscroll">
+        <table>
+          <thead><tr><th>Customer</th><th>SKU</th><th>Description</th><th class="nowrap">Qty/UOM</th><th class="nowrap">Unit price</th><th class="nowrap">Ext.</th><th>Status</th></tr></thead>
+          <tbody id="afterBody"></tbody>
+        </table>
+      </div>
+      <div class="summary">
+        <svg class="tick" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.8 2.8L16 9.8"/></svg>
+        <span id="afterSummary">Close the 5 exceptions above to produce a clean order.</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite">
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style="flex:0 0 auto;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.8 2.8L16 9.8"/></svg>
+  <span id="toastText"></span>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var EMAILS = [
+ {id:"e1",from:"purchasing@northfieldmech.com",name:"Erin Vaughn · Northfield Mechanical",subj:"PO 48812 - please confirm",att:"PO48812.pdf",time:"6:14 AM",
+  raw:"NORTHFIELD MECHANICAL  -  PURCHASE ORDER 48812\nShip to: 1420 Cutler Rd, Bay 3        Need by: 02/09/26\n-----------------------------------------------------\nITEM   PART            DESCRIPTION             QTY  U/M   PRICE\n1      NFM-VLV-050     BALL VLV 1/2 316 2PC      6  EA    58.00\n2      NFM-FTG-316-34  ELBOW 3/4 316SS 90        2  CS    41.25\n3      NFM-BLT-0512    HEX BOLT 1/2x3 GR5 ZN     1  CS     8.40\n4      NFM-GSK-K4      GASKET KIT 4in ring      10  EA   214.00\n       (priced off our quote Q-11874)",
+  note:"sub OK if in stock — Erin"},
+ {id:"e2",from:"orders@harborprocess.com",name:"Dana Whitlock · Harbor Process Supply",subj:"RE: PO HPS-3309 (revised qty)",att:"HPS-3309_rev2.pdf",time:"6:48 AM",
+  raw:"HARBOR PROCESS SUPPLY   PO HPS-3309  rev2\n--- supersedes rev1, qty change line 2 ---\nHPS1104    1in 316 TEE SOCKET          4 EA   @ 62.10\nHPS2290    VALVE BALL 2IN FULL PORT    2 EA   @ 452.00\nHPS7781    PVC UNION 2in SCH80 EPDM   12 EA   @  18.75\nnote: line 2 price from contract 2026-A?  confirm before shipping",
+  note:"If 2in valve is backordered please advise ETA same day."},
+ {id:"e3",from:"ap-orders@daltonind.com",name:"Marcus Lee · Dalton Industrial",subj:"PO 2026-0118 // 3 lines",att:"DALTON_PO_2026-0118.pdf",time:"7:02 AM",
+  raw:"DALTON INDUSTRIAL\nPO 2026-0118          Buyer: M. Lee\n=====================================================\nqty  uom  part#            desc\n 20  EA   D-1125-SS        hex bolt 3/8 x 2 316\n  3  CS   D-4420           gasket kit, 6in, spiral wnd   199.00\n  8  EA   DL-UNION-150     pvc union 1-1/2 sch80\n(prices per last PO unless noted)",
+  note:"Please confirm the gasket kit price — ours is from last October."},
+ {id:"e4",from:"shop@riveraplumbingco.com",name:"Luis Rivera · Rivera Plumbing Co",subj:"PO 779 — need Friday",att:"PO779_scan.pdf",time:"7:31 AM",
+  raw:"RIVERA PLUMBING CO     PO 779\nhandwritten / scanned\n-----------------------------\n  (4)  RPC-BV075      ball valve 3/4 brass\n  (1)  case 1/2 nipples 316  -- RPC-NIP-050\n\n* no price listed, use our usual\n* deliver Friday AM",
+  note:"sub OK if in stock — Luis"},
+ {id:"e5",from:"purchasing@northfieldmech.com",name:"Erin Vaughn · Northfield Mechanical",subj:"PO 48813 - add on",att:"PO48813.pdf",time:"7:55 AM",
+  raw:"NORTHFIELD MECHANICAL  -  PO 48813 (add-on to 48812)\n1   NFM-VLV-200   BALL VLV 2in 316 FP   1 EA   449.00\nsame ship date please",
+  note:"Add to the same truck as 48812 if you can."},
+ {id:"e6",from:"orders@harborprocess.com",name:"Dana Whitlock · Harbor Process Supply",subj:"PO HPS-3312",att:"HPS-3312.pdf",time:"8:09 AM",
+  raw:"HARBOR PROCESS SUPPLY   PO HPS-3312\nHPS0450   316SS NIPPLE 1/2 x 4 SCH40    25 EA   @ 11.90\nHPS3360   FLANGE GASKET KIT 3in         2 EA   @ 96.00",
+  note:"Standard terms, ship complete."}
+];
+
+var LINES = [
+ {id:1, cust:"Northfield Mechanical", their:"NFM-VLV-050", sku:"BV-316-050-2PC", desc:'Ball valve 1/2" 316SS 2-pc full port', qty:6, uom:"EA", tp:58.00, cp:58.00, st:"MATCHED"},
+ {id:2, cust:"Northfield Mechanical", their:"NFM-FTG-316-34", sku:"EL90-316-075", desc:'Elbow 90° 3/4" 316SS socket weld', qty:2, uom:"CS", tp:41.25, cp:41.25, st:"MATCHED"},
+ {id:3, cust:"Northfield Mechanical", their:"NFM-BLT-0512", sku:"HB-G5-050X300-ZN", desc:'Hex bolt 1/2"-13 x 3" Gr5 zinc (100/cs)', qty:1, uom:"CS", tp:8.40, cp:8.40, st:"MATCHED"},
+ {id:4, cust:"Northfield Mechanical", their:"NFM-GSK-K4", sku:null, desc:'Gasket kit 4" ring (unmatched)', qty:10, uom:"EA", tp:214.00, cp:null, st:"UNKNOWN",
+   cands:[
+    {sku:"GK-RING-400-SW", desc:'Gasket kit 4" spiral wound 150#', why:"Ordered this 4× in 2026 on PO 48610, 48655, 48702, 48771", score:"Top pick"},
+    {sku:"GK-RING-400-CNA", desc:'Gasket kit 4" compressed non-asbestos', why:"Description 92% match", score:"92%"},
+    {sku:"GK-RING-400-PTFE", desc:'Gasket kit 4" PTFE envelope', why:"Same vendor, same size", score:"78%"}]},
+ {id:5, cust:"Harbor Process Supply", their:"HPS1104", sku:"TEE-316-100-SKT", desc:'Tee 1" 316SS socket', qty:4, uom:"EA", tp:62.10, cp:62.10, st:"MATCHED"},
+ {id:6, cust:"Harbor Process Supply", their:"HPS2290", sku:"BV-316-200-FP", desc:'Ball valve 2" 316SS full port', qty:2, uom:"EA", tp:452.00, cp:452.00, st:"BACKORDER",
+   stock:0, eta:"14 Feb 2026",
+   subs:[{sku:"BV-316-200-FP-TRI", desc:'Ball valve 2" 316SS full port, tri-clamp ends — 11 in stock', why:"Approved substitute, +$12.00/ea"},
+         {sku:"BV-CF8M-200-FP", desc:'Ball valve 2" CF8M full port — 6 in stock', why:"Approved substitute, same price"}],
+   email:"Hi Dana,\n\nThanks for PO HPS-3309. One line needs a quick decision:\n\n  2 × BV-316-200-FP, 2\" 316SS full port ball valve\n  Current stock: 0 — factory ETA 14 Feb 2026.\n\nTwo approved substitutes are on the shelf today:\n  1) BV-316-200-FP-TRI (tri-clamp ends) — 11 on hand, +$12.00/ea\n  2) BV-CF8M-200-FP (CF8M body) — 6 on hand, same price $452.00\n\nShip a substitute now, or hold the line for 14 Feb? The other three lines on this PO ship complete either way.\n\nThanks,\nOrder Desk"},
+ {id:7, cust:"Harbor Process Supply", their:"HPS7781", sku:"UN-PVC80-200-EPDM", desc:'PVC union 2" Sch80 EPDM seal', qty:12, uom:"EA", tp:18.75, cp:18.75, st:"MATCHED"},
+ {id:8, cust:"Dalton Industrial", their:"D-1125-SS", sku:"HB-316-038X200", desc:'Hex bolt 3/8"-16 x 2" 316SS', qty:20, uom:"EA", tp:9.15, cp:9.15, st:"MATCHED"},
+ {id:9, cust:"Dalton Industrial", their:"D-4420", sku:"GK-RING-600-SW", desc:'Gasket kit 6" spiral wound 150#', qty:3, uom:"CS", tp:199.00, cp:228.50, st:"PRICE",
+   lastShip:"228.50", contract:"2026-A",
+   email:"Hi Marcus,\n\nThanks for PO 2026-0118. One pricing note before we key it:\n\nLine 2 — GK-RING-600-SW, gasket kit 6\" spiral wound, 3 CS.\nYour PO shows $199.00/CS, which came off our October 2025 sheet. Your current agreement, contract 2026-A, prices this at $228.50/CS, and that's what shipped on your last order (PO 2025-1142, 18 Dec).\n\nIf you're good with $228.50 we'll release all three lines today for Friday delivery. If you'd rather we hold, just say the word.\n\nThanks,\nOrder Desk"},
+ {id:10, cust:"Dalton Industrial", their:"DL-UNION-150", sku:"UN-PVC80-150-EPDM", desc:'PVC union 1-1/2" Sch80 EPDM seal', qty:8, uom:"EA", tp:14.60, cp:14.60, st:"MATCHED"},
+ {id:11, cust:"Rivera Plumbing Co", their:"RPC-NIP-050", sku:null, desc:'Case of 1/2" nipples 316 (unmatched)', qty:1, uom:"CS", tp:null, cp:null, st:"UNKNOWN",
+   cands:[
+    {sku:"NIP-316-050X400", desc:'Nipple 1/2" x 4" 316SS Sch40 (25/cs)', why:"Ordered this 4× in 2026 — always the 4\" length", score:"Top pick"},
+    {sku:"NIP-316-050X300", desc:'Nipple 1/2" x 3" 316SS Sch40 (25/cs)', why:"Description 92% match", score:"92%"},
+    {sku:"NIP-316-050-CLOSE", desc:'Nipple 1/2" close 316SS (25/cs)', why:"Same vendor, same size", score:"71%"}]},
+ {id:12, cust:"Rivera Plumbing Co", their:"RPC-BV075", sku:"BV-BRZ-075-2PC", desc:'Ball valve 3/4" bronze 2-pc', qty:4, uom:"EA", tp:88.00, cp:96.50, st:"PRICE",
+   lastShip:"96.50", contract:"2026-A",
+   email:"Hi Luis,\n\nThanks for PO 779 — we can make Friday AM.\n\nOne thing: the 3/4\" bronze ball valve (BV-BRZ-075-2PC, 4 EA) is on your PO at $88.00. Your 2026-A pricing is $96.50/EA, which is also what shipped on your last two orders.\n\nSay the word and we'll release at $96.50 so the truck leaves Thursday night.\n\nThanks,\nOrder Desk"}
+];
+
+var LEARNED = [
+ {cust:"Northfield Mechanical", code:"NFM-VLV-050", sku:"BV-316-050-2PC", date:"12 Aug 2025", n:14},
+ {cust:"Harbor Process Supply", code:"HPS7781", sku:"UN-PVC80-200-EPDM", date:"03 Oct 2025", n:9},
+ {cust:"Dalton Industrial", code:"D-1125-SS", sku:"HB-316-038X200", date:"21 Oct 2025", n:11},
+ {cust:"Rivera Plumbing Co", code:"RPC-BV075", sku:"BV-BRZ-075-2PC", date:"06 Nov 2025", n:7},
+ {cust:"Harbor Process Supply", code:"HPS1104", sku:"TEE-316-100-SKT", date:"19 Dec 2025", n:6}
+];
+
+var state = {};
+LINES.forEach(function(l){ state[l.id] = {st:l.st, sku:l.sku, price:(l.cp!=null?l.cp:l.tp), pick:0, sent:false, replied:false}; });
+var closedByAgent = 0, closedByEmail = 0, openPanel = null;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function money(v){ return v==null ? "—" : "$"+v.toFixed(2); }
+
+/* ---------- Section 1 ---------- */
+function renderMail(){
+  var ul = $("mailList"); ul.innerHTML = "";
+  EMAILS.forEach(function(e){
+    var li = document.createElement("li");
+    var b = document.createElement("button");
+    b.className = "mailbtn"; b.type = "button"; b.setAttribute("aria-current","false");
+    b.innerHTML = '<div class="row1"><span class="from">'+esc(e.from)+'</span><span class="time">'+esc(e.time)+'</span></div>'+
+      '<div class="subj">'+esc(e.subj)+'</div>'+
+      '<span class="chip-att"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 6"/></svg>'+esc(e.att)+'</span>';
+    b.addEventListener("click", function(){ openMail(e.id); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+function openMail(id){
+  var e = null, i;
+  for(i=0;i<EMAILS.length;i++){ if(EMAILS[i].id===id) e = EMAILS[i]; }
+  if(!e){ return; }
+  var btns = document.querySelectorAll(".mailbtn");
+  for(i=0;i<btns.length;i++){ btns[i].setAttribute("aria-current", EMAILS[i] && EMAILS[i].id===id ? "true":"false"); }
+  $("reader").innerHTML = '<div class="reader">'+
+    '<h3>'+esc(e.subj)+'</h3>'+
+    '<p class="meta">'+esc(e.name)+' · '+esc(e.time)+' · attachment '+esc(e.att)+'</p>'+
+    '<pre class="raw">'+esc(e.raw)+'</pre>'+
+    '<div class="hand">“'+esc(e.note)+'”</div>'+
+  '</div>';
+}
+
+/* ---------- Section 2 ---------- */
+function chipFor(st){
+  if(st==="MATCHED") return '<span class="chip c-match">MATCHED</span>';
+  if(st==="UNKNOWN") return '<span class="chip c-unknown">UNKNOWN PART</span>';
+  if(st==="PRICE") return '<span class="chip c-price">PRICE DELTA</span>';
+  if(st==="BACKORDER") return '<span class="chip c-back">BACKORDER</span>';
+  return '<span class="chip c-res">RESOLVED</span>';
+}
+function renderQueue(){
+  var tb = $("queueBody"); tb.innerHTML = "";
+  LINES.forEach(function(l){
+    var s = state[l.id];
+    var open = (s.st==="UNKNOWN"||s.st==="PRICE"||s.st==="BACKORDER");
+    var tr = document.createElement("tr");
+    tr.className = (open ? "clickable " : "") + (open ? "" : "done") + (openPanel===l.id ? " sel" : "");
+    if(open){ tr.tabIndex = 0; tr.setAttribute("role","button"); }
+    var hint = open ? '<div class="hintcell">tap to resolve</div>' : "";
+    tr.innerHTML =
+      '<td class="nowrap">'+esc(l.cust)+'</td>'+
+      '<td class="mono">'+esc(l.their)+'</td>'+
+      '<td class="mono">'+(s.sku?esc(s.sku):'<span class="hintcell">— no match —</span>')+'</td>'+
+      '<td class="nowrap">'+l.qty+' '+l.uom+'</td>'+
+      '<td class="nowrap">'+money(l.tp)+'</td>'+
+      '<td class="nowrap">'+money(s.st==="MATCHED"||s.st==="RESOLVED"?s.price:l.cp)+'</td>'+
+      '<td>'+chipFor(s.st)+hint+'</td>';
+    if(open){
+      tr.addEventListener("click", function(){ togglePanel(l.id); });
+      tr.addEventListener("keydown", function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); togglePanel(l.id); } });
+    }
+    tb.appendChild(tr);
+  });
+  updateStrip();
+}
+function openCount(){
+  var n = 0;
+  LINES.forEach(function(l){ var s=state[l.id]; if(s.st==="UNKNOWN"||s.st==="PRICE"||s.st==="BACKORDER") n++; });
+  return n;
+}
+function updateStrip(){
+  var open = openCount(), clean = 12-open;
+  var mins = open===0 ? 6 : 6 + open*Math.round(42/5);
+  $("stripText").textContent = "12 lines · "+clean+" clean · "+open+" exception"+(open===1?"":"s")+" · est. "+(open===0?"6 min of CSR time — done":mins+" min of CSR time");
+}
+function togglePanel(id){
+  if(openPanel===id){ openPanel=null; $("resolution").innerHTML=""; renderQueue(); return; }
+  openPanel = id; renderQueue(); renderPanel(id);
+  var el = $("resolution");
+  if(el && el.scrollIntoView){ el.scrollIntoView({behavior:"smooth", block:"nearest"}); }
+}
+function lineById(id){ var r=null; LINES.forEach(function(l){ if(l.id===id) r=l; }); return r; }
+
+function renderPanel(id){
+  var l = lineById(id), s = state[id], host = $("resolution");
+  if(!l){ host.innerHTML=""; return; }
+  if(s.st==="UNKNOWN"){ renderUnknown(l,s,host); }
+  else if(s.st==="PRICE"){ renderEmailFlow(l,s,host,"price"); }
+  else if(s.st==="BACKORDER"){ renderEmailFlow(l,s,host,"back"); }
+  else { host.innerHTML=""; }
+}
+
+function renderUnknown(l,s,host){
+  var h = '<div class="panelcard"><h4>Unknown part · '+esc(l.cust)+' · '+esc(l.their)+'</h4>'+
+    '<p class="lede">No cross-reference on file. Ranked candidates from order history and catalogue text.</p>';
+  l.cands.forEach(function(c,i){
+    h += '<div class="cand" role="radio" tabindex="0" data-i="'+i+'" aria-checked="'+(i===s.pick?"true":"false")+'">'+
+      '<span class="rank">'+(i+1)+'</span><div style="min-width:0">'+
+      '<div class="sku mono">'+esc(c.sku)+'</div><div class="desc">'+esc(c.desc)+'</div>'+
+      '<div class="why">'+esc(c.why)+'</div></div><span class="score">'+esc(c.score)+'</span></div>';
+  });
+  h += '<div class="btns"><button class="b primary" id="confirmBtn">Confirm match</button>'+
+       '<button class="b" id="askBtn">Ask the customer</button></div></div>';
+  host.innerHTML = h;
+  var cands = host.querySelectorAll(".cand");
+  Array.prototype.forEach.call(cands, function(el){
+    function pick(){
+      s.pick = parseInt(el.getAttribute("data-i"),10) || 0;
+      Array.prototype.forEach.call(cands,function(x){ x.setAttribute("aria-checked", x===el ? "true":"false"); });
+    }
+    el.addEventListener("click", pick);
+    el.addEventListener("keydown", function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); pick(); } });
+  });
+  $("confirmBtn").addEventListener("click", function(){
+    var c = l.cands[s.pick];
+    s.st = "RESOLVED"; s.sku = c.sku; s.price = l.tp!=null ? l.tp : fallbackPrice(c.sku);
+    closedByAgent++;
+    var first = String(l.cust).split(" ")[0];
+    openPanel = null; host.innerHTML = "";
+    renderQueue(); renderAfter();
+    toast("Saved to "+first+"’s cross-reference — this line will be automatic next time.");
+  });
+  $("askBtn").addEventListener("click", function(){
+    toast("Draft question queued for "+esc(l.cust)+". Line stays open until they reply.");
+  });
+}
+function fallbackPrice(sku){
+  if(sku.indexOf("NIP-316-050X400")===0) return 297.50;
+  if(sku.indexOf("NIP-316-050X300")===0) return 268.00;
+  if(sku.indexOf("NIP-316-050-CLOSE")===0) return 231.75;
+  return 214.00;
+}
+
+function renderEmailFlow(l,s,host,kind){
+  var facts, title, lede;
+  if(kind==="price"){
+    title = "Price delta · "+l.cust+" · "+l.their;
+    lede = "Their PO price doesn't match the agreement on file.";
+    facts = '<div><span>They typed</span><b>'+money(l.tp)+'</b></div>'+
+            '<div><span>Contract '+esc(l.contract)+' says</span><b>'+money(l.cp)+'</b></div>'+
+            '<div><span>Last shipped at</span><b>$'+esc(l.lastShip)+'</b></div>'+
+            '<div><span>Delta on this line</span><b>'+money((l.cp-l.tp)*l.qty)+'</b></div>';
+  } else {
+    title = "Backorder · "+l.cust+" · "+l.their;
+    lede = "Stock is out. Two approved substitutes are on the shelf.";
+    facts = '<div><span>On hand</span><b>'+l.stock+'</b></div>'+
+            '<div><span>Factory ETA</span><b>'+esc(l.eta)+'</b></div>'+
+            '<div><span>Approved sub 1</span><b class="mono">'+esc(l.subs[0].sku)+'</b></div>'+
+            '<div><span>Approved sub 2</span><b class="mono">'+esc(l.subs[1].sku)+'</b></div>';
+  }
+  var h = '<div class="panelcard"><h4>'+esc(title)+'</h4><p class="lede">'+esc(lede)+'</p>'+
+    '<div class="facts">'+facts+'</div>';
+  if(kind==="back"){
+    l.subs.forEach(function(c,i){
+      h += '<div class="cand"><span class="rank">'+(i+1)+'</span><div style="min-width:0">'+
+        '<div class="sku mono">'+esc(c.sku)+'</div><div class="desc">'+esc(c.desc)+'</div>'+
+        '<div class="why">'+esc(c.why)+'</div></div></div>';
+    });
+  }
+  h += '<label class="lab" for="mailDraft">Drafted customer email</label>'+
+       '<textarea id="mailDraft" readonly>'+esc(l.email)+'</textarea>'+
+       '<div class="btns"><button class="b primary" id="approveBtn">Approve &amp; send</button>'+
+       '<button class="b" id="editBtn">Edit</button></div>'+
+       '<div id="thread"></div></div>';
+  host.innerHTML = h;
+
+  $("editBtn").addEventListener("click", function(){
+    var ta = $("mailDraft");
+    if(ta.hasAttribute("readonly")){ ta.removeAttribute("readonly"); ta.focus(); this.textContent = "Done editing"; }
+    else { ta.setAttribute("readonly","readonly"); this.textContent = "Edit"; toast("Draft updated. Nothing sent yet."); }
+  });
+  $("approveBtn").addEventListener("click", function(){
+    var ta = $("mailDraft");
+    if(!ta.value.trim()){ toast("The email is empty — add a line before sending."); return; }
+    this.disabled = true; this.textContent = "Sent";
+    $("editBtn").disabled = true;
+    ta.setAttribute("readonly","readonly");
+    s.sent = true;
+    var who = kind==="price" ? (l.cust.indexOf("Dalton")===0 ? "Marcus" : "Luis") : "Dana";
+    var reply = kind==="price"
+      ? "Confirmed, go ahead at "+(l.cp).toFixed(2)+" — "+who
+      : "Ship the sub — BV-316-200-FP-TRI, both. Don't wait on 14 Feb. — Dana";
+    var t = $("thread");
+    t.innerHTML = '<div class="thread">'+
+      '<div class="msg"><div class="who">You → '+esc(l.cust)+' · just now</div><div class="body">'+esc(ta.value.split("\n")[2]||"Email sent.")+'</div></div>'+
+      '<div class="msg" id="pending"><span class="typing">'+esc(who)+' is replying<span class="dot"></span><span class="dot"></span><span class="dot"></span></span></div></div>';
+    setTimeout(function(){
+      var p = document.getElementById("pending");
+      if(p){ p.innerHTML = '<div class="who">'+esc(who)+' · '+esc(l.cust)+' · just now</div><div class="body">“'+esc(reply)+'”</div>'; }
+      s.st = "RESOLVED";
+      if(kind==="back"){ s.sku = l.subs[0].sku; s.price = l.tp + 12.00; }
+      else { s.price = l.cp; }
+      closedByEmail++;
+      renderQueue(); renderAfter();
+      toast("Line marked RESOLVED from "+who+"’s reply.");
+    }, 2000);
+  });
+}
+
+/* ---------- learned ---------- */
+function renderLearned(){
+  var tb = $("learnedBody"); tb.innerHTML = "";
+  LEARNED.forEach(function(r){
+    var tr = document.createElement("tr");
+    tr.innerHTML = '<td class="nowrap">'+esc(r.cust)+'</td><td class="mono">'+esc(r.code)+'</td>'+
+      '<td class="mono">'+esc(r.sku)+'</td><td class="nowrap">'+esc(r.date)+'</td><td>'+r.n+'×</td>';
+    tb.appendChild(tr);
+  });
+}
+$("learnToggle").addEventListener("click", function(){
+  var on = this.getAttribute("aria-pressed")==="true";
+  this.setAttribute("aria-pressed", on?"false":"true");
+  this.textContent = on ? "Show what we learned" : "Hide what we learned";
+  $("learnedPanel").hidden = on;
+});
+
+/* ---------- Section 3 ---------- */
+function renderAfter(){
+  var tb = $("afterBody"); tb.innerHTML = "";
+  var open = openCount();
+  LINES.forEach(function(l){
+    var s = state[l.id];
+    var tr = document.createElement("tr");
+    var resolved = (s.st==="MATCHED"||s.st==="RESOLVED");
+    if(resolved) tr.className = "done";
+    var price = resolved ? s.price : null;
+    var ext = (price!=null) ? price*l.qty : null;
+    tr.innerHTML = '<td class="nowrap">'+esc(l.cust)+'</td>'+
+      '<td class="mono">'+(resolved?esc(s.sku):'<span class="hintcell">pending</span>')+'</td>'+
+      '<td>'+esc(l.desc.replace(" (unmatched)",""))+'</td>'+
+      '<td class="nowrap">'+l.qty+' '+l.uom+'</td>'+
+      '<td class="nowrap">'+money(price)+'</td>'+
+      '<td class="nowrap">'+money(ext)+'</td>'+
+      '<td>'+(resolved?'<span class="chip c-res">READY</span>':chipFor(s.st))+'</td>';
+    tb.appendChild(tr);
+  });
+  var btn = $("csvBtn"), st = $("afterStatusText");
+  if(open===0){
+    btn.disabled = false;
+    st.textContent = "All lines resolved — ready to key";
+    $("afterSummary").textContent = "12 of 12 lines resolved. 5 exceptions closed, "+closedByAgent+" by the agent, "+closedByEmail+" with one customer email each. CSR time: 6 minutes instead of 48.";
+  } else {
+    btn.disabled = true;
+    st.textContent = open+" exception"+(open===1?"":"s")+" still open";
+    $("afterSummary").textContent = "Close the "+open+" exception"+(open===1?"":"s")+" above to produce a clean order.";
+  }
+}
+$("csvBtn").addEventListener("click", function(){
+  var rows = ["customer,sku,description,qty,uom,unit_price,extended"];
+  LINES.forEach(function(l){
+    var s = state[l.id];
+    rows.push([l.cust, s.sku, '"'+l.desc.replace(/"/g,"'")+'"', l.qty, l.uom, s.price.toFixed(2), (s.price*l.qty).toFixed(2)].join(","));
+  });
+  var csv = rows.join("\n");
+  function done(){ toast("12 lines copied as CSV — paste straight into order entry."); }
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(csv).then(done, function(){ fallbackCopy(csv, done); });
+    } else { fallbackCopy(csv, done); }
+  }catch(err){ fallbackCopy(csv, done); }
+});
+function fallbackCopy(text, cb){
+  try{
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly","readonly");
+    ta.style.position="fixed"; ta.style.top="-1000px";
+    document.body.appendChild(ta); ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta); cb();
+  }catch(e){ toast("Couldn't reach the clipboard here — the CSV is ready in the table above."); }
+}
+
+/* ---------- toast ---------- */
+var toastTimer = null;
+function toast(msg){
+  $("toastText").textContent = msg;
+  var t = $("toast"); t.classList.add("show");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 4200);
+}
+
+renderMail(); openMail("e1"); renderQueue(); renderLearned(); renderAfter();
+})();
+</script>
+</body>
+</html>
