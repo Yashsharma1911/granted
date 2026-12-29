@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nightshift — your repo's robot night shift</title>
+<style>
+:root{
+  --bg:#0b0d12; --panel:#12151d; --panel2:#171b25; --line:#242a36;
+  --txt:#e7ecf3; --dim:#8c97a9; --faint:#5d6778;
+  --amber:#f0b429; --red:#ef5350; --grey:#7d8797; --green:#35c47d; --accent:#6ea8ff;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#eef1f6; --panel:#ffffff; --panel2:#f5f7fb; --line:#d8dee9;
+    --txt:#141822; --dim:#5b6675; --faint:#7d8797;
+    --amber:#9a6b00; --red:#c62828; --grey:#6b7480; --green:#1b7f4f; --accent:#2b5fd9;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);line-height:1.45;
+  -webkit-text-size-adjust:100%;}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 56px}
+header.top{border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20}
+header.top .inner{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{font-family:var(--mono);font-weight:700;letter-spacing:.5px;display:flex;align-items:center;gap:7px;font-size:15px}
+.logo .moon{width:16px;height:16px;flex:none}
+.tag{color:var(--dim);font-size:12.5px}
+.demochip{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--faint);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+h1,h2,h3{line-height:1.2;margin:0}
+.screen{display:none}
+.screen.on{display:block}
+/* ---------- screen 1 ---------- */
+.hero{padding:44px 0 10px;text-align:center}
+.hero h1{font-size:26px;letter-spacing:-.4px}
+.hero p{color:var(--dim);font-size:14.5px;margin:10px auto 26px;max-width:460px}
+.field{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+input[type=text]{flex:1 1 280px;min-width:0;font-family:var(--mono);font-size:16px;padding:14px 14px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--txt);min-height:50px}
+input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px}
+button{font-family:inherit;font-size:15px;cursor:pointer;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--txt);padding:12px 16px;min-height:46px}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#061020;font-weight:650}
+@media (prefers-color-scheme: light){.btn-primary{color:#fff}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.chip{font-family:var(--mono);font-size:12.5px;padding:8px 12px;border-radius:99px;min-height:38px}
+.hint{color:var(--faint);font-size:12px;margin-top:18px;text-align:center}
+.err{color:var(--red);font-size:13px;margin-top:10px;text-align:center;min-height:18px}
+/* scan */
+.scan{margin:26px auto 0;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:14px;font-family:var(--mono);font-size:12.5px;color:var(--dim);text-align:left;min-height:120px}
+.scan div{padding:2px 0}
+.scan .ok{color:var(--green)}
+.cursor{display:inline-block;width:7px;background:var(--accent);animation:bl 1s steps(1) infinite;color:transparent}
+@keyframes bl{50%{opacity:0}}
+/* ---------- roster ---------- */
+.headline{font-size:24px;letter-spacing:-.4px;margin:22px 0 4px}
+.sub{color:var(--dim);font-size:13.5px;font-family:var(--mono)}
+.clockwrap{display:flex;justify-content:center;margin:14px 0 4px}
+svg.clock{width:100%;max-width:330px;height:auto;touch-action:manipulation}
+.dot-hit{cursor:pointer}
+.ring-lbl{font-family:var(--mono);font-size:9px;fill:var(--faint)}
+.cn{font-family:var(--mono);font-size:11px;fill:var(--dim)}
+.payroll{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);
+  border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:12.5px;color:var(--dim);margin:8px 0 18px}
+.payroll b{color:var(--txt)}
+.sectitle{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:1.4px;text-transform:uppercase;margin:22px 0 8px}
+/* card */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;
+  transition:border-color .15s, transform .15s}
+.card.hl{border-color:var(--accent);transform:translateY(-1px)}
+.card .head{display:flex;gap:10px;align-items:flex-start;padding:13px 14px;cursor:pointer}
+.card .head:hover{background:var(--panel2)}
+.avatar{width:34px;height:34px;flex:none;border-radius:9px;background:var(--panel2);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center}
+.nm{font-weight:650;font-size:15px}
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-top:2px;word-break:break-word}
+.badge{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.8px;padding:3px 7px;border-radius:5px;
+  border:1px solid currentColor;white-space:nowrap;display:inline-block;margin-left:4px}
+.b-IDLE{color:var(--amber)} .b-ZOMBIE{color:var(--red)} .b-GHOST{color:var(--grey)} .b-PRODUCTIVE{color:var(--green)}
+.b-EXPENSIVE{color:#e07bd4}
+.badges{margin-left:auto;text-align:right;flex:none;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.strip{display:flex;gap:3px;padding:0 14px 12px;flex-wrap:wrap}
+.d{width:11px;height:11px;border-radius:3px}
+.d.g{background:var(--green)} .d.r{background:var(--red)}
+.d.n{background:transparent;border:1px dashed var(--line)}
+.body{display:none;padding:0 14px 14px;border-top:1px solid var(--line);margin-top:2px}
+.card.open .body{display:block}
+.ev{font-family:var(--mono);font-size:12.5px;color:var(--txt);background:var(--panel2);border-radius:8px;padding:10px 12px;margin-top:12px}
+.note{color:var(--faint);font-size:11.5px;margin-top:8px;font-style:italic}
+.chev{transition:transform .15s}
+.card.open .chev{transform:rotate(90deg)}
+.repl{margin-top:12px}
+/* code panel */
+.codepanel{display:none;margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel2)}
+.codepanel.on{display:block}
+.cp-head{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--dim);flex-wrap:wrap}
+pre{margin:0;padding:12px;overflow-x:auto;font-family:var(--mono);font-size:11.5px;line-height:1.55;white-space:pre}
+.k{color:var(--accent)} .s{color:var(--green)} .n{color:#e0a458} .c{color:var(--faint);font-style:italic} .p{color:var(--txt)}
+.cp-foot{padding:9px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
+/* share card */
+.sharebox{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px;margin-top:10px}
+.pcard{width:1200px;height:630px;transform-origin:top left;background:linear-gradient(160deg,#0b0d12,#141a26 60%,#0b0d12);
+  color:#e7ecf3;border-radius:16px;padding:44px 48px;display:flex;gap:40px;position:relative;font-family:var(--sans)}
+.pcard .pl{flex:1;min-width:0}
+.pcard .big{font-size:52px;font-weight:750;letter-spacing:-1.4px;line-height:1.08;margin:18px 0 10px;max-width:560px}
+.pcard .repo{font-family:var(--mono);font-size:22px;color:#6ea8ff}
+.pcard .staff{list-style:none;margin:16px 0 0;padding:0;font-family:var(--mono);font-size:17px}
+.pcard .staff li{display:flex;gap:10px;align-items:center;padding:3px 0;color:#c3ccda}
+.pcard .wm{position:absolute;left:48px;bottom:36px;font-family:var(--mono);font-size:16px;color:#8c97a9;letter-spacing:1px}
+.pcard .sm{font-family:var(--mono);font-size:16px;color:#8c97a9}
+.toggle{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13.5px}
+.sw{width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;flex:none;border:none;padding:0;min-height:0;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--faint);transition:.15s}
+.sw.on{background:var(--green)} .sw.on::after{left:21px;background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tip{position:relative}
+.tip[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 6px);background:var(--panel2);
+  border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:11.5px;white-space:nowrap;color:var(--dim);z-index:9}
+button[disabled]{opacity:.5;cursor:not-allowed}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--panel2);
+  border:1px solid var(--accent);color:var(--txt);padding:10px 16px;border-radius:99px;font-family:var(--mono);font-size:13px;
+  opacity:0;pointer-events:none;transition:.2s;z-index:50}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:26px 16px 34px;border-top:1px solid var(--line);margin-top:28px}
+.backbtn{font-family:var(--mono);font-size:12.5px;background:none;border:none;color:var(--dim);padding:10px 0;min-height:40px}
+.srow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:18px 0 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="inner">
+    <span class="logo"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Nightshift</span>
+    <span class="tag">rosters the robots on your repo's cron and costs their night shift</span>
+    <span class="demochip">Demo data</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- SCREEN 1 -->
+<section id="s1" class="screen on">
+  <div class="hero">
+    <h1>Who works the night shift on your repo?</h1>
+    <p>Paste a repo. Nightshift rosters every scheduled workflow, checks what each one actually produced, and tells you which ones are getting paid to do nothing.</p>
+    <div class="field">
+      <input id="repoInput" type="text" placeholder="facebook/react" autocomplete="off" spellcheck="false" aria-label="GitHub repo">
+      <button class="btn-primary" id="scanBtn">Scan repo</button>
+    </div>
+    <div class="err" id="err" role="status"></div>
+    <div class="chips">
+      <button class="chip" data-repo="facebook/react">facebook/react</button>
+      <button class="chip" data-repo="vercel/next.js">vercel/next.js</button>
+      <button class="chip" data-repo="rails/rails">rails/rails</button>
+    </div>
+    <div class="hint">Pre-analysed demo repos · any input resolves to the same sample roster</div>
+    <div class="scan" id="scan" hidden></div>
+  </div>
+</section>
+
+<!-- SCREEN 2 -->
+<section id="s2" class="screen">
+  <button class="backbtn" id="backBtn">← scan another repo</button>
+  <h2 class="headline">This repo employs <span id="robotCount">7</span> robots.</h2>
+  <div class="sub" id="repoName">facebook/react · 7 scheduled workflows · last 20 runs each</div>
+
+  <div class="clockwrap"><svg class="clock" id="clock" viewBox="0 0 340 340" role="img" aria-label="24-hour clock showing when each scheduled robot runs"></svg></div>
+  <div class="sub" style="text-align:center;color:var(--faint);font-size:11.5px">tap a dot to find its card · all times UTC</div>
+
+  <div class="payroll">
+    <b>4 of 7</b> found nothing on 18+ of their last 20 shifts · <b>9,420 runner-minutes a year</b> ·
+    <b>$56.52/yr</b> if this repo were private <span style="color:var(--faint)">(public repos run free)</span>
+  </div>
+
+  <div class="sectitle">Staff roster</div>
+  <div id="cards"></div>
+
+  <div class="sectitle">Payroll card</div>
+  <button class="btn-primary" id="shareBtn">Share your night shift</button>
+  <div id="shareArea"></div>
+</section>
+
+</main>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+var WORKERS = [
+ {id:"w1",name:"The Night Watchman",file:"nightly-build.yml",cron:"0 3 * * *",hour:3,runner:"ubuntu",dur:"6m12s",mins:6.2,
+  verdicts:["IDLE"],runs:"gggggggggggggggggggg",
+  ev:"20/20 runs succeeded; no commit to main in the 24h before 19 of them.",
+  auto:{title:"night-watchman-ondemand",interval:"1 hour",
+    code:["const head = await git.lastCommit({ branch: 'main' });",
+          "const last = state.get('lastBuilt');",
+          "if (head.sha === last) return;            // nothing new, zero tokens",
+          "",
+          "const build = await ci.run('nightly-build');",
+          "state.set('lastBuilt', head.sha);",
+          "if (build.ok) return;                      // built fine, still silent",
+          "",
+          "return { send: { prompt: `Nightly build failed on ${head.sha.slice(0,7)}.\\n` +",
+          "  `Step: ${build.failedStep}\\n${build.tail(40)}\\nDiagnose and propose a fix.` } };"]}},
+
+ {id:"w2",name:"The Nag",file:"stale-issues.yml",cron:"0 1 * * *",hour:1,runner:"ubuntu",dur:"22s",mins:0.37,
+  verdicts:["IDLE"],runs:"gggggggggggggggggggg",
+  ev:"closed 0 issues on 20 of 20 runs.",
+  auto:{title:"stale-issues-ondemand",interval:"1 hour",
+    code:["const stale = await github.issues.search({",
+          "  state: 'open', updatedBefore: '60d', labels: ['!pinned']",
+          "});",
+          "if (stale.length === 0) return;            // nothing stale, zero tokens",
+          "",
+          "const fresh = stale.filter(i => !state.get('warned:' + i.number));",
+          "if (fresh.length === 0) return;            // already nagged, stay quiet",
+          "",
+          "fresh.forEach(i => state.set('warned:' + i.number, true));",
+          "return { send: { prompt: `${fresh.length} issues went stale:\\n` +",
+          "  fresh.map(i => `#${i.number} ${i.title}`).join('\\n') +",
+          "  `\\nDraft one close-or-keep comment per issue.` } };"]}},
+
+ {id:"w3",name:"The Sleeper",file:"e2e-macos.yml",cron:"0 4 * * *",hour:4,runner:"macos",dur:"31m04s",mins:31.07,
+  verdicts:["IDLE","EXPENSIVE"],runs:"ggggggggrggggggggggr",
+  ev:"$0.062/min · 188 macOS minutes/week · last failure never triaged.",
+  auto:{title:"e2e-macos-ondemand",interval:"2 hours",
+    code:["const touched = await git.changedSince(state.get('lastE2E') || '24h');",
+          "const risky = touched.some(f => /^(src|packages)\\/.*\\.(tsx?|swift)$/.test(f));",
+          "if (!risky) return;                        // no UI surface moved, skip the $1.93 run",
+          "",
+          "const run = await ci.run('e2e-macos');",
+          "state.set('lastE2E', run.sha);",
+          "if (run.ok) return;",
+          "",
+          "return { send: { prompt: `macOS e2e failed after ${touched.length} UI changes.\\n` +",
+          "  `Failing specs: ${run.failures.map(f => f.name).join(', ')}\\n` +",
+          "  `${run.tail(60)}\\nTriage: real regression or flake?` } };"]}},
+
+ {id:"w4",name:"The Zombie",file:"sync-upstream.yml",cron:"*/30 * * * *",hour:null,runner:"ubuntu",dur:"48s",mins:0.8,
+  verdicts:["ZOMBIE"],runs:"rrrrrrrrrrrrrrrrrrrr",
+  ev:"failed on all 20 runs since Sept 14 · no issue opened, no one reacted."},
+
+ {id:"w5",name:"The Ghost",file:"docs-linkcheck.yml",cron:"0 6 * * 1",hour:6,runner:"ubuntu",dur:"2m41s",mins:2.68,
+  verdicts:["GHOST"],runs:"gggggg..............",
+  ev:"schedule disabled after 60 days of repo inactivity — hasn't run since Oct 2."},
+
+ {id:"w6",name:"The Useful One",file:"codeql.yml",cron:"0 5 * * 2",hour:5,runner:"ubuntu",dur:"14m08s",mins:14.13,
+  verdicts:["PRODUCTIVE"],runs:"gggggggggggrgggggggg",
+  ev:"raised 3 alerts in the last 20 runs."},
+
+ {id:"w7",name:"The Early Bird",file:"cache-warm.yml",cron:"0 2 * * *",hour:2,runner:"ubuntu",dur:"1m03s",mins:1.05,
+  verdicts:["PRODUCTIVE"],runs:"gggggggggggggggggggg",
+  ev:"median CI time 38% lower on days it ran."}
+];
+
+var $=function(s,r){return (r||document).querySelector(s);};
+var cards=$("#cards"), toastEl=$("#toast"), toastT=null;
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("on");
+  clearTimeout(toastT); toastT=setTimeout(function(){toastEl.classList.remove("on");},1700); }
+
+/* ---------- SCREEN 1: scan ---------- */
+var SCAN_LINES=[
+  "resolving repo…",
+  "reading .github/workflows… 11 files",
+  "found 7 scheduled workflows",
+  "pulling last 20 runs each…",
+  "cross-checking commits, issues & alerts…",
+  "costing runner-minutes…",
+  "roster ready ✓"
+];
+var scanning=false;
+
+function startScan(repo){
+  if(scanning) return;
+  var clean=String(repo||"").trim();
+  if(!clean){ $("#err").textContent="Paste a repo like facebook/react to see its night shift."; return; }
+  if(clean.length>120){ $("#err").textContent="That doesn't look like a repo name — try owner/repo."; return; }
+  clean=clean.replace(/^https?:\/\/(www\.)?github\.com\//i,"").replace(/\.git$/,"").replace(/\/+$/,"");
+  if(!/^[\w.\-]+\/[\w.\-]+$/.test(clean)){
+    $("#err").textContent="Hmm, expected owner/repo — using the demo roster anyway.";
+    clean = clean || "facebook/react";
+    if(!/\//.test(clean)) clean = clean + "/demo-repo";
+  } else { $("#err").textContent=""; }
+
+  scanning=true;
+  var box=$("#scan"); box.hidden=false; box.innerHTML="";
+  var i=0;
+  var step=function(){
+    var line=document.createElement("div");
+    var done = (i===SCAN_LINES.length-1);
+    line.className = done ? "ok" : "";
+    line.innerHTML = (done?"":"<span style='color:var(--faint)'>$</span> ")+esc(SCAN_LINES[i])+' <span class="cursor">|</span>';
+    var prev=box.querySelector(".cursor"); if(prev) prev.remove();
+    box.appendChild(line);
+    box.scrollTop=box.scrollHeight;
+    i++;
+    if(i<SCAN_LINES.length){ setTimeout(step, 1200/SCAN_LINES.length); }
+    else {
+      setTimeout(function(){
+        var c=box.querySelector(".cursor"); if(c) c.remove();
+        scanning=false; showRoster(clean);
+      },260);
+    }
+  };
+  step();
+}
+
+/* ---------- clock ring ---------- */
+function buildClock(){
+  var svg=$("#clock"), NS="http://www.w3.org/2000/svg";
+  var cx=170, cy=170, R=118;
+  function el(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+  svg.appendChild(el("circle",{cx:cx,cy:cy,r:R,fill:"none",stroke:"var(--line)","stroke-width":"1.5"}));
+  svg.appendChild(el("circle",{cx:cx,cy:cy,r:R-26,fill:"none",stroke:"var(--line)","stroke-width":"1","stroke-dasharray":"2 6",opacity:".7"}));
+
+  /* night band 02:00–05:00 */
+  function pt(h,r){var a=(h/24)*2*Math.PI-Math.PI/2;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];}
+  var a1=pt(2,R), a2=pt(5,R);
+  var band=el("path",{d:"M "+a1[0].toFixed(1)+" "+a1[1].toFixed(1)+" A "+R+" "+R+" 0 0 1 "+a2[0].toFixed(1)+" "+a2[1].toFixed(1),
+    fill:"none",stroke:"var(--amber)","stroke-width":"9",opacity:".28","stroke-linecap":"round"});
+  svg.appendChild(band);
+
+  for(var h=0;h<24;h+=3){
+    var p=pt(h,R+16);
+    var t=el("text",{x:p[0],y:p[1]+3,"text-anchor":"middle",class:"ring-lbl"});
+    t.textContent=(h<10?"0":"")+h+":00"; svg.appendChild(t);
+  }
+  var c1=el("text",{x:cx,y:cy-6,"text-anchor":"middle",class:"cn"}); c1.textContent="24h UTC"; svg.appendChild(c1);
+  var c2=el("text",{x:cx,y:cy+14,"text-anchor":"middle",class:"cn"}); c2.setAttribute("fill","var(--amber)");
+  c2.textContent="4 robots · 02–05"; svg.appendChild(c2);
+
+  /* dot placement with simple label offsets */
+  WORKERS.forEach(function(w,idx){
+    var h = (w.hour===null) ? null : w.hour;
+    var g=el("g",{class:"dot-hit","data-id":w.id,tabindex:"0",role:"button"});
+    g.setAttribute("aria-label",w.name+" runs "+w.cron);
+    var color = w.verdicts[0]==="ZOMBIE"?"var(--red)":w.verdicts[0]==="GHOST"?"var(--grey)":
+                w.verdicts[0]==="PRODUCTIVE"?"var(--green)":"var(--amber)";
+    if(h===null){
+      /* every 30 min → ring of small ticks */
+      for(var k=0;k<24;k+=1){
+        var q=pt(k+0.5,R);
+        g.appendChild(el("circle",{cx:q[0],cy:q[1],r:2.6,fill:"var(--red)",opacity:".75"}));
+      }
+      var lp=pt(12,R-46);
+      var lt=el("text",{x:lp[0],y:lp[1],"text-anchor":"middle",class:"cn"});
+      lt.setAttribute("fill","var(--red)"); lt.textContent="*/30 The Zombie"; g.appendChild(lt);
+    } else {
+      var p0=pt(h,R);
+      g.appendChild(el("circle",{cx:p0[0],cy:p0[1],r:12,fill:"transparent"}));
+      g.appendChild(el("circle",{cx:p0[0],cy:p0[1],r:6.5,fill:color,stroke:"var(--bg)","stroke-width":"2"}));
+      var lr = R-40 - (idx%2? 0 : 14);
+      var pl=pt(h,lr);
+      var lab=el("text",{x:pl[0],y:pl[1]+3,class:"cn"});
+      lab.setAttribute("text-anchor", h>12 ? "end" : (h===0||h===12 ? "middle":"start"));
+      lab.setAttribute("fill",color);
+      lab.textContent=w.name.replace(/^The /,"");
+      g.appendChild(lab);
+    }
+    g.addEventListener("mouseenter",function(){highlight(w.id,true);});
+    g.addEventListener("mouseleave",function(){highlight(w.id,false);});
+    g.addEventListener("focus",function(){highlight(w.id,true);});
+    g.addEventListener("blur",function(){highlight(w.id,false);});
+    g.addEventListener("click",function(){
+      var c=document.getElementById("card-"+w.id);
+      if(c){ c.scrollIntoView({behavior:"smooth",block:"center"}); highlight(w.id,true);
+        setTimeout(function(){highlight(w.id,false);},1400); }
+    });
+    svg.appendChild(g);
+  });
+}
+function highlight(id,on){
+  var c=document.getElementById("card-"+id);
+  if(c) c.classList.toggle("hl",!!on);
+}
+
+/* ---------- cards ---------- */
+function dotStrip(runs){
+  var out="";
+  for(var i=0;i<runs.length;i++){
+    var ch=runs[i];
+    var cls = ch==="g"?"g":ch==="r"?"r":"n";
+    var ttl = ch==="g"?"success":ch==="r"?"failed":"did not run";
+    out+='<span class="d '+cls+'" title="'+ttl+'"></span>';
+  }
+  return out;
+}
+function hi(code){
+  return code.map(function(l){
+    var e=esc(l);
+    e=e.replace(/(\/\/.*)$/,'<span class="c">$1</span>');
+    e=e.replace(/(&#39;|')([^']*)(')/g,'<span class="s">\'$2\'</span>');
+    e=e.replace(/\b(const|return|if|await|async|new|let|function)\b/g,'<span class="k">$1</span>');
+    return e;
+  }).join("\n");
+}
+function autoJSON(w){
+  var a=w.auto;
+  var lines=[];
+  lines.push('<span class="p">{</span>');
+  lines.push('  <span class="k">"name"</span>: <span class="s">"'+a.title+'"</span>,');
+  lines.push('  <span class="k">"trigger"</span>: { <span class="k">"type"</span>: <span class="s">"every"</span>, <span class="k">"interval"</span>: <span class="s">"'+a.interval+'"</span> },');
+  lines.push('  <span class="k">"action"</span>: {');
+  lines.push('    <span class="k">"type"</span>: <span class="s">"code"</span>,');
+  lines.push('    <span class="k">"code"</span>: <span class="c">/* zero tokens unless something broke */</span>');
+  a.code.forEach(function(l){ lines.push('      '+hi([l])); });
+  lines.push('  }');
+  lines.push('<span class="p">}</span>');
+  return lines.join("\n");
+}
+function plainJSON(w){
+  var a=w.auto;
+  var obj={name:a.title,trigger:{type:"every",interval:a.interval},action:{type:"code",code:a.code.join("\n")}};
+  return JSON.stringify(obj,null,2);
+}
+
+function renderCards(){
+  cards.innerHTML="";
+  WORKERS.forEach(function(w){
+    var card=document.createElement("article");
+    card.className="card"; card.id="card-"+w.id;
+
+    var badges=w.verdicts.map(function(v){return '<span class="badge b-'+v+'">'+v+'</span>';}).join("");
+    var head=document.createElement("div");
+    head.className="head"; head.setAttribute("role","button"); head.tabIndex=0;
+    head.innerHTML=
+      '<span class="avatar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--dim)"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/></svg></span>'+
+      '<span style="min-width:0"><span class="nm">'+esc(w.name)+'</span>'+
+      '<span class="meta">'+esc(w.file)+' · <code>'+esc(w.cron)+'</code> · '+esc(w.runner)+' · '+esc(w.dur)+' avg</span></span>'+
+      '<span class="badges">'+badges+
+      '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>';
+    card.appendChild(head);
+
+    var strip=document.createElement("div");
+    strip.className="strip"; strip.innerHTML=dotStrip(w.runs);
+    card.appendChild(strip);
+
+    var body=document.createElement("div");
+    body.className="body";
+    body.innerHTML='<div class="ev">'+esc(w.ev)+'</div><div class="note">inferred from public run metadata, not logs</div>';
+
+    if(w.auto){
+      var btn=document.createElement("button");
+      btn.className="repl"; btn.textContent="Replace with a zero-token automation";
+      var panel=document.createElement("div");
+      panel.className="codepanel";
+      panel.innerHTML=
+        '<div class="cp-head"><span style="color:var(--accent)">●</span> OpenCode automation · '+esc(w.auto.title)+'.json'+
+        '<button style="margin-left:auto;font-size:12px;padding:6px 12px;min-height:34px" data-copy="1">Copy</button></div>'+
+        '<pre><code>'+autoJSON(w)+'</code></pre>'+
+        '<div class="cp-foot">Runs the same check. Calls the model only when there\'s something to say.</div>';
+      btn.addEventListener("click",function(e){
+        e.stopPropagation();
+        var on=panel.classList.toggle("on");
+        btn.textContent = on ? "Hide automation" : "Replace with a zero-token automation";
+      });
+      panel.querySelector("[data-copy]").addEventListener("click",function(e){
+        e.stopPropagation();
+        var txt=plainJSON(w);
+        var done=function(){toast("copied · "+w.auto.title+".json");};
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(txt).then(done,function(){fallbackCopy(txt,done);});
+          } else fallbackCopy(txt,done);
+        }catch(err){ fallbackCopy(txt,done); }
+      });
+      body.appendChild(btn);
+      body.appendChild(panel);
+    }
+    card.appendChild(body);
+
+    var tog=function(){ card.classList.toggle("open"); };
+    head.addEventListener("click",tog);
+    head.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();tog();} });
+    card.addEventListener("mouseenter",function(){card.classList.add("hl");});
+    card.addEventListener("mouseleave",function(){card.classList.remove("hl");});
+    cards.appendChild(card);
+  });
+}
+function fallbackCopy(txt,done){
+  try{
+    var ta=document.createElement("textarea");
+    ta.value=txt; ta.setAttribute("readonly","");
+    ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    var ok=document.execCommand("copy");
+    document.body.removeChild(ta);
+    if(ok){done();} else {toast("couldn't copy — select the JSON manually");}
+  }catch(e){ toast("couldn't copy — select the JSON manually"); }
+}
+
+/* ---------- share card ---------- */
+var shareBuilt=false;
+function buildShare(repo){
+  var area=$("#shareArea");
+  if(shareBuilt){ area.scrollIntoView({behavior:"smooth",block:"start"}); return; }
+  shareBuilt=true;
+  var staff=WORKERS.map(function(w){
+    var v=w.verdicts[0];
+    var col=v==="ZOMBIE"?"#ef5350":v==="GHOST"?"#7d8797":v==="PRODUCTIVE"?"#35c47d":"#f0b429";
+    return '<li><span style="width:9px;height:9px;border-radius:50%;background:'+col+';display:inline-block"></span>'+
+      esc(w.name)+' <span style="color:'+col+';font-size:13px;letter-spacing:.8px">'+w.verdicts.join(" + ")+'</span></li>';
+  }).join("");
+
+  area.innerHTML=
+    '<div class="sharebox"><div class="pcard" id="pcard">'+
+      '<div class="pl">'+
+        '<div class="repo">'+esc(repo)+'</div>'+
+        '<div class="big">4 robots found nothing on 93% of their shifts</div>'+
+        '<div class="sm">7 scheduled workflows · 9,420 runner-minutes a year · $56.52/yr if private</div>'+
+        '<ul class="staff">'+staff+'</ul>'+
+        '<div class="wm">◗ NIGHTSHIFT</div>'+
+      '</div>'+
+      '<div style="flex:none;width:400px;display:flex;align-items:center;justify-content:center">'+
+        '<div id="pclock"></div>'+
+      '</div>'+
+    '</div></div>'+
+    '<div class="row">'+
+      '<span class="tip" data-tip="PNG export lands in the next build"><button disabled>Download PNG</button></span>'+
+      '<button id="copyLink">Copy link</button>'+
+    '</div>'+
+    '<div class="toggle"><button class="sw" id="weekly" aria-pressed="false" aria-label="Re-check weekly"></button>'+
+      '<span>Re-check weekly <span id="weeklyMsg" style="color:var(--faint)">— off</span></span></div>';
+
+  /* clone clock into the card */
+  var clone=$("#clock").cloneNode(true);
+  clone.removeAttribute("class"); clone.setAttribute("width","330"); clone.setAttribute("height","330");
+  clone.style.color="#e7ecf3";
+  $("#pclock").appendChild(clone);
+
+  $("#copyLink").addEventListener("click",function(){
+    var link="https://nightshift.dev/r/"+repo.replace("/","-");
+    var done=function(){toast("link copied");};
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done,function(){fallbackCopy(link,done);});
+      else fallbackCopy(link,done);
+    }catch(e){ fallbackCopy(link,done); }
+  });
+  var sw=$("#weekly");
+  sw.addEventListener("click",function(){
+    var on=sw.classList.toggle("on");
+    sw.setAttribute("aria-pressed",on?"true":"false");
+    $("#weeklyMsg").textContent = on ? "— we'll re-run this every Monday" : "— off";
+  });
+
+  fitCard();
+  area.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function fitCard(){
+  var pc=document.getElementById("pcard"); if(!pc) return;
+  var box=pc.parentElement;
+  var avail=box.clientWidth-20;
+  var scale=Math.min(1, avail/1200);
+  pc.style.transform="scale("+scale+")";
+  box.style.height=(630*scale+20)+"px";
+  box.style.overflow="hidden";
+}
+window.addEventListener("resize",fitCard);
+
+/* ---------- nav ---------- */
+function showRoster(repo){
+  $("#repoName").textContent = repo+" · 7 scheduled workflows · last 20 runs each";
+  $("#s1").classList.remove("on");
+  $("#s2").classList.add("on");
+  window.scrollTo(0,0);
+  if(!cards.children.length){ buildClock(); renderCards(); }
+  if(shareBuilt){ shareBuilt=false; $("#shareArea").innerHTML=""; }
+  $("#shareBtn").onclick=function(){ buildShare(repo); };
+}
+
+$("#scanBtn").addEventListener("click",function(){ startScan($("#repoInput").value || "facebook/react"); });
+$("#repoInput").addEventListener("keydown",function(e){ if(e.key==="Enter") startScan(this.value || "facebook/react"); });
+$("#repoInput").addEventListener("input",function(){ $("#err").textContent=""; });
+Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(c){
+  c.addEventListener("click",function(){ $("#repoInput").value=c.getAttribute("data-repo"); startScan(c.getAttribute("data-repo")); });
+});
+$("#backBtn").addEventListener("click",function(){
+  $("#s2").classList.remove("on"); $("#s1").classList.add("on");
+  $("#scan").hidden=true; $("#scan").innerHTML=""; window.scrollTo(0,0);
+});
+})();
+</script>
+</body>
+</html>

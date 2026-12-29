@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28T20:53:06.993Z",
+  "updated": "2026-12-29T20:51:35.770Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -2227,6 +2227,66 @@
       "sources_count": 15,
       "superseded_by": null,
       "sibling": "2026-12-28-promised"
+    },
+    {
+      "id": "2026-12-29-nightshift",
+      "number": 77,
+      "date": "2026-12-29",
+      "track": "build",
+      "short_name": "Nightshift",
+      "verdict": "dig_deeper",
+      "score": 7.8,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 8,
+        "freshness": 8,
+        "usefulness": 7
+      },
+      "effort": "a weekend",
+      "category": "Developer tools",
+      "tags": [
+        "ci",
+        "agents",
+        "github",
+        "automation"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Paste any public GitHub repo and Nightshift shows the robot night shift you quietly employ — every scheduled workflow as a named shift worker on a 24-hour clock, what each one actually did on its last 20 runs (found something / found nothing / failed and nobody looked), the minutes and dollars those \"found nothing\" runs burned, and a one-click OpenCode automation script that replaces the dumbest poller with a zero-token check — plus a shareable \"Night Shift Payroll\" card and a weekly re-check.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-29-nightshift/",
+      "sources_count": 13,
+      "superseded_by": null,
+      "sibling": "2026-12-29-crosswalk"
+    },
+    {
+      "id": "2026-12-29-crosswalk",
+      "number": 78,
+      "date": "2026-12-29",
+      "track": "venture",
+      "short_name": "Crosswalk",
+      "verdict": "dig_deeper",
+      "score": 7.6,
+      "scores": {
+        "pain": 8,
+        "market_pull": 7,
+        "timing": 9,
+        "gap": 8,
+        "wedge": 8
+      },
+      "effort": "2-4 weeks",
+      "category": "Healthcare operations",
+      "tags": [
+        "healthcare",
+        "agents",
+        "revenue cycle",
+        "compliance"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the billing/authorization manager at a 5–60 clinician ABA (autism therapy) provider, Crosswalk builds a client-by-payer register of every active prior authorization still written in the deleted 2026 CPT codes, applies each payer's published 2027 transition rule, and runs an email/portal/phone agent that chases each payer until the authorization is confirmed converted or re-issued — with the payer reference number and a dated evidence trail per client.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-29-crosswalk/",
+      "sources_count": 22,
+      "superseded_by": null,
+      "sibling": "2026-12-29-nightshift"
     }
   ]
 }

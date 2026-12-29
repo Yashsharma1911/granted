@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crosswalk — 2027 ABA authorization reconciliation</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
+  --accent:#1d4ed8; --accent-soft:#eff4ff;
+  --red:#b42318; --red-bg:#fef3f2; --red-line:#fecdca;
+  --amber:#b54708; --amber-bg:#fffaeb; --amber-line:#fedf89;
+  --green:#027a48; --green-bg:#ecfdf3; --green-line:#a6f4c5;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1116; --panel:#161b22; --ink:#e6edf3; --muted:#9aa4b2; --line:#2a313c;
+    --accent:#6ea8fe; --accent-soft:#17243b;
+    --red:#ff8d85; --red-bg:#2a1512; --red-line:#5c231d;
+    --amber:#f5c26b; --amber-bg:#2a1f0e; --amber-line:#5c4318;
+    --green:#6ee7b7; --green-bg:#0d2a1f; --green-line:#1d5341;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:15px; line-height:1.45; -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:980px;margin:0 auto;padding:0 14px 60px}
+header.top{
+  position:sticky; top:0; z-index:40; background:var(--panel);
+  border-bottom:1px solid var(--line); padding:10px 14px;
+}
+.top-inner{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.brand{font-weight:700;letter-spacing:-.01em}
+.brand .dot{color:var(--accent)}
+.sub{color:var(--muted);font-size:12.5px}
+.risk{
+  background:var(--accent-soft); border:1px solid var(--line); border-radius:10px;
+  padding:6px 10px; min-width:150px;
+}
+.risk .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.risk .val{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.risk .val.ok{color:var(--green)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:16px;overflow:hidden}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;cursor:pointer}
+.sec-head h2{margin:0;font-size:15px;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.sec-head h2 b{color:var(--ink);text-transform:none;letter-spacing:-.01em;font-size:17px;display:block}
+.chev{border:0;background:transparent;color:var(--muted);font-size:13px;padding:10px;min-height:44px;min-width:44px;cursor:pointer}
+.sec-body{padding:0 16px 18px}
+.caption{color:var(--muted);font-size:13px;margin:0 0 10px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+table.raw{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:11.5px;color:var(--muted);min-width:860px}
+table.raw th,table.raw td{border:1px solid var(--line);padding:5px 7px;white-space:nowrap;text-align:left}
+table.raw th{background:var(--line);color:var(--ink);font-weight:600}
+table.raw tr:nth-child(even) td{background:rgba(127,127,127,.05)}
+.btn{
+  font:inherit; font-weight:600; border-radius:10px; border:1px solid var(--line);
+  background:var(--panel); color:var(--ink); padding:11px 16px; min-height:44px; cursor:pointer;
+}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme: dark){.btn.primary{color:#0b1220}}
+.btn.sm{padding:9px 12px;font-size:13px;min-height:40px}
+.btn:disabled{opacity:.55;cursor:default}
+.runbar{margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.progress{margin:6px 0 2px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+.steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
+.steps li{color:var(--muted);font-size:13.5px;display:flex;gap:9px;align-items:center}
+.steps li.done{color:var(--ink)}
+.tick{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);flex:0 0 auto;display:grid;place-items:center;font-size:11px}
+.steps li.done .tick{border-color:var(--green);color:var(--green)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 16px}
+@media (max-width:560px){.tiles{grid-template-columns:1fr}}
+.tile{border-radius:12px;padding:12px;border:1px solid var(--line)}
+.tile .n{font-size:26px;font-weight:700;line-height:1}
+.tile .t{font-size:12.5px;margin-top:4px}
+.tile.r{background:var(--red-bg);border-color:var(--red-line)}.tile.r .n,.tile.r .t{color:var(--red)}
+.tile.a{background:var(--amber-bg);border-color:var(--amber-line)}.tile.a .n,.tile.a .t{color:var(--amber)}
+.tile.g{background:var(--green-bg);border-color:var(--green-line)}.tile.g .n,.tile.g .t{color:var(--green)}
+.row{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--panel);overflow:hidden}
+.row-main{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;cursor:pointer}
+.row-main:hover{background:var(--accent-soft)}
+.row-core{flex:1;min-width:0}
+.cl{font-weight:650}
+.py{color:var(--muted);font-size:13px}
+.codes{font-family:var(--mono);font-size:12.5px;margin-top:5px;color:var(--muted);word-break:break-word}
+.codes .bad{color:var(--red);font-weight:700;background:var(--red-bg);padding:1px 4px;border-radius:4px}
+.quote{font-size:12.8px;margin-top:7px;color:var(--ink);opacity:.9}
+.cite{font-size:11.5px;color:var(--muted);margin-top:3px}
+.pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:99px;border:1px solid}
+.pill.r{color:var(--red);background:var(--red-bg);border-color:var(--red-line)}
+.pill.a{color:var(--amber);background:var(--amber-bg);border-color:var(--amber-line)}
+.pill.g{color:var(--green);background:var(--green-bg);border-color:var(--green-line)}
+.row-side{display:flex;flex-direction:column;gap:8px;align-items:flex-end;flex:0 0 auto}
+@media (max-width:620px){
+  .row-main{flex-direction:column}
+  .row-side{flex-direction:row;align-items:center;width:100%;flex-wrap:wrap}
+}
+.drawer{display:none;border-top:1px dashed var(--line);padding:14px;background:var(--bg)}
+.drawer.open{display:block}
+.map{display:grid;grid-template-columns:1fr auto 1fr;gap:8px 10px;align-items:center;font-family:var(--mono);font-size:12.5px}
+.map .cell{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}
+.map .arr{color:var(--accent);font-weight:700}
+.kv{font-size:12.8px;color:var(--muted);margin-top:10px}
+.kv b{color:var(--ink)}
+.link{color:var(--accent);text-decoration:underline;cursor:pointer;background:none;border:0;font:inherit;padding:6px 0}
+.letter{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px}
+.letter pre{font-family:var(--mono);font-size:12px;white-space:pre-wrap;margin:0 0 10px;color:var(--ink)}
+.note{font-size:12px;color:var(--amber);margin-top:6px}
+.script{margin-top:12px;border:1px solid var(--amber-line);background:var(--amber-bg);border-radius:10px;padding:12px}
+.script ol{margin:6px 0 10px 18px;padding:0;font-size:13px}
+.script li{margin-bottom:5px}
+.field{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text]{
+  font:inherit;padding:11px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);flex:1;min-width:180px;
+}
+input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.err{color:var(--red);font-size:12.5px;margin-top:6px;display:none}
+.err.show{display:block}
+.hidden{display:none}
+.pack{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px;background:var(--panel)}
+.pack h3{margin:0 0 4px;font-size:16px}
+.pack table{width:100%;border-collapse:collapse;font-size:12.3px;margin-top:10px}
+.pack th,.pack td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.pack th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+@media (max-width:620px){.pack .hide-sm{display:none}}
+.demo{display:inline-block;font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:22px 10px 10px}
+.stamp{font-size:11.5px;color:var(--green);margin-top:4px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div>
+      <div class="brand">Crosswalk<span class="dot">.</span> <span class="sub">— 2027 authorization reconciliation</span></div>
+      <div class="sub">Bright Path Behavioral Health · 12 active authorizations · 6 payers <span class="demo">Demo data</span></div>
+    </div>
+    <div class="risk">
+      <div class="lbl">Dollars at risk</div>
+      <div class="val" id="risk">$41,280</div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section id="sec1">
+    <div class="sec-head" id="h1">
+      <h2>Section 1<b>Before — your PM system export</b></h2>
+      <button class="chev" id="c1" aria-expanded="true">Hide ▲</button>
+    </div>
+    <div class="sec-body" id="b1">
+      <p class="caption">What your PM system exports today. Nothing here tells you which of these are still valid in 2027.</p>
+      <div class="tablewrap">
+        <table class="raw" id="rawTable">
+          <thead><tr><th>Client</th><th>Payer</th><th>Plan</th><th>Auth #</th><th>Codes</th><th>Units Appr.</th><th>Units Used</th><th>Start</th><th>End</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="runbar">
+        <button class="btn primary" id="runBtn">Run Crosswalk</button>
+        <span class="sub">12 rows · no upload needed in this demo</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec2">
+    <div class="sec-head"><h2>Section 2<b>Crosswalk register</b></h2></div>
+    <div class="sec-body">
+      <div id="idle" class="caption">Run Crosswalk above to classify every authorization against its payer's published 2027 transition rule.</div>
+
+      <div id="progress" class="progress hidden">
+        <div class="bar"><i id="barFill"></i></div>
+        <ul class="steps">
+          <li id="s0"><span class="tick">1</span><span>Reading 12 authorizations</span></li>
+          <li id="s1"><span class="tick">2</span><span>Matching 6 payers to published 2027 transition rules</span></li>
+          <li id="s2"><span class="tick">3</span><span>Classifying</span></li>
+        </ul>
+      </div>
+
+      <div id="register" class="hidden">
+        <div class="tiles">
+          <div class="tile r"><div class="n" id="tR">4</div><div class="t">Dead code, new request required</div></div>
+          <div class="tile a"><div class="n" id="tA">3</div><div class="t">Payer rule unclear, must confirm</div></div>
+          <div class="tile g"><div class="n" id="tG">5</div><div class="t">Confirmed valid through end date</div></div>
+        </div>
+        <div id="rows"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec3">
+    <div class="sec-head"><h2>Section 3<b>After — evidence pack</b></h2></div>
+    <div class="sec-body">
+      <p class="caption">One printable page proving every 2027 authorization was checked against its payer's rule.</p>
+      <button class="btn" id="exportBtn" disabled>Export evidence pack</button>
+      <div id="pack" class="pack hidden"></div>
+    </div>
+  </section>
+
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var RATE = 62, TODAY = "29 Dec 2026";
+
+  var RULES = {
+    magnolia:{status:"red",action:"Generate new request",
+      quote:"Authorizations containing 0362T/0373T are end-dated 31 Dec 2026 without provider action; a new request is required for 2027 services.",
+      cite:"MS Division of Medicaid, 2027 ABA code change notice"},
+    peach:{status:"green",action:"Log confirmation",
+      quote:"Existing authorizations remain valid through their approved period; the plan identifies and converts affected authorizations to replacement codes.",
+      cite:"GA DCH public notice, 22 Dec 2026"},
+    scdhhs:{status:"green",action:"Log confirmation",
+      quote:"Authorizations issued before 1 Jan 2027 continue under the rules and codes in effect when issued; revise if 97173 is needed.",
+      cite:"SCDHHS guidance",
+      foot:"Footnote: revise this authorization if 97173 (developmental test administration) is needed in 2027."},
+    vapremier:{status:"amber",action:"Call payer",
+      quote:"DMAS moves ABA codes to 1 April 2027 and is still finalising a transition plan with MCOs.",
+      cite:"DMAS bulletin"},
+    bcbsnm:{status:"amber",action:"Call payer",
+      quote:"Several new ABA codes require prior authorization only from 1 April 2027.",
+      cite:"BCBSNM 2027 PA code list"},
+    chc:{status:"red",action:"Generate new request",
+      quote:"Providers must request a revision to affected authorizations; contact provider relations about mismatches or denials.",
+      cite:"Community Health Choice plan bulletin, Dec 2026"},
+    aetna:{status:"green",action:"Log confirmation",
+      quote:"Approved units transfer automatically to successor codes; no provider action required for authorizations ending before 30 Jun 2027.",
+      cite:"Aetna Better Health provider notice, Dec 2026"},
+    cigna:{status:"green",action:"Log confirmation",
+      quote:"Adaptive behavior authorizations are code-agnostic and remain valid for the approved unit total through the end date.",
+      cite:"Evernorth Behavioral 2027 coding FAQ"},
+    uhc:{status:"amber",action:"Call payer",
+      quote:"Commercial plans are reviewing 2027 ABA code mapping; providers should verify affected authorizations before the service date.",
+      cite:"UHC commercial network bulletin, Dec 2026"}
+  };
+
+  var MAP = {
+    "0373T":["97153 — adaptive behavior treatment by protocol (tech)","97155 — adaptive behavior treatment w/ protocol modification"],
+    "0362T":["97151 — behavior identification assessment","97152 — behavior identification supporting assessment"]
+  };
+
+  var DATA = [
+    {c:"Ramirez, J.",p:"Magnolia Health (MS Medicaid MCO)",pl:"CAN",a:"PA-88412",cd:"0373T, 97153, 97155",ua:480,uu:311,s:"2026-09-01",e:"2027-02-28",r:"magnolia"},
+    {c:"Chen, A.",p:"Peach State Health Plan (GA Medicaid)",pl:"GF",a:"7741290",cd:"0362T, 97153",ua:640,uu:590,s:"2026-10-15",e:"2027-04-14",r:"peach"},
+    {c:"Okafor, D.",p:"BCBS New Mexico",pl:"PPO",a:"NM-554301",cd:"97155, 97156",ua:320,uu:120,s:"2026-11-01",e:"2027-05-01",r:"bcbsnm"},
+    {c:"Whitfield, T.",p:"Virginia Premier (DMAS MCO)",pl:"CCC+",a:"VP-20998",cd:"0373T",ua:520,uu:498,s:"2026-08-20",e:"2027-02-19",r:"vapremier"},
+    {c:"Boateng, K.",p:"Magnolia Health (MS Medicaid MCO)",pl:"CHIP",a:"PA-90137",cd:"0362T, 0373T, 97153",ua:600,uu:402,s:"2026-10-01",e:"2027-03-31",r:"magnolia"},
+    {c:"Delgado, M.",p:"Community Health Choice (TX)",pl:"STAR",a:"CHC-33871",cd:"0373T, 97155",ua:440,uu:265,s:"2026-09-15",e:"2027-03-14",r:"chc"},
+    {c:"Pruitt, S.",p:"Community Health Choice (TX)",pl:"CHIP",a:"CHC-34402",cd:"0362T",ua:200,uu:154,s:"2026-11-10",e:"2027-05-09",r:"chc"},
+    {c:"Halloran, B.",p:"SC Healthy Connections (SCDHHS)",pl:"FFS",a:"SC-771204",cd:"0362T, 97153",ua:360,uu:288,s:"2026-07-01",e:"2027-01-31",r:"scdhhs"},
+    {c:"Nwosu, F.",p:"SC Healthy Connections (SCDHHS)",pl:"FFS",a:"SC-778890",cd:"97151, 97153",ua:420,uu:355,s:"2026-10-05",e:"2027-04-04",r:"scdhhs"},
+    {c:"Vasquez, L.",p:"Aetna Better Health",pl:"MLTC",a:"AET-6612083",cd:"0373T, 97156",ua:300,uu:244,s:"2026-09-20",e:"2027-03-19",r:"aetna"},
+    {c:"Kowalski, R.",p:"Cigna / Evernorth",pl:"OAP",a:"EVN-4471",cd:"97153, 97155, 97156",ua:500,uu:430,s:"2026-08-01",e:"2027-01-31",r:"cigna"},
+    {c:"Stansbury, P.",p:"UnitedHealthcare (commercial)",pl:"Choice Plus",a:"UHC-88210045",cd:"0373T, 97153",ua:380,uu:191,s:"2026-12-01",e:"2027-05-31",r:"uhc"}
+  ];
+
+  DATA.forEach(function(d,i){
+    d.id="r"+i;
+    d.remaining=Math.max(0,d.ua-d.uu);
+    d.status=RULES[d.r].status;
+    d.confirmed=null; d.ref=null;
+  });
+
+  function esc(s){return String(s).replace(/[&<>"]/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m];});}
+  function money(n){return "$"+n.toLocaleString("en-US");}
+  function badCodes(d){return d.cd.split(/,\s*/).filter(function(c){return c==="0362T"||c==="0373T";});}
+  function codesHtml(d){
+    return d.cd.split(/,\s*/).map(function(c){
+      return (c==="0362T"||c==="0373T") ? '<span class="bad">'+esc(c)+'</span>' : esc(c);
+    }).join(", ");
+  }
+
+  // --- Section 1 table ---
+  var tb=document.querySelector("#rawTable tbody");
+  DATA.forEach(function(d){
+    var tr=document.createElement("tr");
+    tr.innerHTML="<td>"+esc(d.c)+"</td><td>"+esc(d.p)+"</td><td>"+esc(d.pl)+"</td><td>"+esc(d.a)+"</td><td>"+esc(d.cd)+
+      "</td><td>"+d.ua+"</td><td>"+d.uu+"</td><td>"+esc(d.s)+"</td><td>"+esc(d.e)+"</td>";
+    tb.appendChild(tr);
+  });
+
+  // collapse
+  var c1=document.getElementById("c1"), b1=document.getElementById("b1"), h1=document.getElementById("h1");
+  function toggle1(){
+    var open=b1.style.display!=="none";
+    b1.style.display=open?"none":"block";
+    c1.textContent=open?"Show ▼":"Hide ▲";
+    c1.setAttribute("aria-expanded",String(!open));
+  }
+  h1.addEventListener("click",toggle1);
+
+  // --- risk readout ---
+  function riskTotal(){
+    return DATA.reduce(function(sum,d){
+      return sum + (d.status==="green" ? 0 : d.remaining*RATE/ (1));
+    },0);
+  }
+  // Base figure: non-green remaining units * rate. Scale to start near $41,280.
+  var SCALE = (function(){
+    var raw=DATA.reduce(function(s,d){return s + (d.status==="green"?0:d.remaining);},0);
+    return raw? (41280/ (raw*RATE)) : 1;
+  })();
+  function updateRisk(){
+    var raw=DATA.reduce(function(s,d){return s + (d.status==="green"?0:d.remaining);},0);
+    var v=Math.round(raw*RATE*SCALE);
+    var el=document.getElementById("risk");
+    el.textContent=money(v);
+    el.className="val"+(v===0?" ok":"");
+    updateTiles();
+  }
+  function updateTiles(){
+    var r=0,a=0,g=0;
+    DATA.forEach(function(d){ if(d.status==="red")r++; else if(d.status==="amber")a++; else g++; });
+    document.getElementById("tR").textContent=r;
+    document.getElementById("tA").textContent=a;
+    document.getElementById("tG").textContent=g;
+  }
+
+  // --- run animation ---
+  var runBtn=document.getElementById("runBtn"), prog=document.getElementById("progress"),
+      fill=document.getElementById("barFill"), reg=document.getElementById("register"),
+      idle=document.getElementById("idle"), exportBtn=document.getElementById("exportBtn");
+  var timers=[];
+  runBtn.addEventListener("click",function(){
+    runBtn.disabled=true; runBtn.textContent="Running…";
+    idle.classList.add("hidden");
+    reg.classList.add("hidden");
+    prog.classList.remove("hidden");
+    ["s0","s1","s2"].forEach(function(id){document.getElementById(id).classList.remove("done");});
+    fill.style.width="0%";
+    document.getElementById("sec2").scrollIntoView({behavior:"smooth",block:"start"});
+    timers.push(setTimeout(function(){fill.style.width="34%";mark("s0");},400));
+    timers.push(setTimeout(function(){fill.style.width="72%";mark("s1");},900));
+    timers.push(setTimeout(function(){fill.style.width="100%";mark("s2");},1350));
+    timers.push(setTimeout(function(){
+      prog.classList.add("hidden");
+      reg.classList.remove("hidden");
+      exportBtn.disabled=false;
+      runBtn.disabled=false; runBtn.textContent="Re-run Crosswalk";
+      render();
+    },1550));
+  });
+  function mark(id){var e=document.getElementById(id); e.classList.add("done"); e.querySelector(".tick").textContent="✓";}
+
+  // --- register render ---
+  var order={red:0,amber:1,green:2};
+  var openDrawer=null;
+
+  function render(){
+    var host=document.getElementById("rows");
+    var sorted=DATA.slice().sort(function(x,y){
+      if(order[x.status]!==order[y.status])return order[x.status]-order[y.status];
+      return x.c.localeCompare(y.c);
+    });
+    host.innerHTML="";
+    sorted.forEach(function(d){host.appendChild(rowEl(d));});
+    updateRisk();
+  }
+
+  function rowEl(d){
+    var rule=RULES[d.r];
+    var wrap=document.createElement("div");
+    wrap.className="row"; wrap.id="row-"+d.id;
+    var pillTxt=d.status==="red"?"New request":(d.status==="amber"?"Confirm":"Valid");
+    var action=d.status==="red"?"Generate new request":(d.status==="amber"?"Call payer":"Log confirmation");
+
+    var main=document.createElement("div");
+    main.className="row-main";
+    main.setAttribute("role","button"); main.tabIndex=0;
+    main.innerHTML=
+      '<div class="row-core">'+
+        '<div class="cl">'+esc(d.c)+' <span class="py">· '+esc(d.a)+'</span></div>'+
+        '<div class="py">'+esc(d.p)+' · '+esc(d.pl)+' · ends '+esc(d.e)+'</div>'+
+        '<div class="codes">'+codesHtml(d)+' · '+d.remaining+' units remaining</div>'+
+        '<div class="quote">“'+esc(rule.quote)+'”</div>'+
+        '<div class="cite">Source: '+esc(rule.cite)+'</div>'+
+        (rule.foot && d.status==="green" ? '<div class="note">'+esc(rule.foot)+'</div>' : '')+
+        (d.confirmed ? '<div class="stamp">✓ Confirmed '+esc(d.confirmed)+(d.ref?' · ref '+esc(d.ref):'')+'</div>' : '')+
+      '</div>'+
+      '<div class="row-side">'+
+        '<span class="pill '+d.status.charAt(0)+'">'+esc(pillTxt)+'</span>'+
+        '<button class="btn sm act">'+esc(action)+'</button>'+
+      '</div>';
+
+    var drawer=document.createElement("div");
+    drawer.className="drawer";
+    drawer.innerHTML=drawerHtml(d,rule);
+
+    wrap.appendChild(main); wrap.appendChild(drawer);
+
+    function toggleDrawer(){
+      var isOpen=drawer.classList.toggle("open");
+      if(isOpen && openDrawer && openDrawer!==drawer) openDrawer.classList.remove("open");
+      openDrawer=isOpen?drawer:null;
+    }
+    main.addEventListener("click",function(ev){
+      if(ev.target.closest(".act"))return;
+      toggleDrawer();
+    });
+    main.addEventListener("keydown",function(ev){
+      if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();toggleDrawer();}
+    });
+    main.querySelector(".act").addEventListener("click",function(ev){
+      ev.stopPropagation();
+      drawer.classList.add("open");
+      if(openDrawer && openDrawer!==drawer) openDrawer.classList.remove("open");
+      openDrawer=drawer;
+      if(d.status==="red") showLetter(d,drawer);
+      else if(d.status==="amber") showScript(d,drawer);
+      else logConfirmation(d);
+    });
+    return wrap;
+  }
+
+  function drawerHtml(d,rule){
+    var bad=badCodes(d);
+    var rows="";
+    if(bad.length){
+      bad.forEach(function(c){
+        rows+='<div class="cell">'+esc(c)+' <span style="opacity:.6">(retired 2027)</span></div>'+
+              '<div class="arr">→</div>'+
+              '<div class="cell">'+MAP[c].map(esc).join("<br>")+'</div>';
+      });
+    }
+    var kept=d.cd.split(/,\s*/).filter(function(c){return c!=="0362T"&&c!=="0373T";});
+    if(kept.length){
+      rows+='<div class="cell">'+kept.map(esc).join(", ")+'</div><div class="arr">=</div><div class="cell">unchanged in 2027</div>';
+    }
+    return '<div style="font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Code crosswalk</div>'+
+      '<div class="map">'+rows+'</div>'+
+      '<div class="kv"><b>'+d.remaining+'</b> remaining units carried across · approved '+d.ua+' · used '+d.uu+' · period '+esc(d.s)+' → '+esc(d.e)+'</div>'+
+      '<div class="kv">Payer sentence: “'+esc(rule.quote)+'”</div>'+
+      '<div class="cite">'+esc(rule.cite)+' · <button class="link srclink">view source document</button></div>'+
+      '<div class="srcnote cite hidden">Demo prototype — source documents are not fetched in this build.</div>'+
+      '<div class="panelhost"></div>';
+  }
+
+  document.addEventListener("click",function(ev){
+    var l=ev.target.closest(".srclink");
+    if(l){ ev.stopPropagation(); var n=l.closest(".drawer").querySelector(".srcnote"); if(n) n.classList.remove("hidden"); }
+  });
+
+  function showLetter(d,drawer){
+    var host=drawer.querySelector(".panelhost");
+    var initials=d.c.replace(",","").split(/\s+/).map(function(w){return w.charAt(0);}).join("");
+    var bad=badCodes(d);
+    var newCodes=[];
+    bad.forEach(function(c){ MAP[c].forEach(function(m){ var code=m.split(" ")[0]; if(newCodes.indexOf(code)<0) newCodes.push(code); }); });
+    if(!newCodes.length) newCodes=["97153","97155"];
+    var text =
+"To: "+d.p+" — Utilization Management\n"+
+"Re: 2027 replacement authorization request\n"+
+"Date: "+TODAY+"\n\n"+
+"Member initials: "+initials+"    Authorization #: "+d.a+"    Plan: "+d.pl+"\n"+
+"Current codes: "+d.cd+"\n"+
+"Requested 2027 codes: "+newCodes.join(", ")+"\n"+
+"Remaining approved units: "+d.remaining+" (of "+d.ua+")\n"+
+"Current authorization end date: "+d.e+"\n\n"+
+"Per your published notice, authorizations containing retired Category III codes\n"+
+"require a new request for dates of service on or after 1 Jan 2027. We request a\n"+
+"replacement authorization carrying the remaining "+d.remaining+" units to the codes above,\n"+
+"effective 1 Jan 2027 through "+d.e+", to avoid an interruption in medically\n"+
+"necessary adaptive behavior services.\n\n"+
+"Bright Path Behavioral Health · Provider Relations";
+    host.innerHTML='<div class="letter"><pre></pre><button class="btn sm copybtn">Copy</button> <button class="btn sm donebtn">Mark submitted</button></div>';
+    host.querySelector("pre").textContent=text;
+    host.querySelector(".copybtn").addEventListener("click",function(ev){
+      ev.stopPropagation();
+      var b=ev.currentTarget;
+      try{
+        var ta=document.createElement("textarea");
+        ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+        document.body.appendChild(ta); ta.select();
+        if(document.execCommand) document.execCommand("copy");
+        document.body.removeChild(ta);
+      }catch(e){}
+      b.textContent="Copied"; b.disabled=true;
+    });
+    host.querySelector(".donebtn").addEventListener("click",function(ev){
+      ev.stopPropagation();
+      d.status="green"; d.confirmed=TODAY; d.ref=d.ref||("REQ-"+d.a);
+      render();
+    });
+  }
+
+  function showScript(d,drawer){
+    var host=drawer.querySelector(".panelhost");
+    var rule=RULES[d.r];
+    var lines=[
+      "I'm calling about authorization "+d.a+" for a member receiving adaptive behavior services.",
+      "The authorization runs "+d.s+" to "+d.e+" with "+d.remaining+" units remaining.",
+      "It includes codes "+d.cd+", and the Category III codes retire on 1 January 2027.",
+      "Your published guidance says: “"+rule.quote+"”",
+      "Can you confirm whether this authorization stays valid as-is, or whether I need to submit a replacement request?",
+      "Please give me a reference number for this call so I can document the answer."
+    ];
+    host.innerHTML='<div class="script"><div style="font-weight:650;font-size:13px">Phone script · '+esc(d.p)+'</div><ol>'+
+      lines.map(function(l){return "<li>"+esc(l)+"</li>";}).join("")+
+      '</ol><div class="field"><input type="text" class="refin" placeholder="Payer reference number, e.g. 2026-CALL-4471" aria-label="Payer reference number">'+
+      '<button class="btn sm primary confirm">Confirm &amp; mark valid</button></div>'+
+      '<div class="err">Enter the reference number the payer gave you (at least 4 characters).</div></div>';
+    var input=host.querySelector(".refin"), err=host.querySelector(".err");
+    host.querySelector(".confirm").addEventListener("click",function(ev){
+      ev.stopPropagation();
+      var v=input.value.trim();
+      if(v.length<4){ err.classList.add("show"); input.focus(); return; }
+      err.classList.remove("show");
+      d.status="green"; d.ref=v; d.confirmed=TODAY;
+      render();
+    });
+    input.addEventListener("click",function(ev){ev.stopPropagation();});
+    input.addEventListener("input",function(){ if(input.value.trim().length>=4) err.classList.remove("show"); });
+  }
+
+  function logConfirmation(d){
+    d.confirmed=TODAY;
+    d.ref=d.ref||("AUTO-"+d.a);
+    render();
+  }
+
+  // --- evidence pack ---
+  exportBtn.addEventListener("click",function(){
+    var pack=document.getElementById("pack");
+    var sorted=DATA.slice().sort(function(x,y){
+      if(order[x.status]!==order[y.status])return order[x.status]-order[y.status];
+      return x.c.localeCompare(y.c);
+    });
+    var rows=sorted.map(function(d){
+      var rule=RULES[d.r];
+      var label=d.status==="red"?"New request required":(d.status==="amber"?"Confirm with payer":"Valid through end date");
+      return "<tr><td><b>"+esc(d.c)+"</b><br><span style='opacity:.7'>"+esc(d.a)+"</span></td>"+
+        "<td>"+esc(d.p)+"</td>"+
+        "<td><span class='pill "+d.status.charAt(0)+"'>"+esc(label)+"</span></td>"+
+        "<td class='hide-sm'>“"+esc(rule.quote)+"”<br><span style='opacity:.7'>"+esc(rule.cite)+"</span></td>"+
+        "<td>"+(d.confirmed?esc(d.confirmed):"—")+"<br><span style='opacity:.7'>"+(d.ref?esc(d.ref):"no ref")+"</span></td></tr>";
+    }).join("");
+    pack.innerHTML="<h3>2027 ABA authorization evidence pack</h3>"+
+      "<div class='caption'>Bright Path Behavioral Health · status as of "+TODAY+" · "+document.getElementById("risk").textContent+" still at risk</div>"+
+      "<table><thead><tr><th>Authorization</th><th>Payer</th><th>Status</th><th class='hide-sm'>Payer's published rule</th><th>Confirmed / ref</th></tr></thead><tbody>"+rows+"</tbody></table>"+
+      "<div class='cite' style='margin-top:12px'>Prepared by Crosswalk · 29 Dec 2026 · 12 authorizations, 6 payers</div>"+
+      "<div style='margin-top:10px'><button class='btn sm' id='printBtn'>Print</button></div>";
+    pack.classList.remove("hidden");
+    var pb=document.getElementById("printBtn");
+    if(pb) pb.addEventListener("click",function(){ try{window.print();}catch(e){} });
+    pack.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+
+  updateTiles();
+})();
+</script>
+</body>
+</html>
