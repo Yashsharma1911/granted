@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29T20:51:35.770Z",
+  "updated": "2026-12-30T20:36:41.202Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -2287,6 +2287,35 @@
       "sources_count": 22,
       "superseded_by": null,
       "sibling": "2026-12-29-nightshift"
+    },
+    {
+      "id": "2026-12-30-callproof",
+      "number": 79,
+      "date": "2026-12-30",
+      "track": "venture",
+      "short_name": "Callproof",
+      "verdict": "watch",
+      "score": 7.2,
+      "scores": {
+        "pain": 8,
+        "market_pull": 7,
+        "timing": 8,
+        "gap": 6,
+        "wedge": 7
+      },
+      "effort": "2-4 weeks",
+      "category": "Compliance automation",
+      "tags": [
+        "voice-agents",
+        "compliance",
+        "call-center",
+        "agents"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the compliance officer at a 50–500 seat BPO, collections agency, home-services franchise or insurance call centre that has swapped human dialers for AI voice agents, Callproof sits on the call stream and produces per-call, per-jurisdiction proof that the AI disclosed itself, captured consent, honoured the opt-out and stayed inside calling hours — the evidence file their client audits and state regulators now ask for.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-30-callproof/",
+      "sources_count": 6,
+      "superseded_by": null
     }
   ]
 }

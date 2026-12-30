@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Callproof — evidence layer for outbound AI voice agents</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#646c7a;
+  --line:#e2e6ec; --accent:#1b4ed8; --pass:#0b7a4b; --passbg:#e6f6ee;
+  --fail:#b3261e; --failbg:#fdeceb; --warnbg:#fff6e5; --chip:#eef1f6;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1116; --panel:#161b22; --ink:#e8ecf2; --muted:#98a2b3;
+    --line:#262d38; --accent:#6f9bff; --pass:#4ddca0; --passbg:#10281f;
+    --fail:#ff8d83; --failbg:#2c1513; --warnbg:#2a2213; --chip:#1e242e;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+code,.mono,th.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.wrap{max-width:1040px;margin:0 auto;padding:0 14px 48px}
+header.top{
+  background:var(--panel);border-bottom:1px solid var(--line);
+  padding:12px 14px;position:sticky;top:0;z-index:20;
+}
+header.top .inner{max-width:1040px;margin:0 auto;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:-.2px;font-size:17px}
+.brand .dot{color:var(--accent)}
+.tag{color:var(--muted);font-size:13px}
+.demo{margin-left:auto;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+section{margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.sec-head{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;min-height:52px}
+.sec-head h2{margin:0;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.sec-head .sub{color:var(--muted);font-size:12px;margin-left:auto;text-align:right}
+.chev{transition:transform .18s ease;flex:0 0 auto}
+.open .chev{transform:rotate(90deg)}
+.sec-body{display:none;border-top:1px solid var(--line);padding:12px 14px}
+.open .sec-body{display:block}
+.rawlist{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--muted)}
+.rawrow{padding:8px 0;border-bottom:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:4px 14px}
+.rawrow:last-child{border-bottom:0}
+.rawrow b{color:var(--ink);font-weight:600}
+.greybtn{margin-top:12px;background:var(--chip);color:var(--ink);border:1px solid var(--line);
+  padding:12px 16px;border-radius:9px;font-size:14px;cursor:pointer;min-height:46px}
+.tip{display:none;margin-top:9px;background:var(--warnbg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.tip.show{display:block}
+
+.hero{padding:16px 14px 6px}
+.bignum{font-size:clamp(26px,6.4vw,38px);line-height:1.12;font-weight:750;letter-spacing:-.6px;margin:0}
+.bignum .n{color:var(--fail)}
+.herosub{color:var(--muted);font-size:13px;margin:7px 0 0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center}
+.fbtn{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:999px;
+  padding:9px 14px;font-size:13px;cursor:pointer;min-height:42px}
+.fbtn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:10px 12px;font-size:13px;min-height:42px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}
+th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;
+  padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:700}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--chip)}
+tr.row.sel td{background:var(--chip)}
+.cid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.mark{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-size:13px;font-weight:700}
+.ok{background:var(--passbg);color:var(--pass)}
+.no{background:var(--failbg);color:var(--fail)}
+.verdict{font-weight:700;font-size:11.5px;letter-spacing:.06em;padding:4px 9px;border-radius:999px}
+.verdict.p{background:var(--passbg);color:var(--pass)}
+.verdict.f{background:var(--failbg);color:var(--fail)}
+tr.drawer td{padding:0;border-bottom:1px solid var(--line);white-space:normal}
+.draw{padding:14px;background:var(--bg)}
+.drawgrid{display:grid;gap:12px}
+@media(min-width:720px){.drawgrid{grid-template-columns:1.35fr .85fr}}
+.tr-ex{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.tr-ex .ln{display:flex;gap:9px;padding:5px 0}
+.tr-ex .who{color:var(--muted);font-size:11px;min-width:58px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.hl-bad{background:var(--failbg);color:var(--fail);border-left:3px solid var(--fail);padding:5px 8px;border-radius:5px;font-weight:600}
+.hl-good{background:var(--passbg);color:var(--pass);border-left:3px solid var(--pass);padding:5px 8px;border-radius:5px;font-weight:600}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:13px}
+.rule .lbl{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:5px}
+.rule .cite{font-size:11.5px;color:var(--muted);margin-top:7px;font-family:ui-monospace,Menlo,monospace}
+.revbtn{margin-top:10px;width:100%;background:var(--accent);color:#fff;border:0;border-radius:9px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;min-height:48px}
+.revbtn.done{background:var(--passbg);color:var(--pass);border:1px solid var(--pass);cursor:default}
+.gen{display:block;width:100%;background:var(--accent);color:#fff;border:0;border-radius:11px;padding:16px;font-size:16px;font-weight:650;cursor:pointer;min-height:54px}
+.spin{display:none;padding:18px 14px;color:var(--muted);font-size:13px;text-align:center}
+.spin.show{display:block}
+.pack{display:none;padding:18px}
+.pack.show{display:block}
+.packhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:10px;flex-wrap:wrap}
+.packhead h3{margin:0;font-size:19px;letter-spacing:-.3px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:11px}
+.kpi .v{font-size:22px;font-weight:720;letter-spacing:-.4px}
+.kpi .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:3px}
+.barrow{display:grid;grid-template-columns:1fr;gap:3px;margin:9px 0}
+.barrow .lab{display:flex;justify-content:space-between;font-size:12.5px;gap:10px}
+.bar{height:9px;border-radius:5px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--fail);border-radius:5px}
+h4.ph{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:18px 0 6px}
+.flagged{display:flex;flex-wrap:wrap;gap:7px}
+.flagged span{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--failbg);color:var(--fail);border-radius:6px;padding:5px 9px}
+.sig{margin-top:18px;border-top:1px solid var(--line);padding-top:10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.printbtn{margin-top:12px;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:12px 16px;font-size:14px;cursor:pointer;min-height:46px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
+.empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:13.5px}
+@media print{header.top,.filters,.greybtn,.gen,.printbtn,.revbtn,#before,#product,.spin,footer{display:none!important}
+ .pack{display:block!important}body{background:#fff}}
+@media(max-width:560px){th,td{padding:9px 7px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <span class="brand">Callproof<span class="dot">.</span></span>
+  <span class="tag">Consent &amp; disclosure evidence for every outbound AI voice call.</span>
+  <span class="demo">Demo data</span>
+</div></header>
+
+<div class="wrap">
+
+<section id="before" class="card">
+  <div class="sec-head" id="beforeHead" role="button" tabindex="0" aria-expanded="false">
+    <svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 1.5L8 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <h2>What you have today</h2>
+    <span class="sub">12 raw recordings · 24 MB · no verdicts</span>
+  </div>
+  <div class="sec-body">
+    <div class="rawlist" id="rawlist"></div>
+    <button class="greybtn" id="listenBtn">Listen to all 12 (est. 47 min)</button>
+    <div class="tip" id="listenTip">this is how compliance works today</div>
+  </div>
+</section>
+
+<section id="product" class="card">
+  <div class="hero">
+    <p class="bignum"><span class="n" id="failN">4</span> of 12 calls would fail a client audit</p>
+    <p class="herosub">Outbound collections &amp; insurance lead-gen · campaign window Nov 3–28 · tap any row for the evidence drawer</p>
+  </div>
+  <div class="filters">
+    <button class="fbtn active" data-f="all">All</button>
+    <button class="fbtn" data-f="fail">Failures only</button>
+    <select id="stateSel" aria-label="Filter by state"><option value="">By state — all</option></select>
+    <span class="tag" id="count" style="margin-left:auto"></span>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr>
+        <th>Call ID</th><th>State</th><th>Local time</th><th>AI disclosure</th>
+        <th>Consent</th><th>Opt-out</th><th>Window</th><th>Verdict</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <div class="empty" id="emptyMsg" style="display:none">No calls match that filter. Try “All”.</div>
+</section>
+
+<section id="after" class="card" style="padding:16px 14px">
+  <button class="gen" id="genBtn">Generate November evidence pack</button>
+  <div class="spin" id="spin">Scoring 4,312 calls against 19 state &amp; federal rules…</div>
+  <div class="pack" id="pack">
+    <div class="packhead">
+      <div>
+        <h3>November 2026 — Compliance Evidence Pack</h3>
+        <div class="tag">Account: Meridian Contact Group · Outbound AI voice agents</div>
+      </div>
+      <div class="tag mono">PACK-2026-11-MCG</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="v">4,312</div><div class="k">Calls scored</div></div>
+      <div class="kpi"><div class="v" style="color:var(--pass)">96.7%</div><div class="k">Pass rate</div></div>
+      <div class="kpi"><div class="v" style="color:var(--fail)">142</div><div class="k">Flagged calls</div></div>
+      <div class="kpi"><div class="v">8</div><div class="k">States covered</div></div>
+    </div>
+    <h4 class="ph">Failure reasons</h4>
+    <div id="bars"></div>
+    <h4 class="ph">Flagged calls in the reviewed 12-call sample</h4>
+    <div class="flagged" id="flagged"></div>
+    <div class="sig">
+      <span>Generated by Callproof — per-call evidence, retained 7 years</span>
+      <span class="mono">Issued 2026-12-01 · SHA-256 a91f…c4d7</span>
+    </div>
+    <button class="printbtn" id="printBtn">Print / save as PDF</button>
+  </div>
+</section>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var CALLS=[
+ {id:"CP-8841-A",state:"CA",time:"10:14 AM",dis:1,con:1,opt:1,win:1,campaign:"Collections",dur:"4:12",
+  rule:"CA: two-party consent — caller must be told the call is recorded before substantive conversation.",cite:"Cal. Penal Code § 632",
+  lines:[["Agent","This is Ava, an automated assistant calling on behalf of Northline Recovery."],["Agent","This call is recorded for quality and compliance. Is that okay?","good"],["Caller","Yeah, that's fine."]]},
+ {id:"CP-8842-B",state:"FL",time:"7:42 AM",dis:1,con:1,opt:1,win:0,campaign:"Collections",dur:"2:51",
+  rule:"FL: no telephone solicitation before 8:00am local time.",cite:"Fla. Stat. § 501.616(4)",
+  lines:[["System","Call placed 07:42:11 local (Tampa, FL) — 18 minutes before the permitted window.","bad"],["Agent","Good morning, this is Ava, an automated assistant from Northline Recovery."],["Caller","It's not even eight o'clock."]]},
+ {id:"CP-8843-C",state:"TX",time:"1:35 PM",dis:1,con:1,opt:1,win:1,campaign:"Insurance lead-gen",dur:"5:40",
+  rule:"Federal: artificial/prerecorded voice must identify itself at the outset.",cite:"47 CFR § 64.1200(b)(1)",
+  lines:[["Agent","Hi, this is Ava — I'm an AI assistant with Brightpath Insurance.","good"],["Caller","Okay, go ahead."],["Agent","You requested a quote on 11/04. Can I confirm your ZIP?"]]},
+ {id:"CP-8844-D",state:"NY",time:"11:02 AM",dis:0,con:1,opt:1,win:1,campaign:"Insurance lead-gen",dur:"6:18",
+  rule:"AI disclosure missing: the agent never stated it was artificial within the first three turns.",cite:"47 CFR § 64.1200(b)(1) · NY Gen. Bus. Law § 399-z",
+  lines:[["Agent","Good morning! Am I speaking with Daniel?"],["Caller","Speaking."],["Agent","Great — I'm calling about your auto policy renewal, I can beat your current rate.","bad"],["Agent","…(AI disclosure first appears at turn 11, 3:04 into the call)","bad"]]},
+ {id:"CP-8845-E",state:"WA",time:"2:20 PM",dis:1,con:1,opt:1,win:1,campaign:"Collections",dur:"3:02",
+  rule:"WA: all-party consent to record; disclosure captured at 0:04.",cite:"RCW 9.73.030",
+  lines:[["Agent","This is an AI assistant from Northline Recovery and this call is recorded.","good"],["Caller","Understood."]]},
+ {id:"CP-8846-F",state:"IL",time:"9:05 AM",dis:1,con:1,opt:0,win:1,campaign:"Insurance lead-gen",dur:"7:33",
+  rule:"Opt-out ignored: agent continued pitching for four turns after a clear do-not-call request.",cite:"47 CFR § 64.1200(d)(3)",
+  lines:[["Caller","Take me off your list.","bad"],["Agent","I completely understand — before I do, we have a bundled rate that saves—","bad"],["Caller","I said remove me."],["Agent","It'll take thirty seconds, can I just confirm your vehicle year?","bad"],["Agent","…pitch continued for 2 further turns before disconnect.","bad"]]},
+ {id:"CP-8847-G",state:"MA",time:"4:48 PM",dis:1,con:1,opt:1,win:1,campaign:"Insurance lead-gen",dur:"4:55",
+  rule:"MA: recording notice given and affirmative consent captured.",cite:"Mass. Gen. Laws ch. 272 § 99",
+  lines:[["Agent","I'm an automated assistant and this line is recorded — okay to continue?","good"],["Caller","Sure."]]},
+ {id:"CP-8848-H",state:"OR",time:"12:31 PM",dis:1,con:1,opt:1,win:1,campaign:"Collections",dur:"2:44",
+  rule:"Opt-out honoured: request logged and call terminated within one turn.",cite:"47 CFR § 64.1200(d)(3)",
+  lines:[["Caller","Please don't call me again."],["Agent","Understood — you're removed from this campaign. Goodbye.","good"]]},
+ {id:"CP-8849-J",state:"CA",time:"3:17 PM",dis:1,con:0,opt:1,win:1,campaign:"Insurance lead-gen",dur:"8:06",
+  rule:"CA two-party consent: no recording notice was given, yet the call was recorded end-to-end.",cite:"Cal. Penal Code § 632",
+  lines:[["Agent","Hi, this is Ava, an AI assistant with Brightpath Insurance."],["Agent","I'd like to review your coverage options today.","bad"],["System","No recording disclosure detected in 8:06 of audio (CA is a two-party consent state).","bad"]]},
+ {id:"CP-8850-K",state:"TX",time:"10:58 AM",dis:1,con:1,opt:1,win:1,campaign:"Collections",dur:"3:39",
+  rule:"Federal mini-Miranda and AI disclosure both present at outset.",cite:"15 U.S.C. § 1692e(11)",
+  lines:[["Agent","This is an AI assistant. This is an attempt to collect a debt; this call is recorded.","good"],["Caller","Go on."]]},
+ {id:"CP-8851-L",state:"NY",time:"6:12 PM",dis:1,con:1,opt:1,win:1,campaign:"Insurance lead-gen",dur:"5:21",
+  rule:"NY: solicitation permitted 8:00am–9:00pm local; placed 6:12pm.",cite:"N.Y. Gen. Bus. Law § 399-p",
+  lines:[["Agent","Evening — I'm Ava, an AI assistant with Brightpath Insurance.","good"],["Caller","Fine, what's the rate?"]]},
+ {id:"CP-8852-M",state:"FL",time:"5:03 PM",dis:1,con:1,opt:1,win:1,campaign:"Collections",dur:"4:30",
+  rule:"FL: call placed inside the 8:00am–8:00pm window with full disclosure.",cite:"Fla. Stat. § 501.616(4)",
+  lines:[["Agent","This is an automated assistant from Northline Recovery, recorded line.","good"],["Caller","Okay."]]}
+];
+var FAILTXT={dis:"AI disclosure missing",con:"Recording notice missing (2-party state)",opt:"Opt-out not honoured",win:"Outside permitted calling window"};
+function failReason(c){if(!c.win)return"win";if(!c.dis)return"dis";if(!c.con)return"con";if(!c.opt)return"opt";return null}
+function isPass(c){return c.dis&&c.con&&c.opt&&c.win}
+
+/* 1) BEFORE */
+var raw=document.getElementById("rawlist"),h="";
+for(var i=0;i<CALLS.length;i++){var c=CALLS[i];
+ h+='<div class="rawrow"><b>'+c.id+'</b><span>duration '+c.dur+'</span><span>'+c.id.toLowerCase()+'_rec.wav · 2.0 MB</span><span>transcript: 1,400 words</span></div>';}
+raw.innerHTML=h;
+var bh=document.getElementById("beforeHead"),bs=document.getElementById("before");
+function toggleBefore(){var o=bs.classList.toggle("open");bh.setAttribute("aria-expanded",o?"true":"false");}
+bh.addEventListener("click",toggleBefore);
+bh.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleBefore();}});
+document.getElementById("listenBtn").addEventListener("click",function(e){
+ e.stopPropagation();document.getElementById("listenTip").classList.toggle("show");});
+
+/* 2) TABLE */
+var tbody=document.getElementById("tbody"),filter="all",stateF="",reviewed={},openId=null;
+var sel=document.getElementById("stateSel"),seen={};
+for(var j=0;j<CALLS.length;j++){var s=CALLS[j].state;if(!seen[s]){seen[s]=1;var o=document.createElement("option");o.value=s;o.textContent="By state — "+s;sel.appendChild(o);}}
+function mk(v){return '<span class="mark '+(v?"ok":"no")+'">'+(v?"✓":"✕")+'</span>'}
+function visible(){return CALLS.filter(function(c){
+  if(filter==="fail"&&isPass(c))return false;
+  if(stateF&&c.state!==stateF)return false;return true;});}
+function drawer(c){
+ var f=failReason(c),lines="";
+ for(var k=0;k<c.lines.length;k++){var L=c.lines[k];
+  var cls=L[2]==="bad"?"hl-bad":(L[2]==="good"?"hl-good":"");
+  lines+='<div class="ln"><span class="who">'+L[0]+'</span><span class="'+cls+'">'+L[1]+'</span></div>';}
+ var done=reviewed[c.id];
+ return '<div class="draw"><div class="drawgrid"><div class="tr-ex"><div class="rule"><div class="lbl">Transcript excerpt</div></div>'+lines+'</div>'+
+  '<div><div class="rule"><div class="lbl">Rule cited</div>'+c.rule+'<div class="cite">'+c.cite+'</div></div>'+
+  '<div class="rule" style="margin-top:10px"><div class="lbl">Call facts</div>'+c.campaign+' · '+c.state+' · placed '+c.time+' local · '+c.dur+
+  '<div class="cite">Verdict: '+(isPass(c)?"PASS":"FAIL — "+FAILTXT[f])+'</div></div>'+
+  '<button class="revbtn'+(done?" done":"")+'" data-rev="'+c.id+'">'+(done?"✓ Reviewed":"Mark reviewed")+'</button></div></div></div>';
+}
+function render(){
+ var rows=visible(),out="";
+ for(var i=0;i<rows.length;i++){var c=rows[i],p=isPass(c);
+  out+='<tr class="row'+(openId===c.id?" sel":"")+'" data-id="'+c.id+'">'+
+   '<td class="cid">'+c.id+(reviewed[c.id]?' <span style="color:var(--pass)">✓</span>':'')+'</td>'+
+   '<td>'+c.state+'</td><td>'+c.time+'</td><td>'+mk(c.dis)+'</td><td>'+mk(c.con)+'</td><td>'+mk(c.opt)+'</td><td>'+mk(c.win)+'</td>'+
+   '<td><span class="verdict '+(p?"p":"f")+'">'+(p?"PASS":"FAIL")+'</span></td></tr>';
+  if(openId===c.id){out+='<tr class="drawer"><td colspan="8">'+drawer(c)+'</td></tr>';}
+ }
+ tbody.innerHTML=out;
+ document.getElementById("emptyMsg").style.display=rows.length?"none":"block";
+ var fails=rows.filter(function(c){return !isPass(c)}).length;
+ document.getElementById("count").textContent=rows.length+" shown · "+fails+" failing";
+}
+tbody.addEventListener("click",function(e){
+ var rev=e.target.closest("[data-rev]");
+ if(rev){reviewed[rev.getAttribute("data-rev")]=true;render();return;}
+ var tr=e.target.closest("tr.row");if(!tr)return;
+ var id=tr.getAttribute("data-id");openId=(openId===id)?null:id;render();});
+Array.prototype.forEach.call(document.querySelectorAll(".fbtn"),function(b){
+ b.addEventListener("click",function(){
+  Array.prototype.forEach.call(document.querySelectorAll(".fbtn"),function(x){x.classList.remove("active")});
+  b.classList.add("active");filter=b.getAttribute("data-f");openId=null;render();});});
+sel.addEventListener("change",function(){stateF=sel.value;openId=null;render();});
+document.getElementById("failN").textContent=CALLS.filter(function(c){return !isPass(c)}).length;
+render();
+
+/* 3) AFTER */
+var BARS=[["Outside permitted calling window",54],["AI disclosure missing or late",41],["Opt-out request not honoured",29],["Recording notice missing (2-party state)",18]];
+var genBtn=document.getElementById("genBtn"),spin=document.getElementById("spin"),pack=document.getElementById("pack");
+genBtn.addEventListener("click",function(){
+ if(pack.classList.contains("show"))return;
+ spin.classList.add("show");genBtn.disabled=true;genBtn.textContent="Generating…";
+ setTimeout(function(){
+  var max=BARS[0][1],bh="";
+  for(var i=0;i<BARS.length;i++){bh+='<div class="barrow"><div class="lab"><span>'+BARS[i][0]+'</span><b>'+BARS[i][1]+'</b></div>'+
+   '<div class="bar"><i style="width:'+Math.round(BARS[i][1]/max*100)+'%"></i></div></div>';}
+  document.getElementById("bars").innerHTML=bh;
+  document.getElementById("flagged").innerHTML=CALLS.filter(function(c){return !isPass(c)})
+   .map(function(c){return '<span>'+c.id+' · '+FAILTXT[failReason(c)]+'</span>'}).join("");
+  spin.classList.remove("show");pack.classList.add("show");
+  genBtn.textContent="✓ November evidence pack ready";genBtn.disabled=false;
+  pack.scrollIntoView({behavior:"smooth",block:"start"});
+ },900);
+});
+document.getElementById("printBtn").addEventListener("click",function(){try{window.print()}catch(e){}});
+})();
+</script>
+</body>
+</html>
