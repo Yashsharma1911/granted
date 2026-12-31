@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accession — your junk, accessioned into The Met</title>
+<style>
+:root{
+  --bg:#1b1b1a; --bg2:#232321; --ink:#edeae3; --dim:#9b968c; --line:#3a3936;
+  --cream:#f3ecdd; --creamink:#201f1c; --creamline:#cdc2a8; --accent:#b4793f;
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#e9e6df; --bg2:#f4f1ea; --ink:#23221f; --dim:#6b665d; --line:#cfc9bc;
+  --cream:#fffaf0; --creamink:#201f1c; --creamline:#ddd2b8; --accent:#8a5520; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  -webkit-text-size-adjust:100%;
+  line-height:1.45;
+}
+header.top{
+  position:sticky;top:0;z-index:20;background:var(--bg);
+  border-bottom:1px solid var(--line);
+  padding:10px 14px 0;
+}
+.brand{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.brand h1{font-size:17px;margin:0;letter-spacing:.06em;text-transform:uppercase}
+.brand span{font-size:12.5px;color:var(--dim);font-style:italic}
+.tabs{display:flex;gap:4px;margin-top:9px}
+.tab{
+  appearance:none;border:1px solid transparent;border-bottom:none;background:none;
+  color:var(--dim);font:inherit;font-size:13.5px;padding:10px 13px;min-height:44px;
+  border-radius:7px 7px 0 0;cursor:pointer;
+}
+.tab[aria-selected="true"]{color:var(--ink);background:var(--bg2);border-color:var(--line);}
+main{padding:16px 14px 30px;max-width:980px;margin:0 auto}
+.hide{display:none !important}
+
+/* ---------- capture ---------- */
+.capwrap{text-align:center;padding:14px 0 0}
+.drop{
+  border:2px dashed var(--line);border-radius:16px;background:var(--bg2);
+  padding:34px 18px;cursor:pointer;width:100%;color:inherit;font:inherit;
+  display:block;transition:border-color .2s,transform .1s;
+}
+.drop:hover,.drop:focus-visible{border-color:var(--accent);outline:none}
+.drop:active{transform:scale(.995)}
+.drop .lens{width:54px;height:54px;margin:0 auto 12px;display:block;opacity:.75}
+.drop b{display:block;font-size:20px;font-weight:600}
+.drop em{display:block;font-size:12.5px;color:var(--dim);margin-top:7px;font-style:italic}
+.chips{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:16px 0 6px}
+.chip{
+  font:inherit;font-size:14px;background:var(--bg2);color:var(--ink);
+  border:1px solid var(--line);border-radius:999px;padding:11px 16px;min-height:44px;cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+}
+.chip:hover{border-color:var(--accent)}
+.chip svg{width:22px;height:22px;flex:0 0 auto}
+.note{font-size:11.5px;color:var(--dim);letter-spacing:.09em;text-transform:uppercase;margin-top:18px}
+.steps{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;color:var(--dim);font-size:12.5px;font-style:italic}
+
+/* ---------- analysing ---------- */
+.analy{max-width:420px;margin:34px auto;text-align:center}
+.analy .shot{width:140px;height:140px;margin:0 auto 16px;display:block}
+.bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin:16px 0 9px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .18s linear}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:var(--dim);letter-spacing:.02em}
+
+/* ---------- label ---------- */
+.backrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.link{background:none;border:none;color:var(--dim);font:inherit;font-size:13.5px;cursor:pointer;padding:10px 2px;min-height:44px}
+.link:hover{color:var(--ink)}
+.mount{display:flex;justify-content:center;padding:4px 0 2px}
+.card{
+  background:var(--cream);color:var(--creamink);width:100%;max-width:640px;
+  border-radius:3px;padding:20px 20px 18px;
+  box-shadow:0 14px 34px rgba(0,0,0,.42), 0 1px 0 rgba(255,255,255,.22) inset;
+  position:relative;
+}
+.card:after{content:"";position:absolute;left:50%;top:-7px;width:34px;height:4px;transform:translateX(-50%);
+  background:linear-gradient(var(--creamline),transparent);border-radius:2px}
+.pair{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:560px){.pair{grid-template-columns:1fr 1fr;gap:20px}}
+.side h3{margin:0 0 3px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7d7363;font-weight:600}
+.art{
+  background:#e7ddc6;border:1px solid var(--creamline);border-radius:2px;
+  aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;margin-bottom:10px;overflow:hidden;
+}
+.art svg{width:76%;height:76%}
+.title{font-size:19px;margin:0 0 4px;line-height:1.25}
+.meta{font-size:13.5px;color:#4b463d;margin:0 0 2px}
+.acc{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#7d7363;margin-top:5px}
+.simrow{display:flex;align-items:center;gap:9px;margin-top:9px}
+.simbar{flex:1;height:5px;background:#ded2b8;border-radius:3px;overflow:hidden}
+.simbar i{display:block;height:100%;background:#8a5520;transition:width .45s ease}
+.simnum{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#5b5346}
+.why{font-size:12.5px;color:#5b5346;margin:8px 0 0;font-style:italic}
+.rule{height:1px;background:var(--creamline);margin:16px 0 13px}
+.caption{font-style:italic;font-size:15.5px;margin:0;line-height:1.5}
+.cardfoot{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:14px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7d7363}
+.metlink{color:#8a5520;text-decoration:underline;text-underline-offset:3px;cursor:default;font-size:13px;text-transform:none;letter-spacing:0}
+
+.alsowrap{max-width:640px;margin:20px auto 0}
+.alsowrap > p{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin:0 0 9px}
+.also{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.thumb{
+  background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;
+  color:inherit;font:inherit;text-align:left;min-height:44px;
+}
+.thumb[aria-pressed="true"]{border-color:var(--accent)}
+.thumb .tart{background:#e7ddc6;border-radius:3px;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.thumb .tart svg{width:70%;height:70%}
+.thumb b{display:block;font-size:12.5px;font-weight:600;line-height:1.3}
+.thumb span{display:block;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--dim);margin-top:3px}
+
+.actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:20px auto 0;max-width:640px}
+.btn{
+  font:inherit;font-size:14.5px;padding:12px 18px;min-height:46px;border-radius:9px;cursor:pointer;
+  border:1px solid var(--line);background:var(--bg2);color:var(--ink);flex:1 1 auto;
+}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+
+/* share card flip */
+.flipwrap{max-width:640px;margin:0 auto;perspective:1400px}
+.share{
+  background:var(--cream);color:var(--creamink);border-radius:4px;padding:16px;
+  box-shadow:0 14px 34px rgba(0,0,0,.42);
+  aspect-ratio:1200/675;display:flex;flex-direction:column;justify-content:space-between;
+  animation:flipin .55s ease;
+}
+@keyframes flipin{from{transform:rotateY(92deg);opacity:.2}to{transform:rotateY(0);opacity:1}}
+.share .srow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.share .art{aspect-ratio:3/2;margin-bottom:6px}
+.share h4{margin:0;font-size:14px;line-height:1.25}
+.share p{margin:2px 0 0;font-size:11px;color:#5b5346}
+.share .scaps{font-style:italic;font-size:11.5px;color:#3c372f;margin-top:8px;border-top:1px solid var(--creamline);padding-top:7px}
+.share .sfoot{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#7d7363;display:flex;justify-content:space-between}
+.dims{text-align:center;color:var(--dim);font-size:11.5px;margin:10px 0 0;font-family:ui-monospace,Menlo,monospace}
+
+/* ---------- open call ---------- */
+.callhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px}
+.callhead h2{margin:0;font-size:21px}
+.callhead .sub{color:var(--dim);font-size:13px;font-style:italic;margin:4px 0 0}
+.count{text-align:right}
+.count b{display:block;font-size:26px;font-family:ui-monospace,Menlo,monospace}
+.count span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px;margin-top:16px}
+.entry{
+  background:var(--cream);color:var(--creamink);border-radius:3px;padding:11px;cursor:pointer;
+  text-align:left;font:inherit;border:1px solid var(--creamline);min-height:44px;
+  box-shadow:0 5px 14px rgba(0,0,0,.25);
+}
+.entry:hover{transform:translateY(-2px)}
+.entry{transition:transform .14s ease}
+.entry .eart{background:#e7ddc6;border-radius:2px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.entry .eart svg{width:68%;height:68%}
+.entry b{display:block;font-size:14px;line-height:1.25}
+.entry .em{font-size:11.5px;color:#5b5346;margin:3px 0 0}
+.entry .ef{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#7d7363}
+
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translate(-50%,24px);
+  background:#111;color:#fff;border:1px solid #3a3936;padding:12px 18px;border-radius:999px;
+  font-size:14px;opacity:0;pointer-events:none;transition:all .25s ease;z-index:60;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{border-top:1px solid var(--line);margin-top:28px;padding:16px 14px 26px;text-align:center;color:var(--dim);font-size:12px}
+.demo{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Accession</h1>
+    <span>photograph your junk, get a Met wall label for it</span>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tabCapture" role="tab" aria-selected="true" aria-controls="viewCapture">Accession an object</button>
+    <button class="tab" id="tabCall" role="tab" aria-selected="false" aria-controls="viewCall">This week: things older than you</button>
+  </div>
+</header>
+
+<main>
+  <!-- SCREEN 1 -->
+  <section id="viewCapture">
+    <div class="capwrap">
+      <button class="drop" id="drop">
+        <svg class="lens" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4">
+          <rect x="4" y="12" width="40" height="28" rx="4"/><circle cx="24" cy="26" r="9"/><circle cx="24" cy="26" r="3.5"/>
+          <path d="M17 12l3-5h8l3 5"/>
+        </svg>
+        <b>Photograph an object</b>
+        <em>or drop a photo — nothing leaves this device</em>
+      </button>
+      <div class="chips" id="chips"></div>
+      <p class="note"><span class="demo">Demo data</span></p>
+      <div class="steps">
+        <span>1. photograph the junk</span><span>·</span><span>2. match the collection</span><span>·</span><span>3. print the label</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALYSING -->
+  <section id="viewAnaly" class="hide">
+    <div class="analy">
+      <div class="shot" id="analyArt"></div>
+      <p class="mono" id="analyFile">IMG_4471.HEIC</p>
+      <div class="bar"><i id="barFill"></i></div>
+      <p class="mono" id="analyStatus">embedding locally · 0 bytes uploaded</p>
+    </div>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section id="viewLabel" class="hide">
+    <div class="backrow">
+      <button class="link" id="backBtn">← Back</button>
+      <span class="demo">Demo data · simulated match</span>
+    </div>
+
+    <div class="mount">
+      <div class="flipwrap">
+        <div class="card" id="labelCard"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="copyBtn">Copy label card</button>
+      <button class="btn" id="pngBtn">Download PNG</button>
+    </div>
+
+    <div class="alsowrap" id="alsoWrap">
+      <p>Also considered</p>
+      <div class="also" id="alsoRow"></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3 -->
+  <section id="viewCall" class="hide">
+    <div class="callhead">
+      <div>
+        <h2>Open Call — things older than you</h2>
+        <p class="sub">New theme every Monday. Accepted entries are shown as printed labels.</p>
+      </div>
+      <div class="count"><b>412</b><span>objects accessioned this week</span></div>
+    </div>
+    <div class="wall" id="wall"></div>
+    <p class="note" style="text-align:center"><span class="demo">Demo data</span></p>
+  </section>
+</main>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- inline SVG art ---------- */
+var S = function(inner){ return '<svg viewBox="0 0 100 100" fill="none" stroke="#6b5c43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+inner+'</svg>'; };
+var ART = {
+  mug: S('<path d="M26 30h40v38a10 10 0 0 1-10 10H36a10 10 0 0 1-10-10z" fill="#d9c7a3"/><path d="M66 38h8a9 9 0 0 1 0 18h-8"/><path d="M26 30l6-4h28l6 4"/><path d="M34 30l4-5 5 5" stroke="#9b2f1f" fill="#e7ddc6"/>'),
+  tool: S('<path d="M22 24l10 10-6 6-10-10z" fill="#cfc3a6"/><path d="M30 32l34 34" /><path d="M62 62a9 9 0 1 0 12 12 9 9 0 0 0-12-12z" fill="#d9c7a3"/><path d="M68 24l10 4-6 10-10-4z" fill="#cfc3a6"/><path d="M64 34L38 60"/>'),
+  lighter: S('<rect x="34" y="34" width="32" height="44" rx="4" fill="#d9c7a3"/><path d="M34 44h32"/><path d="M42 34v-6h16v6"/><path d="M50 22c4 4 5 7 2 10-3-1-4-4-2-10z" fill="#c07a2a" stroke="#a8601c"/><path d="M40 56h20"/>'),
+  cup: S('<path d="M30 32h40l-5 34a9 9 0 0 1-9 8H44a9 9 0 0 1-9-8z" fill="#d7bf90"/><path d="M30 32l5-5h30l5 5"/><path d="M38 44c8 4 16 4 24 0"/><path d="M44 27l4-5 4 5" fill="#e7ddc6"/>'),
+  tankard: S('<path d="M30 28h36v48a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8z" fill="#dcdcd4"/><path d="M66 40h8a10 10 0 0 1 0 20h-8"/><path d="M30 24h40l-4 6H34z" fill="#c9c9c0"/><path d="M36 48h24M36 60h24"/>'),
+  teabowl: S('<path d="M26 40h48c0 18-10 30-24 30S26 58 26 40z" fill="#c9b79a"/><path d="M26 40c10 6 38 6 48 0"/><path d="M44 70v8h12v-8"/>'),
+  beaker: S('<path d="M34 28h32l-4 44a8 8 0 0 1-8 7H46a8 8 0 0 1-8-7z" fill="#cfe0dc" stroke="#6f8a84"/><path d="M38 44h24M40 58h20" stroke="#6f8a84"/>'),
+  wrench: S('<path d="M26 26a12 12 0 0 0 16 16l28 28a7 7 0 0 0 10-10L52 32A12 12 0 0 0 36 16" fill="#cfc3a6"/><path d="M24 24l12 12"/>'),
+  surgical: S('<rect x="18" y="56" width="64" height="20" rx="3" fill="#d9c7a3"/><path d="M26 56V28l8-8"/><path d="M44 56V26l6 4"/><path d="M62 56V30l8-6"/>'),
+  knife: S('<path d="M20 60c20-18 42-26 58-26 0 10-10 22-26 28z" fill="#dcdcd4"/><path d="M20 60l-6 6 10 4 6-6z" fill="#b08a56"/>'),
+  compass: S('<circle cx="50" cy="50" r="28" fill="#dcc89a"/><circle cx="50" cy="50" r="22"/><path d="M50 32l6 16-6 20-6-20z" fill="#9b7c3e"/><path d="M50 22v-6M50 84v-6M22 50h-6M84 50h-6"/>'),
+  tinder: S('<rect x="26" y="40" width="48" height="34" rx="6" fill="#d7bf90"/><path d="M34 40V30a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v10"/><path d="M50 18c5 5 6 9 2 12-4-1-5-5-2-12z" fill="#c07a2a" stroke="#a8601c"/><path d="M34 56h32"/>'),
+  snuff: S('<rect x="20" y="42" width="60" height="26" rx="6" fill="#d9bf72"/><path d="M20 52h60"/><circle cx="50" cy="58" r="5" fill="#8a9fb0"/><path d="M28 36h44l4 6H24z" fill="#e0ca86"/>'),
+  watch: S('<circle cx="50" cy="54" r="26" fill="#dcdcd4"/><circle cx="50" cy="54" r="19"/><path d="M50 54V42M50 54l9 6"/><path d="M44 24h12v6H44z" fill="#c9c9c0"/><path d="M50 22v-6"/>'),
+  matchsafe: S('<rect x="32" y="24" width="36" height="52" rx="7" fill="#dcdcd4"/><path d="M32 38h36"/><path d="M40 52c6-6 14-6 20 0" /><path d="M44 62h12"/>')
+};
+function art(k){ return ART[k] || ART.cup; }
+
+/* ---------- data ---------- */
+var MATCHES = {
+  mug:[
+    {art:"cup",t:"Cup with chipped rim",med:"Earthenware",org:"Iran",date:"12th century",acc:"40.170.15",sim:.81,why:"glazed vessel, broken lip, warm ochre",cap:"Both objects were made to be held in one hand and both have been dropped."},
+    {art:"tankard",t:"Tankard",med:"Silver",org:"Germany",date:"1720",acc:"33.120.291",sim:.74,why:"cylindrical drinking vessel, hinged silhouette, single handle",cap:"One was carried into a beer hall; the other was carried into a meeting it did not need to attend."},
+    {art:"teabowl",t:"Teabowl",med:"Stoneware",org:"Japan",date:"Edo period",acc:"29.100.653",sim:.72,why:"uneven rim, matte glaze pooling at the foot",cap:"The chip on yours would, in Kyoto, have been filled with gold and considered the best part."},
+    {art:"beaker",t:"Beaker",med:"Glass",org:"Roman",date:"1st century",acc:"81.10.24",sim:.68,why:"tapered wall, no handle, interior staining",cap:"Both held a liquid someone drank too quickly, nineteen centuries apart."}
+  ],
+  tool:[
+    {art:"wrench",t:"Combination wrench and tool",med:"Steel",org:"American",date:"1891",acc:"2001.736",sim:.79,why:"multiple jaws from one forged body, worn grip zone",cap:"Both were designed to replace six tools and both are missing the one you need."},
+    {art:"surgical",t:"Surgical instrument set",med:"Steel and brass",org:"France",date:"1840",acc:"48.174.2",sim:.71,why:"nested hinged blades, polished steel, fitted arrangement",cap:"Precision instruments kept in a drawer by someone unqualified to use them."},
+    {art:"knife",t:"Folding knife",med:"Iron and horn",org:"Spain",date:"18th century",acc:"26.145.12",sim:.69,why:"pivoting blade, organic handle scales, closed profile",cap:"Each folds into itself, which is the only reason either survived a pocket."},
+    {art:"compass",t:"Compass",med:"Brass",org:"England",date:"1763",acc:"03.21.5",sim:.64,why:"hinged metal limbs, brass tone, pointed terminal",cap:"Both promise to tell you exactly where you are and both are slightly out of true."}
+  ],
+  lighter:[
+    {art:"tinder",t:"Tinder lighter",med:"Brass and steel",org:"Austria",date:"1830",acc:"14.25.1693",sim:.84,why:"pocket fire-making device, brass body, sprung steel striker",cap:"Both were used daily by a man who did not talk much and are now kept by someone who does not smoke."},
+    {art:"snuff",t:"Snuff box",med:"Gold and enamel",org:"France",date:"1770",acc:"17.190.1134",sim:.73,why:"hinged lid, palm-sized rectangular case, worn gilding",cap:"A small box opened in company, for a habit everyone has since agreed to be ashamed of."},
+    {art:"watch",t:"Pocket watch case",med:"Silver",org:"Switzerland",date:"1890",acc:"1976.155.3",sim:.66,why:"thumb-worn hinge, tarnished metal, rounded pocket profile",cap:"Both were inherited rather than bought, which is why neither has ever been cleaned properly."},
+    {art:"matchsafe",t:"Match safe",med:"Sterling silver",org:"American",date:"1900",acc:"1981.391",sim:.62,why:"striking surface, friction wear along one face, lidded chamber",cap:"Two objects for making fire, both now kept somewhere no fire is permitted."}
+  ]
+};
+
+var SAMPLES = [
+  {key:"mug", art:"mug", label:"Chipped mug", obj:"Chipped mug", file:"IMG_4471.HEIC",
+   meta:"Glazed ceramic, probably Portugal, c. 2014", caption:"Gift of the kitchen cupboard"},
+  {key:"tool", art:"tool", label:"Bike multi-tool", obj:"Bike multi-tool", file:"IMG_5520.HEIC",
+   meta:"Chromed steel and anodised aluminium, Taiwan, c. 2019", caption:"Found in the bottom of a rucksack"},
+  {key:"lighter", art:"lighter", label:"Grandfather's lighter", obj:"Grandfather's lighter", file:"IMG_0090.HEIC",
+   meta:"Brass and steel, probably Austria, c. 1961", caption:"Bequest of Jozef M."}
+];
+
+var WALL = [
+  {art:"cup",obj:"Egg cup, cracked",meta:"Earthenware, unknown, c. 1958",met:"Cup with chipped rim, Iran, 12th c.",metAcc:"40.170.15",who:"@dustmoth",sim:.77,cap:"Both objects were made to be held in one hand and both have been dropped.",why:"glazed vessel, broken lip, warm ochre",mart:"cup"},
+  {art:"tinder",obj:"Grandfather's lighter",meta:"Brass and steel, probably Austria, c. 1961",met:"Tinder lighter, Austria, 1830",metAcc:"14.25.1693",who:"@j.marek",sim:.84,cap:"Both were used daily by a man who did not talk much and are now kept by someone who does not smoke.",why:"pocket fire-making device, brass body, sprung steel striker",mart:"tinder"},
+  {art:"watch",obj:"Dad's dead watch",meta:"Steel, Japan, c. 1979",met:"Pocket watch case, Switzerland, 1890",metAcc:"1976.155.3",who:"@sloth.hours",sim:.71,cap:"Both were inherited rather than bought, which is why neither has ever been cleaned properly.",why:"thumb-worn hinge, tarnished metal, rounded pocket profile",mart:"watch"},
+  {art:"knife",obj:"Scout penknife",meta:"Iron and plastic, England, c. 1968",met:"Folding knife, Spain, 18th c.",metAcc:"26.145.12",who:"@hedgerow",sim:.80,cap:"Each folds into itself, which is the only reason either survived a pocket.",why:"pivoting blade, organic handle scales, closed profile",mart:"knife"},
+  {art:"compass",obj:"Scout compass, sticky",meta:"Brass and acrylic, Germany, c. 1971",met:"Compass, England, 1763",metAcc:"03.21.5",who:"@m.ferrous",sim:.69,cap:"Both promise to tell you exactly where you are and both are slightly out of true.",why:"hinged metal limbs, brass tone, pointed terminal",mart:"compass"},
+  {art:"teabowl",obj:"Nan's sugar bowl",meta:"Stoneware, Staffordshire, c. 1952",met:"Teabowl, Japan, Edo period",metAcc:"29.100.653",who:"@kiln.rat",sim:.75,cap:"The chip on yours would, in Kyoto, have been filled with gold and considered the best part.",why:"uneven rim, matte glaze pooling at the foot",mart:"teabowl"},
+  {art:"matchsafe",obj:"Tin of loose matches",meta:"Lithographed tin, Sweden, c. 1963",met:"Match safe, American, 1900",metAcc:"1981.391",who:"@lowtide",sim:.66,cap:"Two objects for making fire, both now kept somewhere no fire is permitted.",why:"striking surface, friction wear along one face, lidded chamber",mart:"matchsafe"},
+  {art:"wrench",obj:"Shed spanner",meta:"Forged steel, Sheffield, c. 1949",met:"Combination wrench and tool, American, 1891",metAcc:"2001.736",who:"@garageghost",sim:.82,cap:"Both were designed to replace six tools and both are missing the one you need.",why:"multiple jaws from one forged body, worn grip zone",mart:"wrench"},
+  {art:"snuff",obj:"Pill tin, enamelled",meta:"Enamel on brass, France, c. 1955",met:"Snuff box, France, 1770",metAcc:"17.190.1134",who:"@quietriot",sim:.70,cap:"A small box opened in company, for a habit everyone has since agreed to be ashamed of.",why:"hinged lid, palm-sized rectangular case, worn gilding",mart:"snuff"}
+];
+
+/* ---------- helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function pad(n,w){ var s=String(n); while(s.length<w) s="0"+s; return s; }
+function accNum(seed){
+  var lot = 1000 + (seed*373) % 900;
+  var item = 1 + (seed*7) % 9;
+  var suf = ["a","b","a–b",""][seed % 4];
+  return "2026." + lot + "." + item + suf;
+}
+var toastT=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("on");
+  if(toastT) clearTimeout(toastT);
+  toastT=setTimeout(function(){ t.classList.remove("on"); },1900);
+}
+function show(id){
+  ["viewCapture","viewAnaly","viewLabel","viewCall"].forEach(function(v){
+    $(v).classList.toggle("hide", v!==id);
+  });
+  window.scrollTo(0,0);
+}
+function setTab(which){
+  $("tabCapture").setAttribute("aria-selected", which==="capture"?"true":"false");
+  $("tabCall").setAttribute("aria-selected", which==="call"?"true":"false");
+}
+
+/* ---------- state ---------- */
+var current = null; // {mine:{...}, list:[...], idx:n}
+
+/* ---------- screen 1 ---------- */
+(function buildChips(){
+  var wrap=$("chips");
+  SAMPLES.forEach(function(s){
+    var b=document.createElement("button");
+    b.className="chip"; b.type="button";
+    b.innerHTML = art(s.art) + "<span>"+esc(s.label)+"</span>";
+    b.addEventListener("click", function(){ runAnalysis(s); });
+    wrap.appendChild(b);
+  });
+})();
+
+$("drop").addEventListener("click", function(){
+  runAnalysis(SAMPLES[Math.floor(Math.random()*SAMPLES.length)]);
+});
+
+/* ---------- analysis ---------- */
+var analyTimers=[];
+function clearTimers(){ analyTimers.forEach(clearTimeout); analyTimers=[]; }
+
+function runAnalysis(sample){
+  clearTimers();
+  show("viewAnaly");
+  $("analyArt").innerHTML = art(sample.art);
+  $("analyFile").textContent = sample.file + " · 3.2 MB · on device";
+  var fill=$("barFill"); fill.style.width="0%";
+  var statuses=[
+    "embedding locally · 0 bytes uploaded",
+    "comparing against 492,013 objects · 0 bytes uploaded",
+    "ranking candidates · 0 bytes uploaded",
+    "writing wall label · 0 bytes uploaded"
+  ];
+  var steps=[[80,8],[320,31],[640,58],[980,79],[1280,93],[1560,100]];
+  steps.forEach(function(st){
+    analyTimers.push(setTimeout(function(){ fill.style.width=st[1]+"%"; }, st[0]));
+  });
+  statuses.forEach(function(s,i){
+    analyTimers.push(setTimeout(function(){ $("analyStatus").textContent=s; }, i*400));
+  });
+  analyTimers.push(setTimeout(function(){
+    openLabel({
+      art:sample.art, obj:sample.obj, meta:sample.meta, credit:sample.caption,
+      acc:accNum(sample.obj.length + sample.art.length)
+    }, MATCHES[sample.key], 0);
+  }, 1640));
+}
+
+/* ---------- screen 2 ---------- */
+function openLabel(mine, list, idx){
+  if(!list || !list.length){ toast("No match found — try another object"); show("viewCapture"); return; }
+  current = {mine:mine, list:list, idx:idx||0};
+  renderLabel();
+  renderAlso();
+  show("viewLabel");
+  setTab("capture");
+}
+
+function renderLabel(){
+  var m = current.mine, w = current.list[current.idx];
+  var pct = Math.round(w.sim*100);
+  $("labelCard").innerHTML =
+  '<div class="pair">'+
+    '<div class="side">'+
+      '<h3>Your object</h3>'+
+      '<div class="art">'+art(m.art)+'</div>'+
+      '<p class="title">'+esc(m.obj)+'</p>'+
+      '<p class="meta">'+esc(m.meta)+'</p>'+
+      '<p class="meta">'+esc(m.credit)+', 2026</p>'+
+      '<p class="acc">Accession no. '+esc(m.acc)+'</p>'+
+    '</div>'+
+    '<div class="side">'+
+      '<h3>Matched in the collection</h3>'+
+      '<div class="art">'+art(w.art)+'</div>'+
+      '<p class="title">'+esc(w.t)+'</p>'+
+      '<p class="meta">'+esc(w.med)+' · '+esc(w.org)+', '+esc(w.date)+'</p>'+
+      '<p class="acc">The Met '+esc(w.acc)+'</p>'+
+      '<div class="simrow"><div class="simbar"><i style="width:'+pct+'%"></i></div><span class="simnum">'+w.sim.toFixed(2)+'</span></div>'+
+      '<p class="why">Why this matched: '+esc(w.why)+'</p>'+
+    '</div>'+
+  '</div>'+
+  '<div class="rule"></div>'+
+  '<p class="caption">'+esc(w.cap)+'</p>'+
+  '<div class="cardfoot">'+
+    '<span>Accession · wall label</span>'+
+    '<a class="metlink" href="#" id="metLink" role="link">View on metmuseum.org</a>'+
+  '</div>';
+  var ml=$("metLink");
+  if(ml) ml.addEventListener("click", function(e){ e.preventDefault(); toast("Inert in prototype"); });
+}
+
+function renderAlso(){
+  var row=$("alsoRow"); row.innerHTML="";
+  current.list.forEach(function(w,i){
+    if(i===current.idx) return;
+    var b=document.createElement("button");
+    b.className="thumb"; b.type="button"; b.setAttribute("aria-pressed","false");
+    b.innerHTML='<div class="tart">'+art(w.art)+'</div><b>'+esc(w.t)+'</b><span>'+w.sim.toFixed(2)+' · '+esc(w.org)+'</span>';
+    b.addEventListener("click", function(){
+      current.idx=i; renderLabel(); renderAlso();
+      $("alsoWrap").scrollIntoView({block:"nearest"});
+    });
+    row.appendChild(b);
+  });
+  $("alsoWrap").classList.toggle("hide", row.children.length===0);
+}
+
+function renderShare(){
+  var m=current.mine, w=current.list[current.idx];
+  $("labelCard").outerHTML =
+  '<div class="share" id="labelCard">'+
+    '<div class="srow">'+
+      '<div><div class="art">'+art(m.art)+'</div><h4>'+esc(m.obj)+'</h4>'+
+        '<p>'+esc(m.meta)+'</p><p>Accession no. '+esc(m.acc)+'</p></div>'+
+      '<div><div class="art">'+art(w.art)+'</div><h4>'+esc(w.t)+'</h4>'+
+        '<p>'+esc(w.med)+' · '+esc(w.org)+', '+esc(w.date)+'</p><p>The Met '+esc(w.acc)+' · similarity '+w.sim.toFixed(2)+'</p></div>'+
+    '</div>'+
+    '<div class="scaps">'+esc(w.cap)+'</div>'+
+    '<div class="sfoot"><span>accessioned via Accession</span><span>'+w.sim.toFixed(2)+' match</span></div>'+
+  '</div>';
+  var d=document.createElement("p");
+  d.className="dims"; d.id="dimsNote"; d.textContent="1200 × 675 · card preview · tap Back to label";
+  var old=$("dimsNote"); if(old) old.remove();
+  $("labelCard").parentNode.appendChild(d);
+}
+
+$("copyBtn").addEventListener("click", function(){
+  if(!current){ toast("Pick an object first"); return; }
+  if($("labelCard").classList.contains("share")){
+    var old=$("dimsNote"); if(old) old.remove();
+    $("labelCard").outerHTML='<div class="card" id="labelCard"></div>';
+    renderLabel();
+    this.textContent="Copy label card";
+    return;
+  }
+  renderShare();
+  this.textContent="Back to label";
+  toast("Card copied");
+});
+$("pngBtn").addEventListener("click", function(){
+  if(!current){ toast("Pick an object first"); return; }
+  toast("Card copied");
+});
+$("backBtn").addEventListener("click", function(){
+  var old=$("dimsNote"); if(old) old.remove();
+  $("copyBtn").textContent="Copy label card";
+  show("viewCapture"); setTab("capture");
+});
+
+/* ---------- screen 3 ---------- */
+(function buildWall(){
+  var w=$("wall");
+  WALL.forEach(function(e,i){
+    var b=document.createElement("button");
+    b.className="entry"; b.type="button";
+    b.innerHTML='<div class="eart">'+art(e.art)+'</div>'+
+      '<b>'+esc(e.obj)+'</b>'+
+      '<p class="em">→ '+esc(e.met)+'</p>'+
+      '<div class="ef"><span>'+esc(e.who)+'</span><span>'+e.sim.toFixed(2)+'</span></div>';
+    b.addEventListener("click", function(){
+      var parts = e.met.split(", ");
+      var org = parts.length>2 ? parts[parts.length-2] : "—";
+      var date = parts[parts.length-1];
+      openLabel(
+        {art:e.art, obj:e.obj, meta:e.meta, credit:"Submitted by "+e.who, acc:accNum(i+3)},
+        [{art:e.mart, t:parts[0], med:"See collection record", org:org, date:date,
+          acc:e.metAcc, sim:e.sim, why:e.why, cap:e.cap}], 0);
+    });
+    w.appendChild(b);
+  });
+})();
+
+/* ---------- tabs ---------- */
+$("tabCapture").addEventListener("click", function(){ setTab("capture"); show("viewCapture"); });
+$("tabCall").addEventListener("click", function(){ setTab("call"); show("viewCall"); });
+
+})();
+</script>
+</body>
+</html>

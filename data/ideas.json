@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T20:36:41.202Z",
+  "updated": "2026-12-31T20:48:54.613Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -2316,6 +2316,66 @@
       "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-30-callproof/",
       "sources_count": 6,
       "superseded_by": null
+    },
+    {
+      "id": "2026-12-31-handoff",
+      "number": 80,
+      "date": "2026-12-31",
+      "track": "venture",
+      "short_name": "Handoff",
+      "verdict": "dig_deeper",
+      "score": 8,
+      "scores": {
+        "pain": 7.5,
+        "market_pull": 7.5,
+        "timing": 9.5,
+        "gap": 7,
+        "wedge": 8.5
+      },
+      "effort": "2-4 weeks",
+      "category": "Compliance automation",
+      "tags": [
+        "compliance",
+        "agents",
+        "customer-support",
+        "voice"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the VP of Customer Care / CX ops leader at a $500M–$5B consumer brand that runs chatbots and IVR across several brands and BPOs, Handoff is an outside-in robot shopper that calls and chats every public support entry point as a California customer, asks for a human, and produces a timestamped, per-channel evidence pack showing the AI disclosure, the moment the human was requested, and whether the 15-minute and one-hour clocks in AB 1609 were met.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-31-handoff/",
+      "sources_count": 16,
+      "superseded_by": null,
+      "sibling": "2026-12-31-accession"
+    },
+    {
+      "id": "2026-12-31-accession",
+      "number": 81,
+      "date": "2026-12-31",
+      "track": "build",
+      "short_name": "Accession",
+      "verdict": "dig_deeper",
+      "score": 7.8,
+      "scores": {
+        "wow": 8,
+        "shareability": 8.5,
+        "buildability": 8,
+        "freshness": 7.5,
+        "usefulness": 7
+      },
+      "effort": "a weekend",
+      "category": "Public data tools",
+      "tags": [
+        "museum",
+        "clip",
+        "open-data",
+        "photo"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Point your camera at anything on your desk and Accession finds the real Met Open Access object it is closest to — searched locally in your browser against the Met's own CC0 CLIP embeddings of 490k public-domain works — then prints both side by side on a museum wall label with your object's new accession number.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2026-12-31-accession/",
+      "sources_count": 13,
+      "superseded_by": null,
+      "sibling": "2026-12-31-handoff"
     }
   ]
 }

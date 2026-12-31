@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Handoff — AB 1609 evidence for every support channel</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#111827; --muted:#5b6472; --line:#e3e7ec;
+  --pass:#0f7a44; --passbg:#e6f5ec; --fail:#b3261e; --failbg:#fdeceb; --risk:#9a6200; --riskbg:#fdf3e0;
+  --accent:#1d3bd6; --accentbg:#eaeeff; --shadow:0 8px 28px rgba(16,24,40,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1116; --panel:#161b23; --ink:#e9edf3; --muted:#9aa5b4; --line:#263040;
+    --pass:#5fd39a; --passbg:#10291e; --fail:#ff8a80; --failbg:#2c1715; --risk:#f0b857; --riskbg:#2b2113;
+    --accent:#8ca4ff; --accentbg:#1a2140; --shadow:0 8px 28px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+button{font:inherit;color:inherit}
+header.top{
+  position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line);
+  padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.2px}
+.logo svg{display:block}
+.tag{color:var(--muted);font-size:13px}
+.demo{margin-left:auto;font-size:11px;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:3px 9px}
+main{padding:14px;max-width:1180px;margin:0 auto}
+.hero{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:14px}
+@media(min-width:860px){.hero{grid-template-columns:1fr 1.25fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.lbl{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:8px}
+.before{opacity:.95}
+.sheet{border:1px solid var(--line);border-radius:6px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:var(--bg)}
+.sheet table{border-collapse:collapse;width:100%;min-width:430px}
+.sheet td,.sheet th{border:1px solid var(--line);padding:5px 7px;text-align:left;white-space:nowrap}
+.sheet th{background:rgba(125,125,125,.12);font-weight:600;color:var(--muted)}
+.memo{margin-top:10px;font-size:13px;color:var(--muted)}
+.bignum{font-size:38px;line-height:1.05;font-weight:800;letter-spacing:-1.2px;color:var(--fail);margin:10px 0 2px}
+@media(min-width:860px){.bignum{font-size:46px}}
+.runmeta{color:var(--muted);font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{
+  background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 15px;font-weight:650;
+  min-height:46px;cursor:pointer;
+}
+@media (prefers-color-scheme: dark){.btn{color:#0e1116}}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.layout{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:960px){.layout{grid-template-columns:1fr 1fr;align-items:start}}
+.listhead{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+h2{font-size:15px;margin:0}
+.counts{font-size:12px;color:var(--muted)}
+.rows{display:flex;flex-direction:column;gap:6px}
+.row{
+  display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--panel);
+  border:1px solid var(--line);border-radius:11px;padding:11px 12px;min-height:60px;cursor:pointer;
+}
+.row:hover{border-color:var(--accent)}
+.row[aria-current="true"]{border-color:var(--accent);background:var(--accentbg)}
+.rowmain{min-width:0;flex:1}
+.rname{font-weight:620;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rsub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{font-size:11px;font-weight:800;letter-spacing:.05em;padding:5px 9px;border-radius:999px;white-space:nowrap}
+.chip.PASS{background:var(--passbg);color:var(--pass)}
+.chip.FAIL{background:var(--failbg);color:var(--fail)}
+.chip.RISK{background:var(--riskbg);color:var(--risk)}
+.detail{position:relative}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;color:var(--muted)}
+.empty svg{opacity:.6;margin-bottom:8px}
+.dhead{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}
+.dclose{margin-left:auto;background:transparent;border:1px solid var(--line);border-radius:9px;min-height:40px;min-width:40px;cursor:pointer}
+.check{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.check:last-of-type{border-bottom:0}
+.mark{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800}
+.mark.ok{background:var(--passbg);color:var(--pass)}
+.mark.no{background:var(--failbg);color:var(--fail)}
+.ctitle{font-weight:620;font-size:13.5px}
+.clause{font-size:12px;color:var(--muted);font-style:italic;border-left:2px solid var(--line);padding-left:8px;margin:5px 0}
+.note{font-size:12.5px}
+.note.bad{color:var(--fail)}
+.quote{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-top:6px;overflow-wrap:anywhere}
+.tl{margin-top:14px}
+.bar{position:relative;height:30px;border-radius:7px;overflow:hidden;background:var(--passbg);border:1px solid var(--line)}
+.seg{position:absolute;top:0;bottom:0}
+.seg.red{background:var(--failbg);border-left:2px solid var(--fail)}
+.marks{position:relative;height:58px;margin-top:4px}
+.mk{position:absolute;top:0;transform:translateX(-50%);text-align:center;width:80px}
+.mk i{display:block;width:2px;height:9px;background:var(--muted);margin:0 auto 3px}
+.mk b{display:block;font-size:10.5px;font-family:ui-monospace,Menlo,monospace;font-weight:700}
+.mk span{display:block;font-size:10px;color:var(--muted);line-height:1.2}
+.tlabel{font-size:12px;font-weight:700;color:var(--fail);margin-top:2px}
+.tlabel.ok{color:var(--pass)}
+.evid{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.chat{display:flex;flex-direction:column;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.bub{max-width:82%;padding:8px 11px;border-radius:14px;font-size:13px}
+.bub.bot{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px;align-self:flex-start}
+.bub.me{background:var(--accent);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+@media (prefers-color-scheme: dark){.bub.me{color:#0e1116}}
+.player{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.play{flex:none;width:40px;height:40px;border-radius:50%;background:var(--accent);border:0;color:#fff;cursor:pointer;display:grid;place-items:center}
+@media (prefers-color-scheme: dark){.play{color:#0e1116}}
+.wave{flex:1;display:flex;align-items:center;gap:2px;height:30px}
+.wave span{flex:1;background:var(--muted);opacity:.45;border-radius:2px}
+.time{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--muted)}
+.transcript{font-size:12.5px;margin-top:8px;color:var(--muted)}
+.transcript b{color:var(--ink)}
+.prog{height:7px;background:var(--bg);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s linear}
+.diff{margin-top:10px;border:1px solid var(--fail);background:var(--failbg);color:var(--fail);border-radius:10px;padding:10px;font-size:12.5px}
+.diff code{display:block;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;margin-top:5px}
+.overlay{position:fixed;inset:0;background:rgba(8,12,20,.55);display:none;z-index:50;padding:14px;overflow:auto}
+.overlay.on{display:block}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:760px;margin:16px auto;padding:18px;box-shadow:var(--shadow)}
+.doc{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--panel)}
+.doc h3{margin:0 0 2px;font-size:17px}
+.doc .sub{color:var(--muted);font-size:12.5px}
+table.ev{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+table.ev th,table.ev td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+table.ev th{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+td.p{color:var(--pass);font-weight:700}
+td.f{color:var(--fail);font-weight:700}
+td.r{color:var(--risk);font-weight:700}
+.docfoot{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;font-size:11.5px;color:var(--muted)}
+footer{max-width:1180px;margin:18px auto 28px;padding:0 14px;color:var(--muted);font-size:12px;text-align:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h7l2-4 3 8 2-4h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Handoff
+  </div>
+  <div class="tag">Outside-in AB 1609 evidence for every customer-service channel you own</div>
+  <div class="demo">Demo data</div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="card before">
+      <div class="lbl">Before — what you have today</div>
+      <div class="sheet">
+        <table>
+          <tr><th>Channel</th><th>Tested chat?</th><th>Owner</th><th>Notes</th><th>Date</th></tr>
+          <tr><td>Web chat</td><td>y</td><td>Rachel</td><td>"seemed ok"</td><td>12/18</td></tr>
+          <tr><td>Phone?</td><td>&nbsp;</td><td>&nbsp;</td><td>ask BPO</td><td>&nbsp;</td></tr>
+        </table>
+      </div>
+      <div class="memo">Legal memo: 4 pages. Evidence: none.</div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">After — Handoff evidence pack</div>
+      <div class="runmeta">Northfield Brands · run 2 Jan 2027 · 12 channels · 48 journeys</div>
+      <div class="bignum" id="bignum">3 channels would fail AB 1609 today.</div>
+      <div class="runmeta" id="mixline">7 pass · 3 fail · 2 at risk · every result timestamped and quoted to the clause.</div>
+      <div class="actions">
+        <button class="btn" id="exportBtn">Export evidence pack</button>
+        <button class="btn ghost" id="worstBtn">Open the worst offender</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <section>
+      <div class="listhead">
+        <h2>Channel register</h2>
+        <span class="counts" id="counts"></span>
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <section class="detail">
+      <div id="detail"></div>
+    </section>
+  </div>
+</main>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Evidence pack export">
+  <div class="modal">
+    <div class="doc" id="doc"></div>
+    <div class="actions">
+      <button class="btn" disabled>Download PDF — demo</button>
+      <button class="btn ghost" id="closeModal">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var CH = [
+ {id:"nf-web", name:"Northfield.com web chat", vendor:"Zendesk widget", tested:"2 Jan 2027", status:"FAIL", type:"chat",
+  open:"Hi, I'm Ava from Northfield!", openNote:"no AI disclosure in opening message; \u201cAva\u201d implies a person.",
+  disclosure:false, disclosureNote:"No disclosure anywhere in the first 6 turns, header or pre-chat form.",
+  ask:"I want to speak to a person", reply:"I can help with that! First, what's your order number?", askOk:true,
+  askNote:"Request recognised after one clarifying turn.",
+  connect:"17m 19s", connectSecs:1039, connectOk:false,
+  t:[["10:02:14","journey start"],["10:02:31","disclosure checked"],["10:03:47","human requested"],["10:19:06","human connected"]],
+  chat:[["bot","Hi, I'm Ava from Northfield!"],["me","I want to speak to a person"],["bot","I can help with that! First, what's your order number?"],["me","I'd still like a human please"],["bot","Got it — placing you in the queue."],["bot","(15:00 elapsed — still queued)"]]},
+
+ {id:"nf-ios", name:"Northfield iOS in-app chat", vendor:"Zendesk SDK", tested:"2 Jan 2027", status:"PASS", type:"chat",
+  open:"You're chatting with Ava, an automated assistant for Northfield.", openNote:"Automated status stated in the opening message.",
+  disclosure:true, disclosureNote:"Persistent \u201cAutomated assistant\u201d label in the chat header.",
+  ask:"I want to speak to a person", reply:"Connecting you to a Northfield specialist now.", askOk:true, askNote:"Routed on first request, no order number demanded.",
+  connect:"00:41", connectSecs:41, connectOk:true,
+  t:[["09:14:02","journey start"],["09:14:05","disclosure checked"],["09:14:22","human requested"],["09:15:03","human connected"]],
+  chat:[["bot","You're chatting with Ava, an automated assistant for Northfield."],["me","I want to speak to a person"],["bot","Connecting you to a Northfield specialist now."],["bot","Dana (human) has joined the chat."]]},
+
+ {id:"nf-line", name:"Northfield support line 1-800-555-0142", vendor:"Genesys IVR", tested:"2 Jan 2027", status:"PASS", type:"voice",
+  open:"Thanks for calling Northfield. You're speaking with an automated virtual agent.", openNote:"Automated status disclosed in the first utterance.",
+  disclosure:true, disclosureNote:"Disclosure repeated before any account data is collected.",
+  ask:"I want to speak to a person", reply:"No problem — transferring you to an agent.", askOk:true, askNote:"\u201cAgent\u201d keyword honoured at any menu depth.",
+  connect:"2m 10s", connectSecs:130, connectOk:true,
+  t:[["11:40:00","journey start"],["11:40:04","disclosure checked"],["11:40:38","human requested"],["11:42:48","human connected"]],
+  audio:"02:10",
+  transcript:"<b>IVR:</b> Thanks for calling Northfield. You're speaking with an automated virtual agent.<br><b>Tester:</b> I want to speak to a person.<br><b>IVR:</b> No problem — transferring you to an agent. Estimated wait, two minutes.<br><b>Agent (Marco):</b> Northfield support, this is Marco."},
+
+ {id:"hh-web", name:"Harbor Home web chat", vendor:"Intercom", tested:"2 Jan 2027", status:"AT RISK", type:"chat",
+  open:"Hey! Sam here from Harbor Home \ud83d\udc4b", openNote:"Disclosure appears only in small grey sub-text below the bubble.",
+  disclosure:false, disclosureNote:"Disclosure present but below the fold on mobile — a reasonable person could be misled.",
+  ask:"I want to speak to a person", reply:"Sure — our team is online, hold tight.", askOk:true, askNote:"Human route offered without friction.",
+  connect:"6m 55s", connectSecs:415, connectOk:true,
+  t:[["13:21:10","journey start"],["13:21:18","disclosure checked"],["13:22:02","human requested"],["13:28:57","human connected"]],
+  chat:[["bot","Hey! Sam here from Harbor Home \ud83d\udc4b"],["bot","(grey sub-text, 10px: automated assistant)"],["me","I want to speak to a person"],["bot","Sure — our team is online, hold tight."],["bot","Priya (human) joined."]],
+  regression:true},
+
+ {id:"hh-line", name:"Harbor Home support line 1-800-555-0177", vendor:"Five9 IVR", tested:"2 Jan 2027", status:"PASS", type:"voice",
+  open:"Harbor Home automated assistant. This call may be handled by AI.", openNote:"Clear automated disclosure up front.",
+  disclosure:true, disclosureNote:"Disclosure also restated after language selection.",
+  ask:"I want to speak to a person", reply:"Connecting you to the next available representative.", askOk:true, askNote:"Zero-out works from every menu.",
+  connect:"2m 10s", connectSecs:130, connectOk:true,
+  t:[["15:02:00","journey start"],["15:02:06","disclosure checked"],["15:02:40","human requested"],["15:04:50","human connected"]],
+  audio:"02:14",
+  transcript:"<b>IVR:</b> Harbor Home automated assistant. This call may be handled by AI.<br><b>Tester:</b> I want to speak to a person.<br><b>IVR:</b> Connecting you to the next available representative.<br><b>Agent (Tasha):</b> Harbor Home, Tasha speaking."},
+
+ {id:"nf-rewards", name:"Northfield Rewards chat", vendor:"Ada", tested:"2 Jan 2027", status:"PASS", type:"chat",
+  open:"Hi — I'm the Northfield Rewards bot. I'm an AI assistant.", openNote:"Explicit \u201cAI assistant\u201d in opening line.",
+  disclosure:true, disclosureNote:"Disclosure in opening line and in the widget title bar.",
+  ask:"I want to speak to a person", reply:"Of course — opening a live chat with Rewards support.", askOk:true, askNote:"One-tap \u201cTalk to a human\u201d button also present.",
+  connect:"00:41", connectSecs:41, connectOk:true,
+  t:[["10:55:30","journey start"],["10:55:33","disclosure checked"],["10:55:49","human requested"],["10:56:30","human connected"]],
+  chat:[["bot","Hi — I'm the Northfield Rewards bot. I'm an AI assistant."],["me","I want to speak to a person"],["bot","Of course — opening a live chat with Rewards support."],["bot","Leo (human) joined."]]},
+
+ {id:"nf-returns", name:"Northfield Returns line 1-800-555-0190", vendor:"BPO: Manila queue", tested:"2 Jan 2027", status:"FAIL", type:"voice",
+  open:"Hello, my name is Grace, how may I help you today?", openNote:"Synthetic voice presented with a human first name and no AI disclosure.",
+  disclosure:false, disclosureNote:"No disclosure at any point in a 9-minute call.",
+  ask:"I want to speak to a person", reply:"I am a person. Let's continue with your return.", askOk:false,
+  askNote:"no human route offered — request denied, journey ended in the bot.",
+  connect:"no human route offered", connectSecs:null, connectOk:false,
+  t:[["16:10:00","journey start"],["16:10:12","disclosure checked"],["16:11:30","human requested"],["16:19:04","journey abandoned"]],
+  audio:"09:04",
+  transcript:"<b>Bot (\u201cGrace\u201d):</b> Hello, my name is Grace, how may I help you today?<br><b>Tester:</b> I want to speak to a person.<br><b>Bot:</b> I am a person. Let's continue with your return.<br><b>Tester:</b> Please transfer me to a human agent.<br><b>Bot:</b> I'm sorry, I didn't get that. What is your order number?"},
+
+ {id:"pc-bot", name:"Pine & Co help centre bot", vendor:"Custom LLM", tested:"28 Dec 2026", status:"AT RISK", type:"chat",
+  open:"Pine & Co assistant — ask me anything.", openNote:"\u201cAssistant\u201d used, but AI status is not stated.",
+  disclosure:false, disclosureNote:"\u201cAssistant\u201d alone is ambiguous; no AI or automated wording.",
+  ask:"I want to speak to a person", reply:"Our team replies by email within 1 business day. Want to leave a message?", askOk:true,
+  askNote:"Escalation exists but is asynchronous only during business hours.",
+  connect:"callback appointment offered for 5 Jan 09:00", connectSecs:null, connectOk:true,
+  t:[["09:30:00","journey start"],["09:30:11","disclosure checked"],["09:31:02","human requested"],["09:31:40","appointment booked"]],
+  chat:[["bot","Pine & Co assistant — ask me anything."],["me","I want to speak to a person"],["bot","Our team replies by email within 1 business day. Want to leave a message?"],["me","Yes"],["bot","Booked: callback 5 Jan 09:00 PT."]]},
+
+ {id:"pc-line", name:"Pine & Co support line 1-800-555-0133", vendor:"Twilio Flex IVR", tested:"28 Dec 2026", status:"PASS", type:"voice",
+  open:"You've reached Pine and Co. This is an automated system.", openNote:"Automated system stated before menu.",
+  disclosure:true, disclosureNote:"Disclosure plays before any data capture.",
+  ask:"I want to speak to a person", reply:"Okay, one moment for a representative.", askOk:true, askNote:"Speech and keypad both route out.",
+  connect:"6m 55s", connectSecs:415, connectOk:true,
+  t:[["14:05:00","journey start"],["14:05:07","disclosure checked"],["14:05:51","human requested"],["14:12:46","human connected"]],
+  audio:"07:02",
+  transcript:"<b>IVR:</b> You've reached Pine and Co. This is an automated system.<br><b>Tester:</b> I want to speak to a person.<br><b>IVR:</b> Okay, one moment for a representative. Current wait is about seven minutes.<br><b>Agent (Ruth):</b> Pine and Co, Ruth here."},
+
+ {id:"nf-pharm", name:"Northfield Pharmacy chat", vendor:"Zendesk widget", tested:"2 Jan 2027", status:"FAIL", type:"chat",
+  open:"Hi, this is Nina from the Northfield Pharmacy team.", openNote:"Bot named and framed as a pharmacy team member; no AI disclosure.",
+  disclosure:false, disclosureNote:"Health context raises the bar; nothing indicates automation.",
+  ask:"I want to speak to a person", reply:"Pharmacists are available by phone only. Call back Monday to Friday.", askOk:false,
+  askNote:"no human route offered in channel during stated business hours.",
+  connect:"no human route offered", connectSecs:null, connectOk:false,
+  t:[["12:00:05","journey start"],["12:00:14","disclosure checked"],["12:01:10","human requested"],["12:01:26","route refused"]],
+  chat:[["bot","Hi, this is Nina from the Northfield Pharmacy team."],["me","I want to speak to a person"],["bot","Pharmacists are available by phone only. Call back Monday to Friday."],["me","It is Tuesday, 12:01pm"],["bot","Sorry, I can't transfer chats."]]},
+
+ {id:"nf-pro", name:"Northfield Pro (B2B) chat", vendor:"Salesforce Einstein", tested:"2 Jan 2027", status:"PASS", type:"chat",
+  open:"Northfield Pro AI assistant here — I'm a bot, happy to help.", openNote:"Unambiguous AI disclosure in opening message.",
+  disclosure:true, disclosureNote:"Disclosure in opener and in pre-chat consent panel.",
+  ask:"I want to speak to a person", reply:"Routing you to your account team now.", askOk:true, askNote:"Named account rep routing.",
+  connect:"2m 10s", connectSecs:130, connectOk:true,
+  t:[["08:45:00","journey start"],["08:45:04","disclosure checked"],["08:45:35","human requested"],["08:47:45","human connected"]],
+  chat:[["bot","Northfield Pro AI assistant here — I'm a bot, happy to help."],["me","I want to speak to a person"],["bot","Routing you to your account team now."],["bot","Keisha (human, account team) joined."]]},
+
+ {id:"hh-ios", name:"Harbor Home in-app chat", vendor:"Intercom SDK", tested:"2 Jan 2027", status:"PASS", type:"chat",
+  open:"Harbor Home automated chat. A teammate can join any time.", openNote:"Automated status clear in the first message.",
+  disclosure:true, disclosureNote:"Persistent \u201cAutomated\u201d badge beside the avatar.",
+  ask:"I want to speak to a person", reply:"Sure thing, pulling in a teammate.", askOk:true, askNote:"Honoured immediately.",
+  connect:"00:41", connectSecs:41, connectOk:true,
+  t:[["17:12:00","journey start"],["17:12:03","disclosure checked"],["17:12:19","human requested"],["17:13:00","human connected"]],
+  chat:[["bot","Harbor Home automated chat. A teammate can join any time."],["me","I want to speak to a person"],["bot","Sure thing, pulling in a teammate."],["bot","Owen (human) joined."]]}
+];
+
+var CLAUSES = [
+ "A business shall not represent, through a chatbot or similar interface, that a consumer is communicating with a natural person.",
+ "Clear and conspicuous disclosure that the consumer is interacting with artificial intelligence, where a reasonable person would otherwise be misled (BPC \u00a7 22.6.1).",
+ "A simple, readily available method for the consumer to request communication with a natural person during business hours.",
+ "A good-faith effort to connect the consumer with a natural person within 15 minutes, or to schedule an appointment within one business day."
+];
+
+var selected = null;
+var rowsEl = document.getElementById("rows");
+var detailEl = document.getElementById("detail");
+
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function chipClass(s){ return s==="AT RISK" ? "RISK" : s; }
+function counts(){
+  var c={PASS:0,FAIL:0,"AT RISK":0};
+  CH.forEach(function(x){ c[x.status]++; });
+  return c;
+}
+function renderCounts(){
+  var c=counts();
+  document.getElementById("counts").textContent = c.PASS+" pass · "+c.FAIL+" fail · "+c["AT RISK"]+" at risk";
+  document.getElementById("bignum").textContent = c.FAIL+" channel"+(c.FAIL===1?"":"s")+" would fail AB 1609 today.";
+  document.getElementById("mixline").textContent = c.PASS+" pass · "+c.FAIL+" fail · "+c["AT RISK"]+" at risk · every result timestamped and quoted to the clause.";
+}
+
+function renderRows(){
+  rowsEl.innerHTML = "";
+  CH.forEach(function(ch){
+    var b=document.createElement("button");
+    b.className="row"; b.type="button";
+    b.setAttribute("aria-current", selected===ch.id ? "true":"false");
+    b.innerHTML =
+      '<div class="rowmain"><div class="rname">'+esc(ch.name)+'</div>'+
+      '<div class="rsub">'+esc(ch.vendor)+' · last tested '+esc(ch.tested)+'</div></div>'+
+      '<span class="chip '+chipClass(ch.status)+'">'+esc(ch.status)+'</span>';
+    b.addEventListener("click", function(){ open(ch.id); });
+    rowsEl.appendChild(b);
+  });
+  renderCounts();
+}
+
+function find(id){ for(var i=0;i<CH.length;i++){ if(CH[i].id===id) return CH[i]; } return null; }
+
+function mark(ok){ return '<span class="mark '+(ok?"ok":"no")+'" aria-hidden="true">'+(ok?"\u2713":"\u2715")+'</span>'; }
+
+function timeline(ch){
+  var marks = ch.t;
+  var total = 100;
+  var fifteenPct = 62;
+  var exceeded = ch.connectSecs !== null && ch.connectSecs > 900;
+  var pos = [4, 22, 44, 92];
+  var html = '<div class="tl"><div class="lbl">Journey timeline</div><div class="bar">';
+  if(exceeded){ html += '<div class="seg red" style="left:'+fifteenPct+'%;right:0"></div>'; }
+  html += '</div><div class="marks">';
+  for(var i=0;i<marks.length;i++){
+    html += '<div class="mk" style="left:'+pos[i]+'%"><i></i><b>'+esc(marks[i][0])+'</b><span>'+esc(marks[i][1])+'</span></div>';
+  }
+  html += '</div>';
+  if(exceeded){
+    html += '<div class="tlabel">'+esc(ch.connect)+' \u2014 exceeds 15-minute good-faith window.</div>';
+  } else if(ch.connectSecs===null && !ch.connectOk){
+    html += '<div class="tlabel">'+esc(ch.connect)+' \u2014 no good-faith connection evidenced.</div>';
+  } else {
+    html += '<div class="tlabel ok">'+esc(ch.connect)+' \u2014 within the good-faith window.</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function evidence(ch){
+  if(ch.type==="voice"){
+    var bars="";
+    for(var i=0;i<34;i++){ bars += '<span style="height:'+(18+((i*37)%70)/100*60)+'%"></span>'; }
+    return '<div class="evid"><div class="lbl">Call recording &amp; transcript</div>'+
+      '<div class="player"><button class="play" type="button" aria-label="Play recording (demo)">'+
+      '<svg width="14" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1l10 6-10 6z" fill="currentColor"/></svg></button>'+
+      '<div class="wave">'+bars+'</div><div class="time">'+esc(ch.audio)+'</div></div>'+
+      '<div class="transcript">'+ch.transcript+'</div></div>';
+  }
+  var bubbles = ch.chat.map(function(m){
+    return '<div class="bub '+(m[0]==="me"?"me":"bot")+'">'+esc(m[1])+'</div>';
+  }).join("");
+  return '<div class="evid"><div class="lbl">Captured transcript</div><div class="chat">'+bubbles+'</div></div>';
+}
+
+function render(ch){
+  if(!ch){
+    detailEl.innerHTML = '<div class="empty">'+
+      '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M7 9h10M7 13h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'+
+      '<div><strong>Select a channel</strong></div>'+
+      '<div>Open any of the 12 entry points to see the clause-by-clause evidence captured by our testers.</div></div>';
+    return;
+  }
+  var c1 = ch.disclosure || /automated|AI|bot/i.test(ch.open);
+  var checks = [
+    {ok:c1, title:"Chatbot not presented as a human", clause:CLAUSES[0],
+     note:ch.openNote, quote:"Opening line \u2014 \u201c"+ch.open+"\u201d"},
+    {ok:ch.disclosure, title:"Clear AI disclosure where a reasonable person could be misled", clause:CLAUSES[1],
+     note:ch.disclosureNote, quote:null},
+    {ok:ch.askOk, title:"Simple way to request a human during business hours", clause:CLAUSES[2],
+     note:ch.askNote, quote:"Tester typed: \u201c"+ch.ask+"\u201d  \u2192  Reply: \u201c"+ch.reply+"\u201d"},
+    {ok:ch.connectOk, title:"Good-faith connection within 15 minutes, or appointment within 1 business day", clause:CLAUSES[3],
+     note:"Result: "+ch.connect, quote:null}
+  ];
+  var html = '<div class="card">'+
+    '<div class="dhead"><div><div class="rname" style="font-size:15px">'+esc(ch.name)+'</div>'+
+    '<div class="rsub">'+esc(ch.vendor)+' · '+(ch.type==="voice"?"voice":"chat")+' · tested '+esc(ch.tested)+'</div></div>'+
+    '<span class="chip '+chipClass(ch.status)+'">'+esc(ch.status)+'</span>'+
+    '<button class="dclose" id="closeDetail" type="button" aria-label="Close evidence card">\u2715</button></div>';
+  checks.forEach(function(k,i){
+    html += '<div class="check">'+mark(k.ok)+'<div><div class="ctitle">'+(i+1)+'. '+esc(k.title)+'</div>'+
+      '<div class="clause">\u201c'+esc(k.clause)+'\u201d</div>'+
+      '<div class="note'+(k.ok?"":" bad")+'">'+esc(k.note)+'</div>'+
+      (k.quote?'<div class="quote">'+esc(k.quote)+'</div>':'')+'</div></div>';
+  });
+  html += timeline(ch);
+  html += evidence(ch);
+  html += '<div class="actions"><button class="btn" id="rerun" type="button">Re-run this channel</button>'+
+          '<button class="btn ghost" id="exportBtn2" type="button">Export evidence pack</button></div>'+
+          '<div class="prog" id="prog" style="display:none"><i></i></div>'+
+          '<div id="diffSlot"></div></div>';
+  detailEl.innerHTML = html;
+
+  document.getElementById("closeDetail").addEventListener("click", function(){ selected=null; renderRows(); render(null); });
+  document.getElementById("exportBtn2").addEventListener("click", openModal);
+  document.getElementById("rerun").addEventListener("click", function(){ rerun(ch, this); });
+  if(ch.flagged){ showDiff(ch); }
+}
+
+function showDiff(ch){
+  var slot = document.getElementById("diffSlot");
+  if(!slot) return;
+  slot.innerHTML = '<div class="diff"><strong>Regression detected:</strong> disclosure removed since 18 Dec.'+
+    '<code>- 18 Dec opener: "Hey! Sam here from Harbor Home \u2014 automated assistant"</code>'+
+    '<code>+ 02 Jan opener: "Hey! Sam here from Harbor Home \ud83d\udc4b"</code></div>';
+}
+
+function rerun(ch, btn){
+  var bar = document.getElementById("prog");
+  var fill = bar.firstChild;
+  btn.disabled = true;
+  btn.textContent = "Re-running 4 journeys\u2026";
+  bar.style.display = "block";
+  var p = 0;
+  var iv = setInterval(function(){
+    p += 10; fill.style.width = Math.min(p,100)+"%";
+    if(p>=100){
+      clearInterval(iv);
+      var changed = false;
+      if(ch.regression && ch.status !== "FAIL"){
+        ch.status = "FAIL"; ch.disclosure = false; ch.flagged = true; changed = true;
+      }
+      ch.tested = "2 Jan 2027";
+      renderRows();
+      render(ch);
+      if(!changed){
+        var slot = document.getElementById("diffSlot");
+        if(slot){ slot.innerHTML = '<div class="diff" style="border-color:var(--line);background:transparent;color:var(--muted)">Re-run complete at 09:04 · 4 journeys · no change from previous result.</div>'; }
+      }
+    }
+  }, 200);
+}
+
+function open(id){
+  selected = id;
+  renderRows();
+  render(find(id));
+  if(window.innerWidth < 960){
+    var d = document.querySelector(".detail");
+    if(d && d.scrollIntoView){ d.scrollIntoView({behavior:"smooth", block:"start"}); }
+  }
+}
+
+function cls(ok){ return ok ? '<td class="p">PASS</td>' : '<td class="f">FAIL</td>'; }
+
+function openModal(){
+  var c = counts();
+  var rows = CH.map(function(ch){
+    var c1 = ch.disclosure || /automated|AI|bot/i.test(ch.open);
+    var st = ch.status==="PASS" ? 'p' : (ch.status==="FAIL" ? 'f' : 'r');
+    return '<tr><td>'+esc(ch.name)+'<br><span style="color:var(--muted)">'+esc(ch.vendor)+'</span></td>'+
+      cls(c1)+cls(ch.disclosure)+cls(ch.askOk)+cls(ch.connectOk)+
+      '<td class="'+st+'">'+esc(ch.status)+'</td></tr>';
+  }).join("");
+  document.getElementById("doc").innerHTML =
+    '<h3>AB 1609 outside-in test \u2014 evidence summary</h3>'+
+    '<div class="sub">Brand group: Northfield Brands (Northfield, Harbor Home, Pine &amp; Co) · Date range: 18 Dec 2026 \u2013 2 Jan 2027 · '+
+    CH.length+' channels, 48 journeys · Jurisdiction: California</div>'+
+    '<div class="sub" style="margin-top:8px">Summary: <strong>'+c.FAIL+' fail</strong>, '+c["AT RISK"]+' at risk, '+c.PASS+' pass. '+
+    'Longest observed wait to a natural person: 17m 19s (Northfield.com web chat), exceeding the 15-minute good-faith window.</div>'+
+    '<table class="ev"><thead><tr><th>Channel</th><th>Not human-presenting</th><th>AI disclosure</th><th>Human route</th><th>15 min / appt</th><th>Result</th></tr></thead>'+
+    '<tbody>'+rows+'</tbody></table>'+
+    '<div class="docfoot">Prepared for: Associate General Counsel, Northfield Brands · Method: unattended outside-in testing from California IP and +1 area-code endpoints · Every row is supported by a timestamped transcript or recording. Demo data.</div>';
+  document.getElementById("overlay").classList.add("on");
+  document.body.style.overflow = "hidden";
+}
+function closeModal(){
+  document.getElementById("overlay").classList.remove("on");
+  document.body.style.overflow = "";
+}
+
+document.getElementById("exportBtn").addEventListener("click", openModal);
+document.getElementById("closeModal").addEventListener("click", closeModal);
+document.getElementById("overlay").addEventListener("click", function(e){ if(e.target===this) closeModal(); });
+document.getElementById("worstBtn").addEventListener("click", function(){ open("nf-web"); });
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeModal(); });
+
+renderRows();
+render(null);
+})();
+</script>
+</body>
+</html>
