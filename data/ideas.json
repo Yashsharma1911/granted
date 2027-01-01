@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T20:48:54.613Z",
+  "updated": "2027-01-01T20:49:41.011Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -2376,6 +2376,66 @@
       "sources_count": 13,
       "superseded_by": null,
       "sibling": "2026-12-31-handoff"
+    },
+    {
+      "id": "2027-01-01-errand",
+      "number": 82,
+      "date": "2027-01-01",
+      "track": "build",
+      "short_name": "Errand",
+      "verdict": "dig_deeper",
+      "score": 8.4,
+      "scores": {
+        "wow": 8,
+        "shareability": 8,
+        "buildability": 9,
+        "freshness": 9,
+        "usefulness": 8
+      },
+      "effort": "a weekend",
+      "category": "Public data tools",
+      "tags": [
+        "agents",
+        "benchmarks",
+        "public-data",
+        "browser"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "Drop your browser history export (or just tick the sites you live on) and Errand tells you, site by site, whether a computer-use agent like Skydive can actually finish a job there — scored from 300 real human-labelled Online-Mind2Web runs across 136 popular websites — then hands you the five errands you could delegate tonight and a shareable \"delegatable share of my internet\" card that moves as new agents are scored.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2027-01-01-errand/",
+      "sources_count": 12,
+      "superseded_by": null,
+      "sibling": "2027-01-01-overturn"
+    },
+    {
+      "id": "2027-01-01-overturn",
+      "number": 83,
+      "date": "2027-01-01",
+      "track": "venture",
+      "short_name": "Overturn",
+      "verdict": "dig_deeper",
+      "score": 7.6,
+      "scores": {
+        "pain": 7.5,
+        "market_pull": 7,
+        "timing": 9.5,
+        "gap": 8,
+        "wedge": 8
+      },
+      "effort": "2-4 weeks",
+      "category": "Compliance automation",
+      "tags": [
+        "hiring",
+        "compliance",
+        "agents",
+        "staffing"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the compliance/ops lead at a 50–1,000 person staffing agency or high-volume hourly employer that screens California applicants with AI, Overturn is the appeal desk: it serves the pre-use notice, takes every candidate opt-out or appeal, rebuilds the rejected application for a named human reviewer with the AI output and the candidate's new evidence side by side, and files a timestamped, exportable record that a real person with authority looked and decided.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2027-01-01-overturn/",
+      "sources_count": 16,
+      "superseded_by": null,
+      "sibling": "2027-01-01-errand"
     }
   ]
 }

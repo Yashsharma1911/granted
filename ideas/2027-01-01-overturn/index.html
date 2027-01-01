@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overturn — ADMT appeal desk</title>
+<style>
+:root{
+--bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --mut:#5d6672; --line:#e2e6ec;
+--accent:#1f5eff; --green:#0f7a45; --greenbg:#e6f6ed; --red:#b3261e; --redbg:#fdeceb;
+--chip:#eef1f5; --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.05);
+}
+@media (prefers-color-scheme:dark){
+:root{
+--bg:#0e1116; --panel:#161a21; --ink:#e8ecf2; --mut:#99a3b2; --line:#272d37;
+--accent:#6d9bff; --green:#49d18a; --greenbg:#10291d; --red:#ff8b82; --redbg:#2c1513;
+--chip:#212733; --shadow:0 1px 2px rgba(0,0,0,.4);
+}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+background:var(--bg); color:var(--ink);
+font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+-webkit-text-size-adjust:100%;
+}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.hdr{
+position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line);
+padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.2px}
+.logo{width:26px;height:26px;border-radius:7px;background:var(--accent);display:grid;place-items:center;flex:none}
+.logo svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tag{font-size:12.5px;color:var(--mut);font-weight:500}
+.counts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--mut);white-space:nowrap}
+.pill b{color:var(--ink)}
+.pill.due{background:var(--redbg);border-color:transparent;color:var(--red)}
+.pill.due b{color:var(--red)}
+.shell{display:flex;min-height:calc(100vh - 54px)}
+nav.side{
+width:210px;flex:none;border-right:1px solid var(--line);background:var(--panel);padding:12px 10px;
+}
+nav.side .lbl{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);padding:6px 8px}
+nav.side button{
+width:100%;display:flex;align-items:center;gap:9px;background:none;border:0;border-radius:9px;
+padding:12px 10px;text-align:left;font-weight:600;font-size:14px;color:var(--ink);min-height:46px;
+}
+nav.side button .n{margin-left:auto;font-size:12px;color:var(--mut);font-weight:600}
+nav.side button.on{background:var(--chip)}
+nav.side button:hover{background:var(--chip)}
+nav.side svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{flex:1;min-width:0;padding:16px;max-width:1180px}
+h1{font-size:18px;margin:0 0 3px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+.demo{display:inline-block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);border:1px dashed var(--line);border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:1px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+/* inbox */
+.row{display:flex;gap:11px;padding:13px;border-bottom:1px solid var(--line);align-items:flex-start;cursor:pointer}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--chip)}
+.row.dim{opacity:.5}
+.ch{width:30px;height:30px;border-radius:9px;background:var(--chip);display:grid;place-items:center;flex:none;margin-top:2px}
+.ch svg{width:15px;height:15px;fill:none;stroke:var(--mut);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rmain{flex:1;min-width:0}
+.rtop{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.who{font-weight:650;font-size:14px}
+.meta{font-size:11.5px;color:var(--mut)}
+.quote{font-size:13.5px;color:var(--ink);margin:4px 0 7px;opacity:.92}
+.badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{background:var(--chip);border:1px solid var(--line);border-radius:999px;font-size:11.5px;padding:3px 9px;color:var(--mut);font-weight:600}
+.badge.dup{background:var(--redbg);color:var(--red);border-color:transparent}
+select.cls{background:var(--chip);border:1px solid var(--line);border-radius:999px;font-size:11.5px;padding:4px 8px;font-weight:600;min-height:30px}
+.mini{background:none;border:1px solid var(--line);border-radius:8px;font-size:11.5px;padding:5px 9px;color:var(--mut);font-weight:600;min-height:30px}
+.mini:hover{background:var(--chip);color:var(--ink)}
+/* desk */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pane{padding:14px}
+.pane h3{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.kv:last-of-type{border-bottom:0}
+.kv span:first-child{color:var(--mut)}
+.kv span:last-child{text-align:right;font-weight:600}
+.aibox{background:var(--chip);border-radius:10px;padding:11px;margin:10px 0;font-size:13.5px;border-left:3px solid var(--accent)}
+.aibox .verbatim{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.5}
+.warn{font-size:12.5px;color:var(--red);background:var(--redbg);border-radius:8px;padding:8px 10px;margin-top:8px;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:600;margin-top:8px}
+.chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
+.said{font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px;margin-top:8px}
+.rev{margin-top:14px;padding:14px}
+label.att{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;margin:10px 0;cursor:pointer}
+label.att input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}
+textarea{width:100%;min-height:62px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);resize:vertical}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 15px;font-weight:650;font-size:14px;min-height:46px}
+.btn:hover{background:var(--chip)}
+.btn.p{background:var(--green);border-color:transparent;color:#fff}
+.btn.p:hover{filter:brightness(1.07)}
+.btn.a{background:var(--accent);border-color:transparent;color:#fff}
+.err{color:var(--red);font-size:12.5px;margin-top:8px;display:none}
+.ok{display:none;margin-top:12px;background:var(--greenbg);border-left:3px solid var(--green);color:var(--green);border-radius:10px;padding:11px;font-size:13.5px;font-weight:600}
+.back{background:none;border:0;color:var(--accent);font-weight:650;padding:6px 0;font-size:13.5px;margin-bottom:8px}
+/* table */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:760px}
+th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:10px 11px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--chip)}
+tbody tr.sel{background:var(--chip);box-shadow:inset 3px 0 0 var(--accent)}
+.late{color:var(--red);font-weight:700}
+.out{font-weight:700;font-size:12px}
+.out.o{color:var(--green)}
+.out.u{color:var(--mut)}
+.out.m{color:var(--accent)}
+.new{animation:flash 1.6s ease}
+@keyframes flash{0%{background:var(--greenbg);transform:translateY(-6px)}100%{background:transparent;transform:none}}
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(10,14,20,.55);display:none;z-index:60;padding:14px;overflow:auto}
+.mask.on{display:block}
+.modal{background:var(--panel);max-width:680px;margin:14px auto;border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.mhdr{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.mhdr b{font-size:14px}
+.mhdr .sp{margin-left:auto}
+.doc{padding:20px;font-size:13px}
+.doc h2{font-size:16px;margin:0 0 2px}
+.doc .rule{height:1px;background:var(--line);margin:12px 0}
+.doc .sect{margin:12px 0}
+.doc .sect .t{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.doc .box{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font-size:12.5px}
+.foot{font-size:11.5px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+.sig{display:flex;gap:10px;align-items:center;margin-top:6px;font-size:12.5px}
+.sigmark{font-family:"Snell Roundhand","Apple Chancery",cursive;font-size:20px}
+.empty{padding:34px 16px;text-align:center;color:var(--mut);font-size:13.5px}
+footer{padding:18px 16px 26px;text-align:center;color:var(--mut);font-size:12px}
+.hide{display:none!important}
+@media (max-width:820px){
+ .shell{display:block}
+ nav.side{width:auto;display:flex;gap:6px;border-right:0;border-bottom:1px solid var(--line);padding:8px;overflow-x:auto;position:sticky;top:54px;z-index:20}
+ nav.side .lbl{display:none}
+ nav.side button{width:auto;white-space:nowrap;padding:10px 12px}
+ .split{grid-template-columns:1fr}
+ main{padding:12px}
+}
+@media print{
+ .hdr,nav.side,main,footer,.mhdr{display:none!important}
+ .mask{position:static;background:#fff;padding:0;display:block}
+ .modal{border:0;margin:0;max-width:none}
+}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="brand">
+    <span class="logo"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2.4 5.7"/><path d="M4 19v-5h5"/></svg></span>
+    <span>Overturn<span class="tag"> — ADMT appeal desk</span></span>
+  </div>
+  <div class="counts">
+    <span class="pill">Acme Staffing — California ADMT</span>
+    <span class="pill"><b id="openN">12</b> open cases</span>
+    <span class="pill due"><b id="dueN">2</b> due in 48h</span>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side">
+    <div class="lbl">Workspace</div>
+    <button id="nav-inbox" class="on" onclick="go('inbox')"><svg viewBox="0 0 24 24"><path d="M3 12h5l2 3h4l2-3h5"/><path d="M5 5h14l2 7v7H3v-7z"/></svg>Inbox<span class="n" id="nInbox">12</span></button>
+    <button id="nav-desk" onclick="go('desk')"><svg viewBox="0 0 24 24"><path d="M4 20v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Reviewer Desk</button>
+    <button id="nav-reg" onclick="go('reg')"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Evidence Register<span class="n" id="nReg">15</span></button>
+  </nav>
+
+  <main>
+    <!-- INBOX -->
+    <section id="v-inbox">
+      <h1>Inbox — raw inbound<span class="demo">Demo data</span></h1>
+      <p class="sub">Every channel where a candidate says “a robot rejected me.” Overturn classifies each one and matches it to the automated decision. Tap a row to open the reviewer desk.</p>
+      <div class="card" id="inboxList"></div>
+    </section>
+
+    <!-- DESK -->
+    <section id="v-desk" class="hide">
+      <button class="back" onclick="go('inbox')">← Back to inbox</button>
+      <h1 id="deskTitle">Reviewer Desk</h1>
+      <p class="sub" id="deskSub"></p>
+      <div id="deskBody"></div>
+    </section>
+
+    <!-- REGISTER -->
+    <section id="v-reg" class="hide">
+      <h1>Evidence Register<span class="demo">Demo data</span></h1>
+      <p class="sub">Closed human-review records. Select a row, then export a one-page Appeal Record. <span id="regStats"></span></p>
+      <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn a" onclick="openExport()">Export evidence pack</button>
+        <button class="btn" onclick="window.print()">Print register</button>
+      </div>
+      <div class="card tw"><table>
+        <thead><tr><th>Candidate</th><th>Req</th><th>Screening tool</th><th>Type</th><th>Received</th><th>Decided</th><th>Days</th><th>Reviewer</th><th>Outcome</th></tr></thead>
+        <tbody id="regBody"></tbody>
+      </table></div>
+    </section>
+  </main>
+</div>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+
+<div class="mask" id="mask" onclick="if(event.target===this)closeExport()">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Appeal record">
+    <div class="mhdr"><b>Appeal Record — export preview</b><span class="sp"></span>
+      <button class="mini" onclick="window.print()">Print</button>
+      <button class="mini" onclick="closeExport()">Close</button></div>
+    <div class="doc" id="doc"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var ICONS={
+ email:'<path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/>',
+ sms:'<path d="M4 5h16v11H9l-5 4z"/>',
+ web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18M12 3c-3 3.5-3 14 0 18"/>',
+ voicemail:'<circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M6.5 17.5h11"/>'
+};
+var TYPES=["Appeal","Opt-out","Access request","Duplicate","Not a rights request"];
+
+var inbox=[
+{id:"C-1041",ch:"sms",from:"(909) 555-0142",ts:"Dec 29, 7:12 AM",type:"Appeal",due:true,
+ text:"hi i applied for the forklift job in Fontana and got a text saying no 4 minutes later, was that a computer? i want a real person to look",
+ app:{name:"Luis Ortega",req:"REQ-8841 Forklift Operator — Fontana",applied:"Dec 29, 2026",tool:"Resume rank v3"},
+ ai:{out:"Fit score 41/100 — failed knockout rule: 'no current forklift certification'",conf:"0.83",model:"Resume rank v3.2 (rules + ranker)",at:"Dec 29, 2026 6:58 AM PT",auto:"Rejection SMS sent automatically 4 min after application"},
+ says:"my certification renewed in October, the resume is old. i have driven sit-down and reach for 6 years at the Mira Loma DC.",
+ att:"forklift_cert_2026.pdf"},
+{id:"C-1042",ch:"sms",from:"(209) 555-0198",ts:"Dec 29, 8:40 AM",type:"Opt-out",
+ text:"STOP AI",
+ app:{name:"Tanya Brooks",req:"REQ-8802 Warehouse Picker — Stockton",applied:"Dec 28, 2026",tool:"Classet AI phone screen"},
+ ai:{out:"Screen incomplete — call abandoned at Q3; auto-disposition 'non-responsive'",conf:"n/a",model:"Classet AI phone screen v6",at:"Dec 28, 2026 4:19 PM PT",auto:"Disposition applied automatically at call end"},
+ says:"Candidate texted the keyword STOP AI. Treated as a request to opt out of automated screening and be routed to a human recruiter.",att:null},
+{id:"C-1043",ch:"voicemail",from:"(916) 555-0117",ts:"Dec 29, 9:05 AM",type:"Appeal",due:true,
+ text:"uh yeah hi, um — this is, uh, Rosa, I called about the CNA thing in Sacramento? and the... the robot lady asked me questions and then, um, it just said I wasn't, uh, moving forward. I've been a CNA for nine years. can somebody, like, an actual person call me back. okay. thank you. bye.",
+ app:{name:"Rosa Villanueva",req:"REQ-8790 CNA — Sacramento",applied:"Dec 27, 2026",tool:"Classet AI phone screen"},
+ ai:{out:"Overall 2.4/5 — 'communication clarity' below threshold 3.0; availability mismatch (nights)",conf:"0.61",model:"Classet AI phone screen v6",at:"Dec 27, 2026 11:42 AM PT",auto:"Rejection email sent automatically at screen completion"},
+ says:"Spoke with candidate Dec 29: 9 years CNA experience, accent flagged by clarity scoring, available nights as of January.",att:"cna_license_CA.pdf"},
+{id:"C-1044",ch:"email",from:"d.nakamura@mail.example",ts:"Dec 29, 10:21 AM",type:"Access request",
+ text:"Pursuant to the CCPA and the ADMT regulations, I request: (1) the specific logic and key parameters of the automated decisionmaking technology used in my application; (2) the output of that technology as applied to me; and (3) a human appeal of the adverse decision. Please confirm receipt within 10 business days.",
+ app:{name:"Daniel Nakamura",req:"REQ-8765 Delivery Driver — Sacramento",applied:"Dec 22, 2026",tool:"Resume rank v3"},
+ ai:{out:"Fit score 52/100 — below req threshold 60; penalty: 'employment gap > 9 months'",conf:"0.77",model:"Resume rank v3.2 (rules + ranker)",at:"Dec 22, 2026 8:03 AM PT",auto:"Rejection email sent automatically 11 min after application"},
+ says:"Requests logic disclosure plus human appeal. Gap was caregiving leave, documented.",att:"ccpa_request_letter.pdf"},
+{id:"C-1045",ch:"web",from:"careers.acme.example / appeal form",ts:"Dec 29, 11:02 AM",type:"Appeal",
+ text:"The form said I was not selected before I even finished the phone call. I think the AI cut me off. Please have a manager review — I cooked line at two restaurants in Bakersfield for 4 years.",
+ app:{name:"Marcus Webb",req:"REQ-8833 Line Cook — Bakersfield",applied:"Dec 28, 2026",tool:"Classet AI phone screen"},
+ ai:{out:"Screen terminated at knockout: 'weekend availability = no'",conf:"0.90",model:"Classet AI phone screen v6",at:"Dec 28, 2026 2:15 PM PT",auto:"Rejection shown in-form immediately at knockout"},
+ says:"Answered the availability question wrong — weekends are fine after Jan 5 when his class schedule ends.",att:null},
+{id:"C-1046",ch:"sms",from:"(909) 555-0142",ts:"Dec 29, 11:48 AM",type:"Duplicate",dupOf:"C-1041",
+ text:"sorry did anyone get my message about the forklift job. still waiting",
+ app:{name:"Luis Ortega",req:"REQ-8841 Forklift Operator — Fontana",applied:"Dec 29, 2026",tool:"Resume rank v3"},
+ ai:{out:"Fit score 41/100 — failed knockout rule: 'no current forklift certification'",conf:"0.83",model:"Resume rank v3.2 (rules + ranker)",at:"Dec 29, 2026 6:58 AM PT",auto:"Rejection SMS sent automatically 4 min after application"},
+ says:"Follow-up to C-1041.",att:null},
+{id:"C-1047",ch:"email",from:"pgarcia1977@mail.example",ts:"Dec 29, 1:10 PM",type:"Appeal",
+ text:"Hello. I applied for caregiver in Stockton. The email said my application was reviewed but it came in under five minutes so I don't believe a person read it. I would like the decision reconsidered. I have my CPR card and 3 years with seniors.",
+ app:{name:"Patricia Garcia",req:"REQ-8812 Caregiver — Stockton",applied:"Dec 26, 2026",tool:"Resume rank v3"},
+ ai:{out:"Fit score 48/100 — missing required credential tag 'CPR/First Aid'",conf:"0.71",model:"Resume rank v3.2 (rules + ranker)",at:"Dec 26, 2026 9:31 AM PT",auto:"Rejection email sent automatically 4 min after application"},
+ says:"CPR card valid through March 2028, was not listed on the resume.",att:"cpr_card_2028.pdf"},
+{id:"C-1048",ch:"sms",from:"(661) 555-0166",ts:"Dec 29, 2:27 PM",type:"Not a rights request",
+ text:"what time does the bakersfield branch open tomorrow",
+ app:{name:"Unmatched — no application on file",req:"—",applied:"—",tool:"—"},
+ ai:{out:"No automated decision associated with this number.",conf:"n/a",model:"—",at:"—",auto:"—"},
+ says:"General branch question, routed to front desk.",att:null},
+{id:"C-1049",ch:"web",from:"careers.acme.example / appeal form",ts:"Dec 29, 3:44 PM",type:"Opt-out",
+ text:"I do not consent to an AI phone interview. Please schedule me with a human recruiter instead. I am still interested in the picker role.",
+ app:{name:"Jerome Ellis",req:"REQ-8802 Warehouse Picker — Stockton",applied:"Dec 29, 2026",tool:"Classet AI phone screen"},
+ ai:{out:"Screen invitation issued; no decision rendered yet",conf:"n/a",model:"Classet AI phone screen v6",at:"Dec 29, 2026 3:02 PM PT",auto:"Invitation sent automatically at application"},
+ says:"Requests manual screening. No adverse decision yet — route to recruiter queue.",att:null},
+{id:"C-1050",ch:"voicemail",from:"(559) 555-0123",ts:"Dec 30, 7:55 AM",type:"Appeal",
+ text:"hey so, um, I got the no-thanks text at like, I don't know, six in the morning? for the warehouse one in Fontana. my buddy said these are all done by computer now. I just want someone to, like, actually look at it. I'm there every day if you need me to come in.",
+ app:{name:"Andre Foster",req:"REQ-8841 Forklift Operator — Fontana",applied:"Dec 30, 2026",tool:"Resume rank v3"},
+ ai:{out:"Fit score 39/100 — failed knockout rule: 'no forklift experience in last 24 months'",conf:"0.80",model:"Resume rank v3.2 (rules + ranker)",at:"Dec 30, 2026 6:04 AM PT",auto:"Rejection SMS sent automatically 3 min after application"},
+ says:"Worked forklift through a different agency in 2025 — not reflected on the resume history.",att:null},
+{id:"C-1051",ch:"email",from:"s.whitaker@mail.example",ts:"Dec 30, 9:18 AM",type:"Access request",
+ text:"Can you tell me what information the screening system used about me and who I can talk to about changing the result? I'd also like a copy of whatever the system scored.",
+ app:{name:"Shauna Whitaker",req:"REQ-8790 CNA — Sacramento",applied:"Dec 23, 2026",tool:"Classet AI phone screen"},
+ ai:{out:"Overall 2.8/5 — below threshold 3.0 on 'scenario handling'",conf:"0.66",model:"Classet AI phone screen v6",at:"Dec 23, 2026 1:28 PM PT",auto:"Rejection email sent automatically at screen completion"},
+ says:"Wants the score output and the name of a human who can change it.",att:null},
+{id:"C-1052",ch:"web",from:"careers.acme.example / appeal form",ts:"Dec 30, 10:36 AM",type:"Appeal",
+ text:"Rejected in 2 minutes for the line cook role. I have ServSafe. Please review — I can start Monday.",
+ app:{name:"Kim Trinh",req:"REQ-8833 Line Cook — Bakersfield",applied:"Dec 30, 2026",tool:"Resume rank v3"},
+ ai:{out:"Fit score 44/100 — missing required credential tag 'food handler card'",conf:"0.74",model:"Resume rank v3.2 (rules + ranker)",at:"Dec 30, 2026 10:34 AM PT",auto:"Rejection shown in-form automatically 2 min after application"},
+ says:"ServSafe food handler card issued Nov 2026, uploaded now.",att:"servsafe_card.pdf"}
+];
+
+var reg=[
+{c:"Elena Ramos",req:"REQ-8701 CNA — Sacramento",tool:"Classet AI phone screen",t:"Appeal",r:"Nov 12, 2026",d:"Nov 20, 2026",days:6,rev:"Maria Delgado",o:"Overturned"},
+{c:"Tyrell Booker",req:"REQ-8688 Warehouse Picker — Stockton",tool:"Resume rank v3",t:"Appeal",r:"Nov 14, 2026",d:"Nov 24, 2026",days:6,rev:"Priya Raman",o:"Upheld"},
+{c:"Gloria Mendez",req:"REQ-8712 Caregiver — Stockton",tool:"Resume rank v3",t:"Appeal",r:"Nov 17, 2026",d:"Dec 11, 2026",days:18,rev:"Maria Delgado",o:"Overturned"},
+{c:"Sam Okafor",req:"REQ-8699 Delivery Driver — Sacramento",tool:"Classet AI phone screen",t:"Opt-out",r:"Nov 18, 2026",d:"Nov 19, 2026",days:1,rev:"Derek Holloway",o:"Manual screening"},
+{c:"Bianca Cruz",req:"REQ-8721 Forklift Operator — Fontana",tool:"Resume rank v3",t:"Appeal",r:"Nov 20, 2026",d:"Nov 27, 2026",days:5,rev:"Maria Delgado",o:"Upheld"},
+{c:"Henry Pak",req:"REQ-8733 Line Cook — Bakersfield",tool:"Resume rank v3",t:"Appeal",r:"Nov 23, 2026",d:"Dec 1, 2026",days:6,rev:"Janelle Ford",o:"Upheld"},
+{c:"Aisha Bell",req:"REQ-8705 CNA — Sacramento",tool:"Classet AI phone screen",t:"Appeal",r:"Nov 24, 2026",d:"Dec 2, 2026",days:6,rev:"Priya Raman",o:"Overturned"},
+{c:"Victor Salas",req:"REQ-8741 Forklift Operator — Fontana",tool:"Resume rank v3",t:"Appeal",r:"Nov 30, 2026",d:"Dec 8, 2026",days:6,rev:"Maria Delgado",o:"Upheld"},
+{c:"Nina Petrova",req:"REQ-8688 Warehouse Picker — Stockton",tool:"Classet AI phone screen",t:"Access request",r:"Dec 1, 2026",d:"Dec 9, 2026",days:6,rev:"Derek Holloway",o:"Upheld"},
+{c:"Omar Haddad",req:"REQ-8752 Delivery Driver — Sacramento",tool:"Resume rank v3",t:"Appeal",r:"Dec 2, 2026",d:"Dec 28, 2026",days:17,rev:"Janelle Ford",o:"Upheld"},
+{c:"Crystal Dawes",req:"REQ-8744 Caregiver — Stockton",tool:"Classet AI phone screen",t:"Opt-out",r:"Dec 3, 2026",d:"Dec 4, 2026",days:1,rev:"Priya Raman",o:"Manual screening"},
+{c:"Jamal Rivers",req:"REQ-8733 Line Cook — Bakersfield",tool:"Classet AI phone screen",t:"Appeal",r:"Dec 7, 2026",d:"Dec 15, 2026",days:6,rev:"Janelle Ford",o:"Upheld"},
+{c:"Lucia Fong",req:"REQ-8761 CNA — Sacramento",tool:"Resume rank v3",t:"Appeal",r:"Dec 9, 2026",d:"Dec 18, 2026",days:7,rev:"Maria Delgado",o:"Overturned"},
+{c:"Darnell Price",req:"REQ-8721 Forklift Operator — Fontana",tool:"Classet AI phone screen",t:"Appeal",r:"Dec 11, 2026",d:"Dec 21, 2026",days:6,rev:"Derek Holloway",o:"Upheld"},
+{c:"Renee Alvarado",req:"REQ-8770 Warehouse Picker — Stockton",tool:"Resume rank v3",t:"Appeal",r:"Dec 14, 2026",d:"Dec 22, 2026",days:6,rev:"Priya Raman",o:"Upheld"}
+];
+
+var selIdx=0, current=null, view="inbox";
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+function go(v){
+ view=v;
+ ["inbox","desk","reg"].forEach(function(k){
+   $("v-"+k).classList.toggle("hide",k!==v);
+   $("nav-"+k).classList.toggle("on",k===v);
+ });
+ if(v==="reg")renderReg();
+ if(v==="desk"&&!current)renderDeskEmpty();
+ window.scrollTo(0,0);
+}
+window.go=go;
+
+function openCount(){return inbox.filter(function(i){return !i.closed && i.type!=="Duplicate" && i.type!=="Not a rights request";}).length;}
+function refreshCounts(){
+ $("openN").textContent=openCount();
+ $("nInbox").textContent=inbox.filter(function(i){return !i.closed;}).length;
+ $("nReg").textContent=reg.length;
+ $("dueN").textContent=inbox.filter(function(i){return i.due&&!i.closed;}).length;
+}
+
+function renderInbox(){
+ var open=inbox.filter(function(i){return !i.closed;});
+ var h=open.map(function(it){
+   var i=inbox.indexOf(it);
+   var opts=TYPES.map(function(t){return '<option'+(t===it.type?' selected':'')+'>'+t+'</option>';}).join("");
+   return '<div class="row'+(it.type==="Not a rights request"?' dim':'')+'" data-i="'+i+'">'+
+   '<span class="ch"><svg viewBox="0 0 24 24">'+ICONS[it.ch]+'</svg></span>'+
+   '<div class="rmain">'+
+     '<div class="rtop"><span class="who">'+esc(it.app.name)+'</span>'+
+     '<span class="meta">'+esc(it.ch.toUpperCase())+' · '+esc(it.from)+' · '+esc(it.ts)+(it.due?' · <b style="color:var(--red)">due 48h</b>':'')+'</span></div>'+
+     '<div class="quote">“'+esc(it.text)+'”</div>'+
+     '<div class="badges">'+
+       '<select class="cls" data-sel="'+i+'" aria-label="Classification">'+opts+'</select>'+
+       (it.dupOf?'<span class="badge dup">dup of '+esc(it.dupOf)+'</span><button class="mini" data-merge="'+i+'">Merge duplicate</button>':"")+
+       '<span class="badge">'+esc(it.app.req)+'</span>'+
+       (it.app.tool!=="—"?'<span class="badge">'+esc(it.app.tool)+'</span>':"")+
+       (it.app.applied!=="—"?'<span class="badge">applied '+esc(it.app.applied)+'</span>':"")+
+     '</div>'+
+   '</div></div>';
+ }).join("");
+ $("inboxList").innerHTML = h || '<div class="empty">Inbox zero — every request has been routed to a reviewer.</div>';
+ refreshCounts();
+}
+
+$("inboxList").addEventListener("click",function(e){
+ var m=e.target.closest("[data-merge]");
+ if(m){ e.stopPropagation(); var i=+m.getAttribute("data-merge"); inbox[i].closed=true; renderInbox(); toast("Merged into "+inbox[i].dupOf); return; }
+ if(e.target.closest("select"))return;
+ var r=e.target.closest(".row"); if(!r)return;
+ openCase(+r.getAttribute("data-i"));
+});
+$("inboxList").addEventListener("change",function(e){
+ var s=e.target.closest("[data-sel]"); if(!s)return;
+ inbox[+s.getAttribute("data-sel")].type=s.value;
+ renderInbox();
+});
+
+function toast(msg){
+ var d=document.createElement("div");
+ d.textContent=msg;
+ d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#15181d;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;z-index:90;box-shadow:0 6px 20px rgba(0,0,0,.3)";
+ document.body.appendChild(d);
+ setTimeout(function(){d.remove();},2000);
+}
+
+function renderDeskEmpty(){
+ $("deskTitle").textContent="Reviewer Desk";
+ $("deskSub").textContent="";
+ $("deskBody").innerHTML='<div class="card empty">No case selected. Open a request from the Inbox to start a human review.</div>';
+}
+
+function openCase(i){
+ current=inbox[i]; current._idx=i;
+ var it=current;
+ $("deskTitle").innerHTML=esc(it.app.name)+' <span class="demo">'+esc(it.id)+'</span>';
+ $("deskSub").textContent=it.app.req+" · request type: "+it.type;
+ $("deskBody").innerHTML=
+ '<div class="split">'+
+  '<div class="card pane"><h3>What the machine did</h3>'+
+    '<div class="kv"><span>Applicant</span><span>'+esc(it.app.name)+'</span></div>'+
+    '<div class="kv"><span>Requisition</span><span>'+esc(it.app.req)+'</span></div>'+
+    '<div class="kv"><span>Date applied</span><span>'+esc(it.app.applied)+'</span></div>'+
+    '<div class="kv"><span>Screening tool</span><span>'+esc(it.app.tool)+'</span></div>'+
+    '<div class="aibox"><div style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:6px">AI output, verbatim</div>'+
+      '<div class="verbatim">'+esc(it.ai.out)+'</div></div>'+
+    '<div class="kv"><span>Confidence</span><span>'+esc(it.ai.conf)+'</span></div>'+
+    '<div class="kv"><span>Model / tool</span><span>'+esc(it.ai.model)+'</span></div>'+
+    '<div class="kv"><span>Decision timestamp</span><span>'+esc(it.ai.at)+'</span></div>'+
+    (it.ai.auto!=="—"?'<div class="warn">'+esc(it.ai.auto)+' — no human in the loop</div>':"")+
+  '</div>'+
+  '<div class="card pane"><h3>What the candidate says now</h3>'+
+    '<div style="font-size:12px;color:var(--mut)">Received '+esc(it.ts)+' via '+esc(it.ch)+' · '+esc(it.from)+'</div>'+
+    '<div class="said">“'+esc(it.text)+'”</div>'+
+    '<div class="said" style="background:var(--chip)"><b>Intake note:</b> '+esc(it.says)+'</div>'+
+    (it.att?'<div class="chip"><svg viewBox="0 0 24 24"><path d="M21 12l-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg>'+esc(it.att)+'</div>':'<div class="chip" style="opacity:.6">No attachment provided</div>')+
+  '</div>'+
+ '</div>'+
+ '<div class="card rev">'+
+   '<h3 style="font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:0 0 8px">Human reviewer</h3>'+
+   '<div class="kv"><span>Reviewer</span><span>Maria Delgado — Branch Manager</span></div>'+
+   '<div class="kv"><span>Authority</span><span>Authority to overturn (Fontana / Stockton)</span></div>'+
+   '<label class="att"><input type="checkbox" id="attest"> I attest that I reviewed the AI output and the candidate submission, and that I have the authority to change this decision.</label>'+
+   '<textarea id="rationale" placeholder="One-line rationale (required) — e.g. current certification verified, knockout rule does not apply"></textarea>'+
+   '<div class="acts">'+
+     '<button class="btn p" data-act="Overturned">Overturn</button>'+
+     '<button class="btn" data-act="Upheld">Uphold</button>'+
+     '<button class="btn" data-act="More info">Request more info</button>'+
+   '</div>'+
+   '<div class="err" id="err"></div>'+
+   '<div class="ok" id="ok"></div>'+
+ '</div>';
+ $("deskBody").addEventListener("click",onAct);
+ go("desk");
+}
+
+function onAct(e){
+ var b=e.target.closest("[data-act]"); if(!b)return;
+ var act=b.getAttribute("data-act");
+ var err=$("err"), ok=$("ok");
+ var rat=($("rationale").value||"").trim();
+ var attested=$("attest").checked;
+ err.style.display="none";
+ if(!attested){ err.textContent="Please check the attestation — a record without a named, authorised reviewer is not defensible."; err.style.display="block"; return; }
+ if(rat.length<8){ err.textContent="Add a one-line rationale (at least 8 characters). This is the text regulators read first."; err.style.display="block"; return; }
+ var now=new Date();
+ var stamp=now.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"})+", "+now.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"})+" PT";
+ if(act==="More info"){
+   ok.style.background="var(--chip)";ok.style.color="var(--ink)";ok.style.borderLeftColor="var(--accent)";
+   ok.innerHTML="Information request sent to "+esc(current.app.name)+" · logged "+esc(stamp)+". Case stays open and the clock is paused.";
+   ok.style.display="block"; return;
+ }
+ var outcome = current.type==="Opt-out" ? "Manual screening" : act;
+ ok.style.background="var(--greenbg)";ok.style.color="var(--green)";ok.style.borderLeftColor="var(--green)";
+ ok.innerHTML="✓ Decision recorded: <b>"+esc(outcome)+"</b> by Maria Delgado, Branch Manager — "+esc(stamp)+". Appeal Record sealed and moved to the Evidence Register.";
+ ok.style.display="block";
+ current.closed=true;
+ reg.unshift({c:current.app.name,req:current.app.req,tool:current.app.tool,t:current.type,
+  r:current.ts.replace(/,.*$/,"")+", 2026",d:stamp.replace(/,\s\d{2}:\d{2}\sPT$/,""),days:1,
+  rev:"Maria Delgado",o:outcome,fresh:true,
+  ai:current.ai,says:current.text,att:current.att,rationale:rat,stamp:stamp,id:current.id});
+ selIdx=0;
+ refreshCounts();
+ renderInbox();
+ setTimeout(function(){ go("reg"); },950);
+}
+
+function renderReg(){
+ var o=reg.filter(function(r){return r.o==="Overturned";}).length;
+ var u=reg.filter(function(r){return r.o==="Upheld";}).length;
+ var m=reg.filter(function(r){return r.o==="Manual screening";}).length;
+ $("regStats").innerHTML="<b>"+reg.length+"</b> records · "+o+" overturned · "+u+" upheld · "+m+" routed to manual screening";
+ $("regBody").innerHTML=reg.map(function(r,i){
+  var cls=r.o==="Overturned"?"o":(r.o==="Manual screening"?"m":"u");
+  return '<tr class="'+(i===selIdx?"sel ":"")+(r.fresh?"new":"")+'" data-r="'+i+'">'+
+   '<td><b>'+esc(r.c)+'</b></td><td>'+esc(r.req)+'</td><td>'+esc(r.tool)+'</td><td>'+esc(r.t)+'</td>'+
+   '<td>'+esc(r.r)+'</td><td>'+esc(r.d)+'</td>'+
+   '<td'+(r.days>15?' class="late"':'')+'>'+r.days+(r.days>15?' ⚠':'')+'</td>'+
+   '<td>'+esc(r.rev)+'</td><td class="out '+cls+'">'+esc(r.o)+'</td></tr>';
+ }).join("");
+ reg.forEach(function(r){r.fresh=false;});
+ refreshCounts();
+}
+$("regBody").addEventListener("click",function(e){
+ var tr=e.target.closest("[data-r]"); if(!tr)return;
+ selIdx=+tr.getAttribute("data-r"); renderReg();
+});
+
+function openExport(){
+ var r=reg[selIdx];
+ if(!r){ toast("Select a row in the register first."); return; }
+ var ai=r.ai||{out:"Fit score below requisition threshold — automated knockout applied.",conf:"0.78",model:r.tool,at:r.r+" (PT)",auto:"Adverse decision sent automatically within minutes of application."};
+ var rationale=r.rationale||(r.o==="Overturned"
+   ? "Candidate produced current credential; knockout rule applied to stale resume data. Decision changed, candidate advanced to interview."
+   : (r.o==="Manual screening" ? "Candidate opted out of automated screening; routed to recruiter-led manual screen."
+   : "Reviewed full application and candidate submission; requisition requirement not met independent of the automated score. Decision stands."));
+ $("doc").innerHTML=
+  '<h2>Appeal Record — Human Review of an Automated Decision</h2>'+
+  '<div style="color:var(--mut);font-size:12px">Acme Staffing, Inc. · Record '+esc(r.id||("AR-2026-"+(1200+selIdx)))+' · Generated '+esc(new Date().toLocaleDateString())+' <span class="demo">Demo data</span></div>'+
+  '<div class="rule"></div>'+
+  '<div class="sect"><div class="t">Candidate & requisition</div><div class="box"><b>'+esc(r.c)+'</b><br>'+esc(r.req)+'<br>Screening tool: '+esc(r.tool)+'</div></div>'+
+  '<div class="sect"><div class="t">Pre-use notice served</div><div class="box">ADMT pre-use notice displayed on the application form and re-sent by SMS on '+esc(r.r)+'. Notice described the purpose of the automated screening and the right to request human appeal.</div></div>'+
+  '<div class="sect"><div class="t">Request received</div><div class="box">'+esc(r.t)+' received '+esc(r.r)+' · decided '+esc(r.d)+' · '+r.days+' business day'+(r.days===1?'':'s')+' to decision'+(r.days>15?' <b style="color:var(--red)">(exceeds 15-business-day target)</b>':'')+'</div></div>'+
+  '<div class="sect"><div class="t">Automated decision output (verbatim)</div><div class="box" style="font-family:ui-monospace,Menlo,monospace">'+esc(ai.out)+'<br>confidence: '+esc(ai.conf)+' · model: '+esc(ai.model)+' · timestamp: '+esc(ai.at)+'<br>'+esc(ai.auto)+'</div></div>'+
+  '<div class="sect"><div class="t">Candidate submission</div><div class="box">“'+esc(r.says||"Requested that a human being review the automated rejection and consider updated credentials.")+'”'+(r.att?'<br><br>Attachment on file: <b>'+esc(r.att)+'</b>':'')+'</div></div>'+
+  '<div class="sect"><div class="t">Reviewer identity & attestation</div><div class="box">'+esc(r.rev)+' — Branch Manager, Acme Staffing. <br>Attested: “I reviewed the AI output and the candidate submission, and I have the authority to change this decision.”'+
+   '<div class="sig"><span class="sigmark">'+esc(r.rev)+'</span><span style="color:var(--mut)">signed '+esc(r.stamp||r.d)+'</span></div></div></div>'+
+  '<div class="sect"><div class="t">Reviewer rationale</div><div class="box">'+esc(rationale)+'</div></div>'+
+  '<div class="sect"><div class="t">Final decision</div><div class="box"><b style="font-size:15px">'+esc(r.o)+'</b> — recorded '+esc(r.stamp||r.d)+'. Candidate notified in writing on the same date.</div></div>'+
+  '<div class="sect"><div class="t">Retention</div><div class="box">Retain until <b>'+esc(retention(r.d))+'</b> (4 years from decision date).</div></div>'+
+  '<div class="foot">Maintained to evidence the human-appeal exception under the California Consumer Privacy Act ADMT regulations, Cal. Code Regs. tit. 11, §7221 (human appeal as an alternative to opt-out). Demonstration record — not legal advice.</div>';
+ $("mask").classList.add("on");
+ document.body.style.overflow="hidden";
+}
+function retention(d){
+ var m=/(\d{4})/.exec(d||"");
+ var y=m?parseInt(m[1],10):2026;
+ return (d||"").replace(/\d{4}/,"")+String(y+4);
+}
+function closeExport(){ $("mask").classList.remove("on"); document.body.style.overflow=""; }
+window.openExport=openExport; window.closeExport=closeExport;
+document.addEventListener("keydown",function(e){ if(e.key==="Escape")closeExport(); });
+
+renderInbox(); renderReg(); go("inbox");
+})();
+</script>
+</body>
+</html>

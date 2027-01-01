@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Errand — the agent delegation report for the sites you actually use</title>
+<style>
+:root{
+  --bg:#0c0d10; --panel:#141519; --panel2:#1a1c21; --line:#24272e;
+  --ink:#f2f3f5; --mute:#9aa0aa; --faint:#6c727c;
+  --good:#3ddc97; --warn:#f5b451; --bad:#ff6b6b; --none:#7a8190;
+  --accent:#c7f464;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f6f6f4; --panel:#ffffff; --panel2:#f0f0ee; --line:#e0e0dc;
+    --ink:#14151a; --mute:#5d636d; --faint:#858b95;
+    --good:#0f9d63; --warn:#b4700c; --bad:#cf3a3a; --none:#767c88;
+    --accent:#4a6b00;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:ui-serif,Georgia,"Times New Roman",serif;
+  -webkit-text-size-adjust:100%;
+  line-height:1.45;
+}
+.mono,button,input,.chip,.num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+header.top{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand h1{font-size:22px;margin:0;letter-spacing:-.4px}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block}
+.tag{font-size:13px;color:var(--mute);margin:6px 0 0}
+.stamp{display:inline-flex;align-items:center;gap:6px;margin-top:9px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
+.stamp .pulse{width:6px;height:6px;border-radius:50%;background:var(--good)}
+h2.sec{font-size:19px;margin:0 0 4px;letter-spacing:-.3px}
+.lede{font-size:15px;color:var(--mute);margin:0 0 18px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.chip{
+  display:flex;align-items:center;gap:8px;min-height:48px;padding:10px 12px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  color:var(--ink);font-size:13px;cursor:pointer;text-align:left;width:100%;
+}
+.chip:hover{border-color:var(--faint)}
+.chip .box{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--faint);flex:0 0 auto;display:grid;place-items:center}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--panel2)}
+.chip[aria-pressed="true"] .box{background:var(--accent);border-color:var(--accent)}
+.chip[aria-pressed="true"] .box svg{display:block}
+.chip .box svg{display:none}
+.row-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
+button{cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;padding:11px 14px;min-height:44px}
+button:disabled{cursor:not-allowed;opacity:.5}
+.btn-primary{background:var(--accent);color:#0c0d10;border-color:var(--accent);font-weight:700;letter-spacing:.02em;width:100%;min-height:54px;font-size:15px;margin-top:18px}
+@media (prefers-color-scheme: light){.btn-primary{color:#fff;background:#2f4a00;border-color:#2f4a00}}
+.note{font-size:11px;color:var(--faint);margin:6px 0 0}
+.count{font-size:12px;color:var(--mute)}
+.hidden{display:none !important}
+.loading{display:flex;flex-direction:column;gap:10px;padding:34px 0}
+.lline{font-size:13px;color:var(--mute);opacity:0}
+.lline.on{opacity:1;transition:opacity .25s}
+.bar{height:3px;background:var(--panel2);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .5s linear}
+.hero{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:22px 18px;text-align:center;margin-bottom:8px}
+.hero .big{font-size:clamp(52px,16vw,86px);line-height:1;letter-spacing:-.05em;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.hero .sub{font-size:16px;margin-top:6px}
+.hero .how{font-size:12px;color:var(--faint);margin-top:10px;max-width:460px;margin-left:auto;margin-right:auto}
+.band{margin-top:22px}
+.bandhead{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.bandhead .sw{width:10px;height:10px;border-radius:2px}
+.bandhead h3{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-family:ui-monospace,monospace}
+.bandhead .bn{font-size:11px;color:var(--faint)}
+.banddesc{font-size:11px;color:var(--faint);margin:-4px 0 8px}
+.site{border:1px solid var(--line);border-radius:11px;background:var(--panel);margin-bottom:7px;overflow:hidden}
+.sitebtn{display:flex;width:100%;align-items:center;gap:12px;background:none;border:0;padding:13px 14px;min-height:56px;text-align:left}
+.sitebtn .dom{font-size:14px;flex:1 1 auto;font-family:ui-monospace,monospace}
+.sitebtn .frac{font-size:11px;color:var(--mute);text-align:right;flex:0 0 auto}
+.meter{height:4px;background:var(--panel2);border-radius:3px;margin:0 14px 12px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:3px}
+.chev{transition:transform .18s;flex:0 0 auto;color:var(--faint)}
+.site.open .chev{transform:rotate(90deg)}
+.detail{border-top:1px solid var(--line);padding:12px 14px;display:none;background:var(--panel2)}
+.site.open .detail{display:block}
+.task{display:flex;gap:9px;font-size:13px;margin-bottom:9px;align-items:flex-start}
+.task .ic{flex:0 0 auto;margin-top:2px}
+.task.none{color:var(--faint);font-size:12px}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px;margin-top:26px}
+.panel h3{margin:0 0 3px;font-size:17px;letter-spacing:-.2px}
+.panel .ph{font-size:12px;color:var(--faint);margin:0 0 14px}
+.errand{border-top:1px solid var(--line);padding:13px 0}
+.errand:first-of-type{border-top:0}
+.errand .src{font-size:11px;color:var(--faint);font-family:ui-monospace,monospace;margin-bottom:4px}
+.errand .txt{font-size:14px;margin-bottom:10px}
+.errand .ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.copy.done{border-color:var(--good);color:var(--good)}
+label.hand{display:inline-flex;gap:8px;align-items:center;font-size:12px;color:var(--mute);min-height:44px;cursor:pointer;padding:0 2px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--good)}
+.logrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.logrow .lt{flex:1 1 180px;font-size:13px}
+.pill{font-size:11px;border-radius:999px;padding:5px 9px;border:1px solid var(--line);min-height:36px;display:inline-flex;align-items:center}
+.pill.w{border-color:var(--good);color:var(--good)}
+.pill.f{border-color:var(--bad);color:var(--bad)}
+.pill.on.w{background:rgba(61,220,151,.14)}
+.pill.on.f{background:rgba(255,107,107,.14)}
+.scoreline{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-top:1px solid var(--line);margin-top:8px;padding-top:14px}
+.scoreline .me{font-size:20px;font-family:ui-monospace,monospace}
+.scoreline .bm{font-size:12px;color:var(--mute)}
+.empty{font-size:13px;color:var(--faint);padding:8px 0}
+.cardwrap{margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#card{width:1200px;height:630px;background:#0c0d10;color:#f2f3f5;position:relative;padding:64px;border-radius:8px;font-family:ui-serif,Georgia,serif}
+#card .cpct{font-size:180px;line-height:.9;font-weight:700;letter-spacing:-.06em;font-family:ui-monospace,monospace;color:#c7f464}
+#card .cmain{font-size:38px;margin-top:18px;max-width:900px}
+#card .crow{position:absolute;left:64px;right:64px;bottom:124px;display:flex;gap:48px;font-size:22px}
+#card .crow div span{display:block;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:#6c727c;margin-bottom:8px;font-family:ui-monospace,monospace}
+#card .cfoot{position:absolute;left:64px;bottom:56px;font-size:16px;color:#6c727c;font-family:ui-monospace,monospace}
+#card .cbrand{position:absolute;right:64px;top:64px;font-size:18px;letter-spacing:.2em;text-transform:uppercase;color:#c7f464;font-family:ui-monospace,monospace}
+.scale{transform-origin:top left}
+textarea{width:100%;min-height:120px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;font-family:ui-monospace,monospace}
+footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-size:11px;color:var(--faint);text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:999px;font-size:13px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.backlink{background:none;border:0;color:var(--mute);font-size:12px;padding:8px 0;text-decoration:underline}
+.demo{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:2px 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand"><span class="dot"></span><h1>Errand</h1><span class="demo">Demo data</span></div>
+  <p class="tag">The agent delegation report for the sites you actually use.</p>
+  <div class="stamp"><span class="pulse"></span>Re-checked weekly · last updated 1 Jan 2027</div>
+</header>
+
+<!-- SCREEN 1 -->
+<section id="s1">
+  <h2 class="sec">Which sites do you live on?</h2>
+  <p class="lede">You have an agent now. Here's where it can actually finish the job.</p>
+  <div class="chips" id="chips"></div>
+  <div class="row-actions">
+    <button id="upload" disabled>or upload browser history</button>
+    <span class="count" id="count"></span>
+  </div>
+  <p class="note">Parsed in your browser, never uploaded.</p>
+  <button class="btn-primary" id="run">Run my delegation report</button>
+  <p class="note" id="s1err" style="color:var(--bad)"></p>
+</section>
+
+<!-- LOADING -->
+<section id="sload" class="hidden">
+  <div class="loading">
+    <div class="bar"><i id="pbar"></i></div>
+    <div class="lline mono" id="l1">Matching your sites to 300 human-graded tasks…</div>
+    <div class="lline mono" id="l2">Counting 6 agents × measured runs per task…</div>
+    <div class="lline mono" id="l3">Flagging login walls and captchas…</div>
+    <div class="lline mono" id="l4">Scoring your delegation bands…</div>
+  </div>
+</section>
+
+<!-- SCREEN 2 -->
+<section id="s2" class="hidden">
+  <div class="hero">
+    <div class="big num" id="pct">—</div>
+    <div class="sub">of your internet is delegatable</div>
+    <div class="how" id="how"></div>
+  </div>
+  <div id="bands"></div>
+
+  <div class="panel" id="errandsPanel">
+    <h3 id="errandsTitle">5 errands you can hand over tonight</h3>
+    <p class="ph">Pulled from your HAND IT OVER sites — the exact task wordings agents already completed.</p>
+    <div id="errands"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Delegation log</h3>
+    <p class="ph">Tick an errand above, then tell us how your agent actually did.</p>
+    <div id="log"></div>
+    <div class="scoreline">
+      <div class="me" id="hit">your hit rate: —</div>
+      <div class="bm" id="bench">benchmark says: 79%</div>
+    </div>
+  </div>
+
+  <div class="row-actions">
+    <button class="btn-primary" id="share">Share my report</button>
+  </div>
+  <div style="text-align:center"><button class="backlink" id="back1">← change my sites</button></div>
+</section>
+
+<!-- SCREEN 3 -->
+<section id="s3" class="hidden">
+  <h2 class="sec">Your share card</h2>
+  <p class="lede">1200 × 630 — scroll the card sideways on mobile.</p>
+  <div class="cardwrap"><div id="cardscale" class="scale"><div id="card">
+    <div class="cbrand">Errand</div>
+    <div class="cpct" id="cpct">68%</div>
+    <div class="cmain">of my internet is delegatable to an agent.</div>
+    <div class="crow">
+      <div><span>Best</span><b id="cbest"></b></div>
+      <div><span>Worst</span><b id="cworst"></b></div>
+      <div id="chitwrap"><span>My log</span><b id="chit"></b></div>
+    </div>
+    <div class="cfoot">Errand · built on Online-Mind2Web, 300 human-graded tasks on 136 sites</div>
+  </div></div></div>
+  <div class="row-actions">
+    <button id="png">Download PNG</button>
+    <button id="copypost">Copy post text</button>
+    <button id="back2">← back to report</button>
+  </div>
+  <textarea id="posttext" readonly aria-label="Post text"></textarea>
+</section>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ============================================================
+   SAMPLE DATA — hard-coded stand-in, to be replaced by the real
+   join against Online-Mind2Web (300 human-graded tasks, 136 sites,
+   6 agents per task). Numbers below are plausible placeholders.
+   ============================================================ */
+var SITES = [
+ {d:"amazon.com",   t:5, s:22, n:30, ok:"Find a 4-star-or-above wireless keyboard under $50 and add it to the cart", no:"Find my most recent order and start a return", nx:0},
+ {d:"yelp.com",     t:4, s:19, n:24, ok:"Find a highly rated ramen place open after 10pm near downtown Chicago", no:"Filter reviews to the last month and summarise complaints", nx:0},
+ {d:"espn.com",     t:3, s:16, n:18, ok:"Find the final score of the most recent Lakers game", no:"Add the Lakers to a personalised favourites feed", nx:0},
+ {d:"wikipedia.org",t:3, s:17, n:18, ok:"Find the year the Eiffel Tower was completed and its architect", no:"Compare revision histories of two related articles", nx:0},
+ {d:"github.com",   t:4, s:18, n:24, ok:"Find the most starred Python repo updated in the last week", no:"Open an issue on a repo and assign a label", nx:0},
+ {d:"booking.com",  t:5, s:11, n:30, ok:"List three hotels in Porto with free cancellation", no:"Book the cheapest 8+ rated hotel in Lisbon for two nights in March", nx:0},
+ {d:"united.com",   t:4, s:5,  n:24, ok:"Check the baggage allowance for a Basic Economy fare", no:"Find the cheapest nonstop from SFO to JFK next Friday", nx:2},
+ {d:"doordash.com", t:3, s:4,  n:18, ok:"Find a Thai restaurant delivering in under 30 minutes", no:"Add a large pad thai to the cart and apply a promo code", nx:1},
+ {d:"linkedin.com", t:3, s:2,  n:18, ok:"Find the current job title of a named public profile", no:"Send a connection request with a short note", nx:2},
+ {d:"ticketmaster.com",t:2,s:0, n:12, ok:"", no:"Find two seats together under $150 for a concert this month", nx:2},
+ {d:"nytimes.com",  t:2, s:7,  n:12, ok:"Find today's lead story and summarise it in one sentence", no:"Find an archived 2019 article on the same topic", nx:0},
+ {d:"reddit.com",   t:3, s:14, n:18, ok:"Find the top post of the week in r/cooking and its score", no:"Sort a subreddit by top of all time and save the third post", nx:0},
+ {d:"zillow.com",   t:4, s:13, n:24, ok:"Find 2-bed apartments under $2,500 in Austin listed this week", no:"Schedule a tour for a specific listing", nx:0},
+ {d:"target.com",   t:3, s:12, n:18, ok:"Find a 12-pack of AA batteries available for same-day pickup", no:"Apply a RedCard discount at checkout", nx:0},
+ {d:"instagram.com",t:2, s:1,  n:12, ok:"Open a named public profile and read the bio", no:"Find the most recent post from a creator and save it", nx:2}
+];
+var PRE = ["amazon.com","yelp.com","wikipedia.org","booking.com","united.com","ticketmaster.com"];
+var BENCH = 79;
+var LSKEY = "errand.log.v1";
+
+var $=function(id){return document.getElementById(id)};
+var picked = {};
+SITES.forEach(function(s){picked[s.d] = PRE.indexOf(s.d)>-1});
+
+function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._k);t._k=setTimeout(function(){t.classList.remove("on")},1800)}
+
+/* ---------- screen 1 ---------- */
+function renderChips(){
+  var h="";
+  SITES.forEach(function(s,i){
+    h+='<button class="chip" type="button" data-i="'+i+'" aria-pressed="'+(picked[s.d]?"true":"false")+'">'+
+       '<span class="box"><svg width="10" height="10" viewBox="0 0 12 12"><path d="M1 6l3.2 3.5L11 2" fill="none" stroke="#0c0d10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'+
+       esc(s.d)+'</button>';
+  });
+  $("chips").innerHTML=h;
+  updCount();
+}
+function updCount(){
+  var n=SITES.filter(function(s){return picked[s.d]}).length;
+  $("count").textContent = n+" of 15 selected";
+}
+$("chips").addEventListener("click",function(e){
+  var b=e.target.closest(".chip"); if(!b) return;
+  var s=SITES[+b.dataset.i]; picked[s.d]=!picked[s.d];
+  b.setAttribute("aria-pressed", picked[s.d]?"true":"false");
+  updCount(); $("s1err").textContent="";
+});
+$("upload").addEventListener("click",function(){toast("Not in the prototype — tick sites instead")});
+
+/* ---------- scoring ---------- */
+function chosen(){return SITES.filter(function(s){return picked[s.d]})}
+function measured(s){return s.n}
+function rate(s){return s.n? s.s/s.n : 0}
+function bandOf(s){
+  if(s.n===0) return 3;
+  var r=rate(s)*100;
+  if(r>70) return 0;
+  if(r>=35) return 1;
+  return 2;
+}
+var BANDS=[
+ {k:"HAND IT OVER", c:"var(--good)", d:"More than 70% of measured agent runs succeeded."},
+ {k:"WATCH IT",     c:"var(--warn)", d:"35–70% succeeded. Check the result before you trust it."},
+ {k:"DO IT YOURSELF",c:"var(--bad)", d:"Under 35% succeeded. Faster by hand."},
+ {k:"NEVER TESTED", c:"var(--none)", d:"No measured runs for this site yet."}
+];
+
+function overall(){
+  var list=chosen(), s=0,n=0;
+  list.forEach(function(x){s+=x.s;n+=x.n});
+  return {pct: n? Math.round(s/n*100):0, s:s, n:n, sites:list.length};
+}
+
+function tick(){return '<svg class="ic" width="14" height="14" viewBox="0 0 12 12"><path d="M1 6l3.2 3.5L11 2" fill="none" stroke="var(--good)" stroke-width="2.2" stroke-linecap="round"/></svg>'}
+function cross(){return '<svg class="ic" width="14" height="14" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="var(--bad)" stroke-width="2.2" stroke-linecap="round"/></svg>'}
+
+function renderReport(){
+  var o=overall();
+  $("pct").textContent=o.pct+"%";
+  $("how").textContent="Across your "+o.sites+" sites, agents finished "+o.s+" of "+o.n+" measured runs — 6 agents attempting each human-graded task, graded by a human.";
+
+  var groups=[[],[],[],[]];
+  chosen().forEach(function(s){groups[bandOf(s)].push(s)});
+  groups.forEach(function(g){g.sort(function(a,b){return rate(b)-rate(a)})});
+
+  var h="";
+  BANDS.forEach(function(B,bi){
+    var g=groups[bi];
+    h+='<div class="band"><div class="bandhead"><span class="sw" style="background:'+B.c+'"></span><h3 style="color:'+B.c+'">'+B.k+'</h3><span class="bn">'+g.length+'</span></div><div class="banddesc">'+B.d+'</div>';
+    if(!g.length){ h+='<div class="empty">Nothing of yours lands here.</div>'; }
+    g.forEach(function(s){
+      var r=Math.round(rate(s)*100);
+      h+='<div class="site" data-d="'+esc(s.d)+'">'+
+         '<button class="sitebtn" type="button"><svg class="chev" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'+
+         '<span class="dom">'+esc(s.d)+'</span><span class="frac">'+s.s+' of '+s.n+' measured agent runs<br>'+r+'%</span></button>'+
+         '<div class="meter"><i style="width:'+Math.max(r,2)+'%;background:'+B.c+'"></i></div>'+
+         '<div class="detail">';
+      if(s.ok) h+='<div class="task">'+tick()+'<span>'+esc(s.ok)+'</span></div>';
+      if(s.no) h+='<div class="task">'+cross()+'<span>'+esc(s.no)+'</span></div>';
+      h+='<div class="task none">'+s.t+' human-graded tasks on this site · 6 agents each</div>';
+      if(s.nx>0) h+='<div class="task none">'+s.nx+' task'+(s.nx>1?'s':'')+" couldn't be attempted at all — login or captcha</div>";
+      h+='</div></div>';
+    });
+    h+='</div>';
+  });
+  $("bands").innerHTML=h;
+  renderErrands(groups[0]);
+  renderLog();
+}
+$("bands").addEventListener("click",function(e){
+  var b=e.target.closest(".sitebtn"); if(!b) return;
+  b.parentNode.classList.toggle("open");
+});
+
+/* ---------- errands ---------- */
+var errands=[];
+function renderErrands(top){
+  errands=[];
+  top.forEach(function(s){ if(s.ok) errands.push({d:s.d,txt:s.ok}); });
+  if(errands.length<5){
+    chosen().sort(function(a,b){return rate(b)-rate(a)}).forEach(function(s){
+      if(errands.length>=5) return;
+      if(s.ok && !errands.some(function(e){return e.txt===s.ok})) errands.push({d:s.d,txt:s.ok});
+    });
+  }
+  errands=errands.slice(0,5);
+  $("errandsTitle").textContent = errands.length+" errand"+(errands.length===1?"":"s")+" you can hand over tonight";
+  if(!errands.length){
+    $("errands").innerHTML='<div class="empty">None of your sites made HAND IT OVER. Tick a site like wikipedia.org or espn.com to see what an agent can actually finish.</div>';
+    return;
+  }
+  var h="";
+  errands.forEach(function(e,i){
+    var done = !!LOG[e.txt];
+    h+='<div class="errand"><div class="src">'+esc(e.d)+'</div><div class="txt">'+esc(e.txt)+'</div>'+
+       '<div class="ctrls"><button class="copy" type="button" data-i="'+i+'">Copy</button>'+
+       '<label class="hand"><input type="checkbox" data-h="'+i+'"'+(done?' checked':'')+'> I handed this over</label></div></div>';
+  });
+  $("errands").innerHTML=h;
+}
+$("errands").addEventListener("click",function(e){
+  var b=e.target.closest(".copy"); if(!b) return;
+  var t=errands[+b.dataset.i].txt;
+  copy(t);
+  b.textContent="Copied — paste it into your agent"; b.classList.add("done");
+  setTimeout(function(){b.textContent="Copy";b.classList.remove("done")},2600);
+});
+$("errands").addEventListener("change",function(e){
+  var c=e.target.closest("input[data-h]"); if(!c) return;
+  var it=errands[+c.dataset.h];
+  if(c.checked){ LOG[it.txt]={d:it.d,r:null}; } else { delete LOG[it.txt]; }
+  save(); renderLog();
+});
+
+function copy(t){
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).catch(fallback); }
+    else fallback();
+  }catch(err){ fallback(); }
+  function fallback(){
+    try{
+      var a=document.createElement("textarea"); a.value=t; a.style.position="fixed"; a.style.opacity="0";
+      document.body.appendChild(a); a.select(); document.execCommand("copy"); document.body.removeChild(a);
+    }catch(e2){ toast("Copy blocked — select the text manually"); }
+  }
+}
+
+/* ---------- log ---------- */
+var LOG={};
+function load(){
+  try{ var raw=localStorage.getItem(LSKEY); if(raw){var p=JSON.parse(raw); if(p&&typeof p==="object") LOG=p;} }
+  catch(e){ LOG={}; }
+}
+function save(){ try{ localStorage.setItem(LSKEY, JSON.stringify(LOG)); }catch(e){} }
+
+function renderLog(){
+  var keys=Object.keys(LOG);
+  if(!keys.length){
+    $("log").innerHTML='<div class="empty">Empty. Tick "I handed this over" on an errand above and it lands here.</div>';
+    $("hit").textContent="your hit rate: —";
+    $("bench").textContent="benchmark says: "+BENCH+"%";
+    return;
+  }
+  var h="";
+  keys.forEach(function(k,i){
+    var e=LOG[k];
+    h+='<div class="logrow"><div class="lt">'+esc(k)+'<div class="src" style="font-size:11px;color:var(--faint)">'+esc(e.d||"")+'</div></div>'+
+       '<button class="pill w'+(e.r==="w"?" on":"")+'" data-k="'+i+'" data-r="w">worked</button>'+
+       '<button class="pill f'+(e.r==="f"?" on":"")+'" data-k="'+i+'" data-r="f">failed</button></div>';
+  });
+  $("log").innerHTML=h;
+  var graded=keys.filter(function(k){return LOG[k].r});
+  var won=graded.filter(function(k){return LOG[k].r==="w"}).length;
+  $("hit").textContent = graded.length? ("your hit rate: "+won+" of "+graded.length) : ("your hit rate: — ("+keys.length+" waiting on a verdict)");
+  $("bench").textContent="benchmark says: "+BENCH+"%";
+}
+$("log").addEventListener("click",function(e){
+  var b=e.target.closest(".pill"); if(!b) return;
+  var keys=Object.keys(LOG), k=keys[+b.dataset.k]; if(!k) return;
+  LOG[k].r = LOG[k].r===b.dataset.r? null : b.dataset.r;
+  save(); renderLog();
+});
+
+/* ---------- flow ---------- */
+$("run").addEventListener("click",function(){
+  if(!chosen().length){ $("s1err").textContent="Pick at least one site — we need something to score."; return; }
+  $("s1").classList.add("hidden"); $("sload").classList.remove("hidden");
+  var lines=["l1","l2","l3","l4"], i=0;
+  $("pbar").style.width="0%";
+  var iv=setInterval(function(){
+    if(i<lines.length){ $(lines[i]).classList.add("on"); $("pbar").style.width=((i+1)/lines.length*100)+"%"; i++; }
+    else{
+      clearInterval(iv);
+      $("sload").classList.add("hidden");
+      lines.forEach(function(l){$(l).classList.remove("on")});
+      renderReport();
+      $("s2").classList.remove("hidden");
+      window.scrollTo(0,0);
+    }
+  },330);
+});
+$("back1").addEventListener("click",function(){
+  $("s2").classList.add("hidden"); $("s1").classList.remove("hidden"); window.scrollTo(0,0);
+});
+$("back2").addEventListener("click",function(){
+  $("s3").classList.add("hidden"); $("s2").classList.remove("hidden"); window.scrollTo(0,0);
+});
+
+/* ---------- share ---------- */
+function bestWorst(){
+  var list=chosen().filter(function(s){return s.n>0});
+  if(!list.length) return null;
+  var b=list.slice().sort(function(x,y){return rate(y)-rate(x)})[0];
+  var w=list.slice().sort(function(x,y){return rate(x)-rate(y)})[0];
+  return {b:b,w:w};
+}
+function postText(){
+  var o=overall(), bw=bestWorst();
+  var t="Ran my Errand delegation report: "+o.pct+"% of my internet is delegatable.\n";
+  if(bw){
+    t+="Agents go "+bw.b.s+"/"+bw.b.n+" on "+bw.b.d+".\n";
+    t+=(bw.w.s===0? "Every measured agent failed on "+bw.w.d+" ("+bw.w.s+"/"+bw.w.n+")." : bw.w.s+"/"+bw.w.n+" on "+bw.w.d+" — I'm still doing that one myself.")+"\n";
+  }
+  var keys=Object.keys(LOG).filter(function(k){return LOG[k].r});
+  if(keys.length){
+    var won=keys.filter(function(k){return LOG[k].r==="w"}).length;
+    t+="My own log: "+won+" of "+keys.length+" handed-over errands worked (benchmark "+BENCH+"%).\n";
+  }
+  t+="Built on Online-Mind2Web — 300 human-graded tasks on 136 sites.";
+  return t;
+}
+$("share").addEventListener("click",function(){
+  var o=overall(), bw=bestWorst();
+  $("cpct").textContent=o.pct+"%";
+  $("cbest").textContent = bw? ("agents go "+bw.b.s+"/"+bw.b.n+" on "+bw.b.d) : "no measured sites";
+  $("cworst").textContent = bw? (bw.w.s===0? (bw.w.s+"/"+bw.w.n+" on "+bw.w.d+" — every measured agent failed") : (bw.w.s+"/"+bw.w.n+" on "+bw.w.d)) : "—";
+  var keys=Object.keys(LOG).filter(function(k){return LOG[k].r});
+  if(keys.length){
+    var won=keys.filter(function(k){return LOG[k].r==="w"}).length;
+    $("chit").textContent=won+" of "+keys.length+" handed over worked";
+    $("chitwrap").style.display="";
+  } else { $("chitwrap").style.display="none"; }
+  $("posttext").value=postText();
+  $("s2").classList.add("hidden"); $("s3").classList.remove("hidden");
+  fitCard(); window.scrollTo(0,0);
+});
+function fitCard(){
+  var w=document.querySelector(".cardwrap").clientWidth;
+  var s=Math.min(1, w/1200);
+  var sc=$("cardscale");
+  sc.style.transform="scale("+s+")";
+  sc.style.height=(630*s)+"px";
+  sc.parentNode.style.overflowX = s<1? "hidden":"auto";
+}
+window.addEventListener("resize",function(){ if(!$("s3").classList.contains("hidden")) fitCard(); });
+
+$("copypost").addEventListener("click",function(){
+  copy($("posttext").value);
+  this.textContent="Copied"; var b=this;
+  setTimeout(function(){b.textContent="Copy post text"},2000);
+});
+
+/* Download PNG — card redrawn on a canvas, no network */
+$("png").addEventListener("click",function(){
+  try{
+    var c=document.createElement("canvas"); c.width=1200; c.height=630;
+    var x=c.getContext("2d");
+    x.fillStyle="#0c0d10"; x.fillRect(0,0,1200,630);
+    x.fillStyle="#c7f464";
+    x.font="700 180px ui-monospace, Menlo, monospace";
+    x.textBaseline="top";
+    x.fillText($("cpct").textContent,64,120);
+    x.fillStyle="#f2f3f5"; x.font="38px Georgia, serif";
+    x.fillText("of my internet is delegatable to an agent.",64,330);
+    x.font="600 16px ui-monospace, Menlo, monospace"; x.fillStyle="#c7f464";
+    x.fillText("ERRAND",64,64);
+    x.font="22px Georgia, serif"; x.fillStyle="#f2f3f5";
+    x.fillText(clip(x,$("cbest").textContent,1072),64,440);
+    x.fillText(clip(x,$("cworst").textContent,1072),64,478);
+    if($("chitwrap").style.display!=="none") x.fillText(clip(x,$("chit").textContent,1072),64,516);
+    x.font="16px ui-monospace, Menlo, monospace"; x.fillStyle="#6c727c";
+    x.fillText("Errand · built on Online-Mind2Web, 300 human-graded tasks on 136 sites",64,570);
+    var url=c.toDataURL("image/png");
+    var a=document.createElement("a"); a.href=url; a.download="errand-report.png";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast("Saved errand-report.png");
+  }catch(e){ toast("Your browser blocked the download — screenshot the card instead"); }
+});
+function clip(ctx,t,max){
+  t=String(t);
+  if(ctx.measureText(t).width<=max) return t;
+  while(t.length>4 && ctx.measureText(t+"…").width>max) t=t.slice(0,-1);
+  return t+"…";
+}
+
+load();
+renderChips();
+</script>
+</body>
+</html>
