@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Toolshelf — the MCP registry as a shelf</title>
+<style>
+:root{
+  --bg:#0d0f12; --panel:#15181d; --panel2:#1b1f26; --line:#2a2f38;
+  --ink:#e8ecf1; --dim:#9aa4b2; --faint:#6b7480;
+  --accent:#7fd1b9; --warn:#e8c14a; --bad:#e3655b;
+  --wood1:#6b4a2f; --wood2:#4a3220; --wood3:#3a2718;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f3f1ec; --panel:#ffffff; --panel2:#f7f5f0; --line:#ddd8cf;
+    --ink:#1b1f26; --dim:#5b646f; --faint:#8a929c;
+    --accent:#1d7f63; --warn:#9a7300; --bad:#b93b31;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:var(--mono);
+  -webkit-text-size-adjust:100%;
+  line-height:1.45;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+a{color:var(--accent)}
+.wrap{max-width:1040px;margin:0 auto;padding:14px}
+header.top{
+  display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding:10px 0 12px;margin-bottom:18px;
+}
+.logo{font-weight:700;letter-spacing:.02em;font-size:17px}
+.logo .dot{color:var(--accent)}
+.tag{color:var(--dim);font-size:12.5px}
+h1{font-size:clamp(21px,5.2vw,34px);line-height:1.25;margin:26px 0 6px;font-weight:700;letter-spacing:-.01em}
+h1 .hl{color:var(--accent)}
+.sub{color:var(--dim);font-size:13px;margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+textarea{
+  width:100%;min-height:210px;resize:vertical;
+  background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+  border-radius:10px;padding:12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;
+}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.tabs{display:flex;gap:8px;margin:12px 0 10px;flex-wrap:wrap}
+.tab{
+  min-height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;
+  background:var(--panel2);border:1px solid var(--line);color:var(--dim);
+  border-radius:10px;font-family:var(--mono);font-size:12.5px;cursor:pointer;
+}
+.tab[aria-selected="true"]{background:var(--accent);color:#07130f;border-color:var(--accent);font-weight:700}
+@media (prefers-color-scheme: light){.tab[aria-selected="true"]{color:#fff}}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.ghosted input{
+  width:100%;min-height:44px;background:var(--panel2);border:1px dashed var(--line);
+  border-radius:10px;color:var(--faint);padding:0 12px;font-family:var(--mono);font-size:13px;
+}
+.note{color:var(--faint);font-size:11.5px;margin-top:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.chip{
+  min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);
+  background:transparent;color:var(--dim);font-family:var(--mono);font-size:12px;cursor:pointer;
+  display:inline-flex;align-items:center;
+}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.btn{
+  min-height:48px;padding:0 20px;border-radius:11px;border:1px solid var(--accent);
+  background:var(--accent);color:#07130f;font-family:var(--mono);font-weight:700;font-size:14.5px;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+@media (prefers-color-scheme: light){.btn{color:#fff}}
+.btn:active{transform:translateY(1px)}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
+.btn.sec[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.btn.sm{min-height:42px;font-size:12.5px;padding:0 14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hide{display:none !important}
+
+/* scan */
+#scan{padding:34px 14px;text-align:center}
+.scanline{font-size:13px;color:var(--dim)}
+.counter{font-size:clamp(26px,8vw,44px);font-weight:700;color:var(--accent);letter-spacing:.02em;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;max-width:420px;margin:16px auto 0}
+.bar > i{display:block;height:100%;width:0;background:var(--accent);transition:width .12s linear}
+.flick{height:18px;overflow:hidden;color:var(--faint);font-size:11.5px;margin-top:10px;white-space:nowrap;text-overflow:ellipsis}
+
+/* summary */
+.summary{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;
+}
+.summary b{font-weight:700}
+.pill{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--dim)}
+.pill.bad{color:var(--bad);border-color:var(--bad)}
+.pill.warn{color:var(--warn);border-color:var(--warn)}
+.ast{color:var(--faint);font-size:10px;vertical-align:super}
+.foot-note{color:var(--faint);font-size:11px;margin:8px 2px 0}
+.meter{height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:10px}
+.meter > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--warn));transition:width .3s ease}
+
+/* shelf */
+.shelfwrap{margin-top:16px}
+.shelf{
+  background:linear-gradient(180deg,#241a11 0%, #2c2016 100%);
+  border:1px solid #3a2a1b;border-radius:14px;padding:16px 12px 0;overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+}
+@media (prefers-color-scheme: light){.shelf{background:linear-gradient(180deg,#8a6036,#70492a);border-color:#5d3c22}}
+.spines{display:flex;gap:7px;align-items:flex-end;min-height:236px;padding-bottom:0}
+.spine{
+  position:relative;flex:0 0 auto;width:44px;height:220px;border-radius:4px 4px 2px 2px;
+  border:none;padding:0;cursor:pointer;color:#fff;overflow:hidden;
+  box-shadow:0 6px 10px rgba(0,0,0,.45), inset -3px 0 6px rgba(0,0,0,.35), inset 3px 0 4px rgba(255,255,255,.12);
+  transition:transform .18s ease, filter .18s ease, opacity .18s ease;
+  font-family:var(--mono);
+}
+.spine:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.spine .ttl{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  writing-mode:vertical-rl;transform:rotate(180deg);
+  font-size:10.5px;letter-spacing:.04em;font-weight:700;
+  padding:10px 0;text-shadow:0 1px 2px rgba(0,0,0,.6);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.spine .cap{position:absolute;left:0;right:0;top:0;height:14px;background:rgba(255,255,255,.16)}
+.spine .cap.b{top:auto;bottom:0}
+.spine.sel{transform:translateY(-26px)}
+.spine.off{opacity:.32;filter:grayscale(.85)}
+.spine.dep{filter:grayscale(.55) brightness(.8)}
+.band{
+  position:absolute;left:-26%;right:-26%;top:46%;transform:rotate(-58deg);
+  font-size:7.5px;letter-spacing:.12em;text-align:center;padding:3px 0;font-weight:700;color:#fff;
+}
+.band.red{background:rgba(199,50,40,.93)}
+.band.yel{background:rgba(214,166,20,.95);color:#20180a}
+.ribbon{
+  position:absolute;top:8px;left:-16px;transform:rotate(-38deg);background:var(--accent);color:#07130f;
+  font-size:8px;font-weight:700;letter-spacing:.1em;padding:2px 18px;
+}
+.plank{height:14px;background:linear-gradient(180deg,#5b3e26,#3a2718);border-radius:3px;margin:0 -12px;box-shadow:0 5px 9px rgba(0,0,0,.4)}
+.shelf .edge{height:8px;margin:0 -12px 0;background:#2a1c11;border-radius:0 0 13px 13px}
+.hint{color:var(--faint);font-size:11.5px;margin:10px 2px 0}
+
+/* detail */
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media(min-width:880px){ .grid{grid-template-columns:1fr 360px;align-items:start} .sticky{position:sticky;top:12px} }
+.detail h3{margin:0 0 2px;font-size:15px;word-break:break-all}
+.detail .desc{color:var(--dim);font-size:12.5px;margin:0 0 12px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12.5px;margin:0 0 12px}
+.kv dt{color:var(--faint)}
+.kv dd{margin:0;text-align:right}
+.stamp{
+  display:inline-flex;align-items:center;gap:6px;border:2px solid var(--accent);color:var(--accent);
+  border-radius:7px;padding:3px 9px;font-size:10.5px;font-weight:700;letter-spacing:.12em;
+  transform:rotate(-2deg);text-transform:uppercase;
+}
+.stamp.bad{border-color:var(--bad);color:var(--bad)}
+.stamp.warn{border-color:var(--warn);color:var(--warn)}
+.flag{border:1px solid var(--warn);background:rgba(232,193,74,.1);color:var(--warn);border-radius:9px;padding:9px 11px;font-size:11.5px;margin:0 0 12px}
+pre{
+  background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  padding:11px;overflow-x:auto;font-size:11.5px;margin:0;line-height:1.6;
+}
+.empty{color:var(--faint);font-size:12.5px;text-align:center;padding:30px 10px}
+.empty svg{opacity:.5;margin-bottom:10px}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:40;overflow:auto}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;max-width:460px;width:100%}
+.poster{
+  background:radial-gradient(120% 100% at 50% 0%, #1d2a28 0%, #0b0d10 70%);
+  border:1px solid #2a3a36;border-radius:14px;padding:18px 16px;color:#e8ecf1;
+}
+.poster .ph{font-size:13px;letter-spacing:.22em;font-weight:700;color:#7fd1b9}
+.poster .mini{display:flex;gap:3px;align-items:flex-end;height:66px;margin:14px 0 4px}
+.poster .mini i{display:block;width:13px;height:60px;border-radius:2px}
+.poster .plank2{height:6px;background:#4a3220;border-radius:2px;margin-bottom:14px}
+.poster .nums{display:flex;gap:14px;flex-wrap:wrap}
+.poster .nums div{flex:1 1 80px}
+.poster .n{font-size:21px;font-weight:700}
+.poster .l{font-size:9.5px;color:#9aa4b2;letter-spacing:.08em;text-transform:uppercase}
+.poster .mark{margin-top:16px;font-size:10.5px;color:#6b7480;letter-spacing:.14em}
+.toast{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(14px);
+  background:var(--accent);color:#07130f;font-weight:700;font-size:13px;padding:11px 20px;border-radius:99px;
+  opacity:0;pointer-events:none;transition:.22s ease;z-index:60;
+}
+@media (prefers-color-scheme: light){.toast{color:#fff}}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{color:var(--faint);font-size:11px;text-align:center;padding:26px 10px 30px;border-top:1px solid var(--line);margin-top:26px}
+.err{color:var(--bad);font-size:12px;margin-top:10px}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="logo">tool<span class="dot">·</span>shelf</span>
+    <span class="tag">finds the MCP servers that actually match your stack — and flags the rotten ones.</span>
+  </header>
+
+  <!-- SCREEN 1 -->
+  <section id="s1">
+    <h1>113,525 MCP servers. Here are the <span class="hl">11 that are yours.</span></h1>
+    <p class="sub">Paste your dependencies. We match them against the registry. <span style="opacity:.75">Demo data</span></p>
+    <div class="card">
+      <div class="tabs" role="tablist" aria-label="Input source">
+        <button class="tab" id="tabPkg" role="tab" aria-selected="true">package.json</button>
+        <button class="tab" id="tabRepo" role="tab" aria-selected="false" disabled title="Coming soon">GitHub repo URL <span style="font-size:10px;opacity:.8">soon</span></button>
+      </div>
+      <div id="panePkg">
+        <label for="pkg" style="font-size:11.5px;color:var(--faint);display:block;margin-bottom:6px">package.json</label>
+        <textarea id="pkg" spellcheck="false" aria-label="package.json contents"></textarea>
+      </div>
+      <div id="paneRepo" class="ghosted hide">
+        <input type="text" placeholder="github.com/you/repo" disabled aria-label="GitHub repo URL (disabled)">
+        <p class="note">Repo scanning isn't in this prototype yet.</p>
+      </div>
+      <div class="chips" role="group" aria-label="Example stacks">
+        <button class="chip" data-ex="next" aria-pressed="true">Next.js SaaS</button>
+        <button class="chip" data-ex="py" aria-pressed="false">Python data stack</button>
+        <button class="chip" data-ex="mob" aria-pressed="false">Mobile app</button>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn" id="build">Build my shelf →</button>
+        <span class="note" style="margin:0">No account. Nothing leaves your browser.</span>
+      </div>
+      <p class="err hide" id="err"></p>
+    </div>
+  </section>
+
+  <!-- SCAN -->
+  <section id="scan" class="hide" aria-live="polite">
+    <div class="scanline">scanning <b id="total">113,525</b> servers…</div>
+    <div class="counter" id="count">0</div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="flick" id="flick">…</div>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section id="s2" class="hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <div>
+        <div style="font-size:16px;font-weight:700">Your shelf</div>
+        <div class="note" style="margin:2px 0 0">from package.json · <span id="stackName">Next.js SaaS</span> · Demo data</div>
+      </div>
+      <div class="row">
+        <button class="btn sec sm" id="btnNew" aria-pressed="false">★ New this Monday</button>
+        <button class="btn sec sm" id="btnShare">Share my shelf</button>
+        <button class="btn sec sm" id="btnBack">↺ Re-scan</button>
+      </div>
+    </div>
+
+    <div class="summary" id="summary"></div>
+    <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
+    <p class="foot-note" id="fnote">* Token costs are estimates from each server's published tool schemas, not live measurements.</p>
+
+    <div class="grid">
+      <div>
+        <div class="shelfwrap">
+          <div class="shelf">
+            <div class="spines" id="spines"></div>
+            <div class="plank"></div>
+            <div class="edge"></div>
+          </div>
+          <p class="hint" id="shelfHint">Tap a spine to pull it off the shelf. Scroll sideways for the rest →</p>
+        </div>
+        <div id="newCopy" class="hint hide" style="color:var(--accent)">Your shelf refreshes every Monday — bookmark this page.</div>
+      </div>
+
+      <div class="card sticky detail" id="detail">
+        <div class="empty" id="emptyDetail">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5h5v14H3zM9.5 5h4v14h-4zM15 6l4 1-3 13-4-1z"/></svg>
+          <div>Nothing pulled yet.</div>
+          <div style="margin-top:4px">Pick a spine to see tools, token cost and the install snippet.</div>
+        </div>
+        <div id="detailBody" class="hide"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Prototype by Granted, inspired by your bookmarks</footer>
+</div>
+
+<div class="toast" id="toast">Copied</div>
+<div class="scrim hide" id="scrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Share my shelf">
+    <div class="poster" id="poster"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn sm" id="copyImg">Copy image</button>
+      <button class="btn sec sm" id="copyLink">Copy link</button>
+      <button class="btn sec sm" id="closeShare" style="margin-left:auto">Close</button>
+    </div>
+    <p class="note">Rendered preview — export is faked in this prototype.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var EXAMPLES = {
+    next: {name:"Next.js SaaS", json:
+'{\n  "name": "acme-saas",\n  "private": true,\n  "dependencies": {\n    "next": "15.1.0",\n    "react": "19.0.0",\n    "@supabase/supabase-js": "^2.45.1",\n    "stripe": "^17.3.0",\n    "@slack/web-api": "^7.7.0",\n    "pg": "^8.13.1",\n    "@linear/sdk": "^30.0.0",\n    "posthog-js": "^1.194.2",\n    "resend": "^4.0.1",\n    "zod": "^3.23.8"\n  },\n  "devDependencies": {\n    "playwright": "^1.49.0"\n  }\n}'},
+    py: {name:"Python data stack", json:
+'# requirements.txt\npandas==2.2.3\npolars==1.17.1\nduckdb==1.1.3\nsqlalchemy==2.0.36\npsycopg2-binary==2.9.10\ndbt-core==1.9.0\nprefect==3.1.5\nscikit-learn==1.6.0\njupyterlab==4.3.4\nboto3==1.35.80'},
+    mob: {name:"Mobile app", json:
+'{\n  "name": "acme-mobile",\n  "dependencies": {\n    "expo": "~52.0.11",\n    "react-native": "0.76.5",\n    "@react-navigation/native": "^7.0.0",\n    "@sentry/react-native": "^6.3.0",\n    "@stripe/stripe-react-native": "^0.40.0",\n    "firebase": "^11.1.0",\n    "revenuecat": "^1.4.0",\n    "posthog-react-native": "^3.3.12"\n  }\n}'}
+  };
+
+  var SHELF = [
+    {ns:"io.supabase", nm:"supabase-mcp", st:"active", pub:214, upd:6, tools:9, tok:4100, dep:"@supabase/supabase-js",
+     desc:"Query, migrate and inspect your Supabase Postgres project.", key:"supabase", pkg:"@supabase/mcp"},
+    {ns:"com.stripe", nm:"stripe-mcp", st:"active", pub:298, upd:2, tools:22, tok:9800, dep:"stripe",
+     desc:"Customers, subscriptions, invoices and refunds over the Stripe API.", key:"stripe", pkg:"@stripe/mcp"},
+    {ns:"io.github.modelcontextprotocol", nm:"postgres", st:"active", pub:420, upd:31, tools:4, tok:1600, dep:"pg",
+     desc:"Read-only SQL access to any Postgres database.", key:"postgres", pkg:"@modelcontextprotocol/server-postgres"},
+    {ns:"com.slack", nm:"slack-mcp", st:"active", pub:180, upd:11, tools:14, tok:6200, dep:"@slack/web-api",
+     desc:"Read channels, post messages and search Slack history.", key:"slack", pkg:"@slack/mcp"},
+    {ns:"dev.playwright", nm:"playwright-mcp", st:"active", pub:351, upd:4, tools:25, tok:12400, dep:"playwright",
+     desc:"Drive a real browser: navigate, click, assert, screenshot.", key:"playwright", pkg:"@playwright/mcp"},
+    {ns:"com.linear", nm:"linear-mcp", st:"active", pub:160, upd:9, tools:11, tok:4900, dep:"@linear/sdk",
+     desc:"Create, triage and comment on Linear issues and cycles.", key:"linear", pkg:"@linear/mcp"},
+    {ns:"com.posthog", nm:"posthog-mcp", st:"active", pub:121, upd:17, tools:8, tok:3300, dep:"posthog-js",
+     desc:"Run HogQL queries, inspect funnels and feature flags.", key:"posthog", pkg:"@posthog/mcp"},
+    {ns:"com.resend", nm:"resend-mcp", st:"active", pub:96, upd:44, tools:3, tok:900, dep:"resend",
+     desc:"Send transactional email and check delivery status.", key:"resend", pkg:"@resend/mcp"},
+    {ns:"io.vercel", nm:"vercel-mcp", st:"active", pub:77, upd:1, tools:16, tok:7100, dep:"next",
+     desc:"Deployments, logs, env vars and project config on Vercel.", key:"vercel", pkg:"@vercel/mcp"},
+    {ns:"community.pgtools", nm:"pg-helper-mcp", st:"deprecated", pub:502, upd:289, tools:6, tok:2400, dep:"pg",
+     desc:"Postgres helper utilities. Superseded by the official postgres server.", key:"pg-helper", pkg:"pg-helper-mcp",
+     flag:"Marked deprecated by its maintainer 289 days ago. No security patches since."},
+    {ns:"community.supabaze", nm:"supabase-mcp-pro", st:"lookalike", pub:23, upd:23, tools:9, tok:4000, dep:"@supabase/supabase-js",
+     desc:"Unverified third-party Supabase server, published 23 days ago.", key:"supabase-pro", pkg:"supabase-mcp-pro",
+     flag:"name is 1 character from io.supabase/supabase-mcp"}
+  ];
+
+  var NEWSHELF = [
+    {ns:"com.vercel", nm:"vercel-ai-gateway-mcp", st:"active", pub:3, upd:3, tools:7, tok:2800, dep:"next",
+     desc:"Route and inspect model traffic through Vercel AI Gateway.", key:"ai-gateway", pkg:"@vercel/ai-gateway-mcp", isNew:true},
+    {ns:"io.neon", nm:"neon-mcp", st:"active", pub:5, upd:5, tools:12, tok:5200, dep:"pg",
+     desc:"Branch, query and migrate Neon serverless Postgres.", key:"neon", pkg:"@neondatabase/mcp", isNew:true},
+    {ns:"com.clerk", nm:"clerk-mcp", st:"active", pub:2, upd:2, tools:10, tok:4300, dep:"next",
+     desc:"Inspect users, sessions and organisations in Clerk.", key:"clerk", pkg:"@clerk/mcp", isNew:true},
+    {ns:"com.sentry", nm:"sentry-mcp-v2", st:"active", pub:6, upd:6, tools:9, tok:3900, dep:"next",
+     desc:"Pull issues, stack traces and release health from Sentry.", key:"sentry", pkg:"@sentry/mcp-v2", isNew:true}
+  ];
+
+  var CTX = 200000;
+  var removed = {};      // key -> true
+  var view = "main";     // main | new
+  var selected = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function fmt(n){ return n.toLocaleString("en-US"); }
+  function full(s){ return s.ns + "/" + s.nm; }
+  function ago(d){
+    if(d < 1) return "today";
+    if(d < 30) return d + "d ago";
+    if(d < 365) return Math.round(d/30) + "mo ago";
+    return (d/365).toFixed(1) + "y ago";
+  }
+  function dateOf(days){
+    var t = new Date(2027,0,2); t.setDate(t.getDate() - days);
+    return t.toISOString().slice(0,10);
+  }
+  function hue(str){
+    var h = 0, i;
+    for(i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i)) % 360; }
+    return h;
+  }
+  function spineColor(s){
+    var h = hue(s.ns);
+    return "linear-gradient(90deg,hsl("+h+",42%,22%) 0%,hsl("+h+",46%,36%) 32%,hsl("+h+",44%,30%) 100%)";
+  }
+  function flat(s){ return "hsl("+hue(s.ns)+",46%,36%)"; }
+
+  var toastT = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("on");
+    if(toastT) clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.classList.remove("on"); }, 1500);
+  }
+
+  /* ---------- screen 1 ---------- */
+  $("pkg").value = EXAMPLES.next.json;
+  var currentEx = "next";
+
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(c){
+    c.addEventListener("click", function(){
+      var k = c.getAttribute("data-ex");
+      currentEx = k;
+      $("pkg").value = EXAMPLES[k].json;
+      Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(o){
+        o.setAttribute("aria-pressed", o === c ? "true" : "false");
+      });
+      $("err").classList.add("hide");
+    });
+  });
+
+  $("tabPkg").addEventListener("click", function(){
+    $("tabPkg").setAttribute("aria-selected","true");
+    $("tabRepo").setAttribute("aria-selected","false");
+    $("panePkg").classList.remove("hide");
+    $("paneRepo").classList.add("hide");
+  });
+
+  $("build").addEventListener("click", function(){
+    var v = $("pkg").value.trim();
+    if(v.length < 12 || !/[a-z]/i.test(v)){
+      var e = $("err");
+      e.textContent = "That doesn't look like a dependency list yet — paste a package.json or pick an example chip.";
+      e.classList.remove("hide");
+      return;
+    }
+    $("err").classList.add("hide");
+    $("stackName").textContent = EXAMPLES[currentEx] ? EXAMPLES[currentEx].name : "your stack";
+    runScan();
+  });
+
+  $("btnBack").addEventListener("click", function(){
+    $("s2").classList.add("hide");
+    $("s1").classList.remove("hide");
+    window.scrollTo(0,0);
+  });
+
+  /* ---------- scan ---------- */
+  var FLICKS = ["io.github.…/filesystem","com.atlassian/jira-mcp","dev.fly/flyctl-mcp","io.redis/redis-mcp",
+    "community.x/unknown-mcp","com.notion/notion-mcp","io.grafana/grafana-mcp","com.twilio/twilio-mcp",
+    "io.supabase/supabase-mcp","community.supabaze/supabase-mcp-pro","com.stripe/stripe-mcp"];
+
+  function runScan(){
+    $("s1").classList.add("hide");
+    $("scan").classList.remove("hide");
+    $("s2").classList.add("hide");
+    window.scrollTo(0,0);
+    var start = Date.now(), DUR = 900;
+    var iv = setInterval(function(){
+      var p = Math.min(1, (Date.now()-start)/DUR);
+      var eased = 1 - Math.pow(1-p, 2.2);
+      $("count").textContent = fmt(Math.floor(eased*113525));
+      $("barfill").style.width = (p*100).toFixed(1) + "%";
+      $("flick").textContent = "› " + FLICKS[Math.floor(Math.random()*FLICKS.length)];
+      if(p >= 1){
+        clearInterval(iv);
+        $("count").textContent = fmt(113525);
+        setTimeout(function(){
+          $("scan").classList.add("hide");
+          $("s2").classList.remove("hide");
+          removed = {}; selected = null; view = "main";
+          $("btnNew").setAttribute("aria-pressed","false");
+          $("btnNew").textContent = "★ New this Monday";
+          $("newCopy").classList.add("hide");
+          render();
+        }, 160);
+      }
+    }, 60);
+  }
+
+  /* ---------- render ---------- */
+  function activeList(){ return view === "main" ? SHELF : NEWSHELF; }
+
+  function tokenTotal(){
+    return SHELF.reduce(function(a,s){ return a + (removed[s.key] ? 0 : s.tok); }, 0);
+  }
+  function mountedCount(){
+    return SHELF.filter(function(s){ return !removed[s.key]; }).length;
+  }
+
+  function renderSummary(){
+    var tot = tokenTotal(), pct = Math.round(tot/CTX*100);
+    var dep = SHELF.filter(function(s){ return s.st==="deprecated" && !removed[s.key]; }).length;
+    var look = SHELF.filter(function(s){ return s.st==="lookalike" && !removed[s.key]; }).length;
+    var rem = 11 - mountedCount();
+    $("summary").innerHTML =
+      '<span><b>' + mountedCount() + '</b> matched</span>' +
+      '<span class="pill bad">' + dep + ' deprecated</span>' +
+      '<span class="pill warn">' + look + ' lookalike</span>' +
+      '<span>~<b>' + fmt(tot) + '</b> tokens<span class="ast">*</span> if you mount them all ' +
+      '(≈<b>' + pct + '%</b> of a 200k context)</span>' +
+      (rem ? '<span class="pill">' + rem + ' removed</span>' : '');
+    $("meterFill").style.width = Math.min(100, pct) + "%";
+  }
+
+  function renderSpines(){
+    var list = activeList();
+    var host = $("spines");
+    host.innerHTML = "";
+    list.forEach(function(s){
+      var b = document.createElement("button");
+      b.className = "spine" + (removed[s.key] ? " off" : "") + (s.st==="deprecated" ? " dep" : "") + (selected===s.key ? " sel" : "");
+      b.style.background = spineColor(s);
+      b.setAttribute("aria-label", full(s) + ", " + s.tools + " tools, " + s.st);
+      b.setAttribute("aria-pressed", selected===s.key ? "true":"false");
+      var h = '<span class="cap"></span><span class="cap b"></span><span class="ttl">' + esc(s.nm) + '</span>';
+      if(s.st === "deprecated") h += '<span class="band red">DEPRECATED</span>';
+      if(s.st === "lookalike") h += '<span class="band yel">LOOKALIKE</span>';
+      if(s.isNew) h += '<span class="ribbon">NEW</span>';
+      b.innerHTML = h;
+      b.addEventListener("click", function(){ select(s.key); });
+      host.appendChild(b);
+    });
+  }
+
+  function find(key){
+    var all = SHELF.concat(NEWSHELF), i;
+    for(i=0;i<all.length;i++){ if(all[i].key === key) return all[i]; }
+    return null;
+  }
+
+  function select(key){
+    selected = (selected === key) ? null : key;
+    renderSpines();
+    renderDetail();
+  }
+
+  function snippet(s){
+    return '"' + s.key + '": {\n  "command": "npx",\n  "args": ["-y", "' + s.pkg + '"]\n}';
+  }
+
+  function renderDetail(){
+    var body = $("detailBody"), empty = $("emptyDetail");
+    if(!selected){ body.classList.add("hide"); empty.classList.remove("hide"); return; }
+    var s = find(selected);
+    if(!s){ selected=null; body.classList.add("hide"); empty.classList.remove("hide"); return; }
+    empty.classList.add("hide"); body.classList.remove("hide");
+
+    var stampCls = s.st === "deprecated" ? "stamp bad" : (s.st === "lookalike" ? "stamp warn" : "stamp");
+    var stampTxt = s.st === "lookalike" ? "registry says: active · unverified" : "registry says: " + s.st;
+    var inShelf = view === "main";
+    var isOff = !!removed[s.key];
+
+    body.innerHTML =
+      '<div style="width:100%;height:5px;border-radius:99px;margin-bottom:10px;background:' + flat(s) + '"></div>' +
+      '<h3>' + esc(full(s)) + '</h3>' +
+      '<p class="desc">' + esc(s.desc) + '</p>' +
+      '<div style="margin-bottom:12px"><span class="' + stampCls + '">' + esc(stampTxt) + '</span></div>' +
+      (s.flag ? '<div class="flag">⚠ ' + esc(s.flag) + '</div>' : '') +
+      '<dl class="kv">' +
+        '<dt>matched dep</dt><dd><code>' + esc(s.dep) + '</code></dd>' +
+        '<dt>tools</dt><dd>' + s.tools + '</dd>' +
+        '<dt>token cost<span class="ast">*</span></dt><dd>~' + fmt(s.tok) + ' (' + (s.tok/CTX*100).toFixed(1) + '% of 200k)</dd>' +
+        '<dt>first published</dt><dd>' + dateOf(s.pub) + ' · ' + ago(s.pub) + '</dd>' +
+        '<dt>last updated</dt><dd>' + dateOf(s.upd) + ' · ' + ago(s.upd) + '</dd>' +
+      '</dl>' +
+      '<div class="note" style="margin:0 0 6px">install snippet — mcp.json</div>' +
+      '<pre id="snip">' + esc(snippet(s)) + '</pre>' +
+      '<div class="row" style="margin-top:12px">' +
+        '<button class="btn sm" id="copySnip">Copy snippet</button>' +
+        (inShelf
+          ? '<button class="btn sec sm" id="toggleShelf">' + (isOff ? '↩ Put back on shelf' : '✕ Remove from shelf') + '</button>'
+          : '<button class="btn sec sm" id="addNew">+ Add to my shelf</button>') +
+      '</div>';
+
+    var cs = $("copySnip");
+    if(cs) cs.addEventListener("click", function(){ toast("Copied"); });
+    var tg = $("toggleShelf");
+    if(tg) tg.addEventListener("click", function(){
+      if(removed[s.key]) delete removed[s.key]; else removed[s.key] = true;
+      render();
+    });
+    var an = $("addNew");
+    if(an) an.addEventListener("click", function(){ toast("Added — demo only"); });
+  }
+
+  function render(){ renderSummary(); renderSpines(); renderDetail(); }
+
+  /* ---------- new this monday ---------- */
+  $("btnNew").addEventListener("click", function(){
+    view = (view === "main") ? "new" : "main";
+    selected = null;
+    var on = view === "new";
+    $("btnNew").setAttribute("aria-pressed", on ? "true":"false");
+    $("btnNew").textContent = on ? "← Back to my shelf" : "★ New this Monday";
+    $("newCopy").classList.toggle("hide", !on);
+    $("shelfHint").textContent = on
+      ? "4 servers published in the last 7 days that match your stack."
+      : "Tap a spine to pull it off the shelf. Scroll sideways for the rest →";
+    render();
+  });
+
+  /* ---------- share ---------- */
+  function renderPoster(){
+    var tot = tokenTotal();
+    var mini = SHELF.map(function(s){
+      var op = removed[s.key] ? ".3" : "1";
+      var hgt = 40 + (s.tools % 7) * 4;
+      return '<i style="background:' + flat(s) + ';opacity:' + op + ';height:' + hgt + 'px"></i>';
+    }).join("");
+    $("poster").innerHTML =
+      '<div class="ph">MY AGENT\u2019S SHELF</div>' +
+      '<div class="mini">' + mini + '</div>' +
+      '<div class="plank2"></div>' +
+      '<div class="nums">' +
+        '<div><div class="n">' + mountedCount() + '</div><div class="l">servers</div></div>' +
+        '<div><div class="n">1</div><div class="l">deprecated</div></div>' +
+        '<div><div class="n">~' + fmt(tot) + '</div><div class="l">tokens\u00a0*</div></div>' +
+      '</div>' +
+      '<div class="mark">toolshelf.dev \u00b7 * estimated</div>';
+  }
+  $("btnShare").addEventListener("click", function(){ renderPoster(); $("scrim").classList.remove("hide"); });
+  $("closeShare").addEventListener("click", function(){ $("scrim").classList.add("hide"); });
+  $("scrim").addEventListener("click", function(e){ if(e.target === $("scrim")) $("scrim").classList.add("hide"); });
+  $("copyImg").addEventListener("click", function(){ toast("Copied"); });
+  $("copyLink").addEventListener("click", function(){ toast("Copied"); });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && !$("scrim").classList.contains("hide")) $("scrim").classList.add("hide");
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registry — interpreter evidence for Medicaid language access</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#131823; --muted:#5d6779; --line:#e2e6ec;
+  --green:#0f7a42; --greenbg:#e4f5ea; --amber:#8a5a00; --amberbg:#fdf0d5;
+  --red:#a31f1f; --redbg:#fdeaea; --blue:#1d4ed8; --bluebg:#e8eefd;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1117; --panel:#161b24; --ink:#e9edf4; --muted:#9aa5b8; --line:#272e3b;
+    --green:#56d58c; --greenbg:#10301f; --amber:#f0bf5e; --amberbg:#322609;
+    --red:#ff8d8d; --redbg:#38161a; --blue:#8ab0ff; --bluebg:#151f38;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+header.top{
+  padding:14px 16px 10px; border-bottom:1px solid var(--line); background:var(--panel);
+  position:sticky; top:0; z-index:5;
+}
+h1{font-size:16px;margin:0 0 3px;letter-spacing:-.2px}
+h1 .dot{color:var(--blue)}
+header.top p{margin:0;color:var(--muted);font-size:13px}
+.demo-tag{
+  display:inline-block;margin-left:6px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 7px;vertical-align:2px;
+}
+.strip{
+  display:flex;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);
+}
+.strip div{
+  flex:1 1 260px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12.5px;color:var(--muted);
+}
+.strip b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;color:var(--ink)}
+.strip .after{background:var(--greenbg);border-color:transparent}
+.strip .after b{color:var(--green)}
+.note{font-size:11px;opacity:.75}
+main{display:grid;grid-template-columns:1fr;gap:12px;padding:12px}
+@media(min-width:1040px){
+  main{grid-template-columns:260px minmax(0,1fr) 320px;align-items:start;padding:14px}
+  .pane{position:sticky;top:78px}
+  #paneMid{position:static}
+}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.pane > h2{
+  margin:0;padding:11px 13px;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
+  border-bottom:1px solid var(--line);
+}
+.pane .body{padding:11px 13px}
+.src{
+  border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden;background:transparent;
+}
+.src > button{
+  width:100%;display:flex;gap:9px;align-items:flex-start;text-align:left;background:none;border:0;
+  padding:11px;color:inherit;font:inherit;cursor:pointer;min-height:48px;
+}
+.src > button:hover{background:var(--bluebg)}
+.src .fname{font-size:13px;font-weight:600;word-break:break-all}
+.src .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.chev{margin-left:auto;color:var(--muted);flex:none;transition:transform .18s}
+.src.open .chev{transform:rotate(90deg)}
+.raw{display:none;padding:0 11px 11px}
+.src.open .raw{display:block}
+table.mini{width:100%;border-collapse:collapse;font-size:11px}
+table.mini th,table.mini td{border-bottom:1px solid var(--line);padding:4px 5px;text-align:left;white-space:nowrap}
+table.mini th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:9.5px;letter-spacing:.05em}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.flag{color:var(--amber);font-weight:600}
+.btn{
+  font:inherit;font-size:13.5px;font-weight:600;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);padding:9px 12px;cursor:pointer;min-height:42px;
+}
+.btn:hover{border-color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+@media (prefers-color-scheme:dark){.btn.primary{color:#0e1117}}
+.btn.primary:disabled{opacity:.5;cursor:default}
+.btn.wide{width:100%}
+.btn.sm{font-size:11.5px;padding:6px 9px;min-height:34px;border-radius:7px}
+.btn.ok{background:var(--greenbg);border-color:transparent;color:var(--green)}
+.counter{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;padding:11px 13px;border-bottom:1px solid var(--line);
+}
+.counter .big{font-size:19px;font-weight:700;letter-spacing:-.3px}
+.counter .sub{font-size:12px;color:var(--muted)}
+.bar{height:7px;border-radius:999px;background:var(--line);width:100%;margin-top:7px;position:relative;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .5s ease;border-radius:999px}
+.bar .bench{position:absolute;top:-3px;bottom:-3px;left:50%;width:2px;background:var(--muted);opacity:.8}
+.empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px}
+.empty svg{opacity:.5;margin-bottom:8px}
+.progwrap{padding:26px 16px;text-align:center}
+.progwrap .pbar{height:8px;background:var(--line);border-radius:999px;overflow:hidden}
+.progwrap .pbar i{display:block;height:100%;width:0;background:var(--blue);border-radius:999px}
+.progwrap .plabel{font-size:12.5px;color:var(--muted);margin-top:10px;min-height:18px}
+table.grid{width:100%;border-collapse:collapse;font-size:12.5px}
+table.grid th{
+  text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+  padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel);
+}
+table.grid td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.grid tr.r-green td{background:var(--greenbg)}
+table.grid tr.r-amber td{background:var(--amberbg)}
+table.grid tr.r-red td{background:var(--redbg)}
+.pill{
+  display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:3px 8px;white-space:normal;
+}
+.pill.green{background:var(--green);color:#fff}
+@media (prefers-color-scheme:dark){.pill.green{color:#0e1117}}
+.pill.greeno{background:transparent;color:var(--green);border:1px solid currentColor}
+.pill.amber{color:var(--amber);border:1px solid currentColor}
+.pill.red{color:var(--red);border:1px solid currentColor}
+.chip{
+  display:inline-block;font-size:10.5px;border:1px dashed var(--blue);color:var(--blue);
+  border-radius:999px;padding:2px 7px;margin-top:4px;
+}
+.mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px}
+.rowacts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.sub2{display:block;color:var(--muted);font-size:11px}
+.prev{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.prev .phead{
+  font-size:10.5px;padding:6px 8px;background:var(--bluebg);color:var(--muted);border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;gap:6px;
+}
+table.xl{width:100%;border-collapse:collapse;font-size:9.5px}
+table.xl th,table.xl td{border:1px solid var(--line);padding:3px 4px;white-space:nowrap;text-align:left}
+table.xl th{background:var(--bg);color:var(--muted);font-weight:600}
+.badge{
+  display:flex;gap:7px;align-items:center;background:var(--greenbg);color:var(--green);
+  border-radius:9px;padding:9px 10px;font-size:12.5px;font-weight:600;margin:10px 0;
+}
+dialog{
+  border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--ink);
+  width:min(420px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.3);
+}
+dialog::backdrop{background:rgba(10,14,20,.5)}
+.dlg-h{padding:13px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px}
+.dlg-b{padding:13px;display:grid;gap:10px}
+.dlg-f{padding:11px 13px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+label{font-size:11.5px;color:var(--muted);font-weight:600;display:block;margin-bottom:4px;letter-spacing:.03em}
+input,select,textarea{
+  width:100%;font:inherit;font-size:14px;padding:9px 10px;border-radius:9px;border:1px solid var(--line);
+  background:var(--bg);color:var(--ink);min-height:42px;
+}
+textarea{min-height:60px;resize:vertical}
+.err{color:var(--red);font-size:12px;margin:0;min-height:0}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:50;width:min(420px,92vw);display:grid;gap:8px}
+.toast{
+  background:var(--ink);color:var(--bg);border-radius:11px;padding:11px 13px;font-size:13px;box-shadow:var(--shadow);
+  animation:pop .2s ease;
+}
+.toast b{display:block;margin-bottom:3px;font-size:12px;letter-spacing:.03em}
+.toast ul{margin:5px 0 0;padding-left:17px}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+footer{padding:14px 16px 26px;text-align:center;color:var(--muted);font-size:11.5px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Registry<span class="dot">.</span> — visit-level interpreter evidence for Medicaid language-access metrics <span class="demo-tag">Demo data</span></h1>
+  <p>Three vendor invoices + a clinic log, reconciled against the OHA interpreter registry and your visit roster.</p>
+</header>
+
+<div class="strip">
+  <div><b>Before</b>3 vendor invoices + a clinic spreadsheet + manual chart review → ~40 staff hours per reporting cycle. <span class="note">(40 hours is an illustrative estimate.)</span></div>
+  <div class="after"><b>After</b>One reconciled file + a 4-item chase list.</div>
+</div>
+
+<main>
+  <!-- LEFT -->
+  <section class="pane" id="paneLeft">
+    <h2>Sources</h2>
+    <div class="body" id="srcList"></div>
+    <div class="body" style="padding-top:0">
+      <button class="btn primary wide" id="btnReconcile">Reconcile</button>
+    </div>
+  </section>
+
+  <!-- MIDDLE -->
+  <section class="pane" id="paneMid">
+    <h2>Registry reconciliation</h2>
+    <div id="midEmpty" class="empty">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h7l2 2h7v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z"/><path d="M8 13h8"/></svg>
+      <div>Nothing reconciled yet.<br>Select <strong>Reconcile</strong> to match 15 invoice lines against 1,842 roster visits.</div>
+    </div>
+    <div id="midProg" class="progwrap" hidden>
+      <div class="pbar"><i id="pbarFill"></i></div>
+      <div class="plabel" id="pLabel">Starting…</div>
+    </div>
+    <div id="midResult" hidden>
+      <div class="counter">
+        <div style="flex:1 1 100%">
+          <span class="big" id="cRate">Qualifying rate: 11 of 15 visits (73%)</span>
+          <span class="sub"> — OHA benchmark 50%</span>
+          <div class="bar"><i id="cBar"></i><span class="bench" title="OHA benchmark 50%"></span></div>
+        </div>
+      </div>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr>
+            <th>Visit date</th><th>Clinic</th><th>Member ID</th><th>Language</th><th>Modality</th>
+            <th>Interpreter</th><th>OHA registry #</th><th>Status</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT -->
+  <section class="pane" id="paneRight">
+    <h2>Output</h2>
+    <div class="body">
+      <div style="font-size:13px;font-weight:700;margin-bottom:2px">OHA MY2026 Language Access Interpreter Services Report</div>
+      <div style="font-size:11.5px;color:var(--muted)">Plan: Cascade Community Health • Measurement year 2026</div>
+      <div id="outEmpty" class="empty" style="padding:22px 0">Run reconciliation to build the file.</div>
+      <div id="outBody" hidden>
+        <div class="prev">
+          <div class="phead"><span>OHA_MY2026_LangAccess.xlsx</span><span id="xlCount">9 rows</span></div>
+          <div class="scroll" style="max-height:230px;overflow-y:auto">
+            <table class="xl">
+              <thead><tr>
+                <th>Member ID</th><th>Visit date</th><th>Care type/setting</th><th>Interpreter modality</th>
+                <th>OHA certified/qualified</th><th>OHA registry number</th><th>Member refused</th>
+              </tr></thead>
+              <tbody id="xlRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="badge">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+          <span id="badgeText">All registry numbers validated</span>
+        </div>
+        <button class="btn wide primary" id="btnXlsx" style="margin-bottom:8px">Download .xlsx</button>
+        <button class="btn wide" id="btnEmail">Email gap list to 3 clinics</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Prototype by Granted, inspired by your bookmarks</footer>
+<div id="toasts" aria-live="polite"></div>
+
+<!-- GFE modal -->
+<dialog id="gfe">
+  <form method="dialog" id="gfeForm">
+    <div class="dlg-h">Good-faith-effort record</div>
+    <div class="dlg-b">
+      <div style="font-size:12px;color:var(--muted)" id="gfeCtx"></div>
+      <div><label for="gfeDate">Request date &amp; time</label><input type="datetime-local" id="gfeDate" value="2026-11-12T08:30"></div>
+      <div><label for="gfeLang">Language requested</label><input id="gfeLang" value="Somali"></div>
+      <div><label for="gfeAgencies">Agencies contacted</label><input id="gfeAgencies" value="Boostlingo, Valley Interpreting, Passport to Languages"></div>
+      <div><label for="gfeResp">Response received</label><textarea id="gfeResp">No OHA-registered Somali interpreter available within 48 hours; qualified non-registry interpreter used.</textarea></div>
+      <p class="err" id="gfeErr"></p>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="cancel" type="submit" formnovalidate>Cancel</button>
+      <button class="btn primary" type="button" id="gfeSave">Save record</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Source files (demo data) ---------- */
+var SOURCES = [
+  {
+    name:"Boostlingo_Nov2026_invoice.csv", meta:"6 phone/video sessions • no member ID",
+    cols:["Date","Modality","Language","Interpreter","Min","Charge"],
+    rows:[
+      ["11/03/26","Phone","Spanish","M. Alvarez","22","$31.90"],
+      ["11/05/26","Video","Vietnamese","Thanh Nguyen","18","$27.00"],
+      ["11/09/26","Phone","Vietnamese","Thanh Nguyen","41","$59.45"],
+      ["11/14/26","Video","Spanish","M. Alvarez","27","$40.50"],
+      ["11/18/26","Phone","Russian","L. Petrova","12","$17.40"],
+      ["11/24/26","Video","Arabic","H. Saleh","33","$49.50"]
+    ],
+    flag:"No member IDs — matched on date + clinic + language."
+  },
+  {
+    name:"ValleyInterp_invoice_Nov26.pdf", meta:"4 in-person sessions • 2-hour minimums",
+    cols:["Svc date","Site","Language","Interpreter","Hrs","Charge"],
+    rows:[
+      ["Nov 4, 2026","Riverbend Family","Spanish","Maria Alvarez-Ruiz","2.0","$150.00"],
+      ["Nov 10, 2026","Eastside Clinic","Somali","Yusuf Abdi","2.0","$150.00"],
+      ["Nov 17, 2026","Eastside Clinic","Somali","Yusuf Abdi","2.0","$150.00"],
+      ["Nov 20, 2026","Riverbend Family","Mam","Ana X. Perez","2.5","$187.50"]
+    ],
+    flag:"2-hour minimum ≠ visit length; billed hours not used for the measure."
+  },
+  {
+    name:"Eastside_Clinic_interpreter_log.xlsx", meta:"5 hand-typed rows • 1 blank name",
+    cols:["Date","Member","Language","Interpreter","Notes"],
+    rows:[
+      ["11/02/2026","M-44821","Spanish","J. Ortega",""],
+      ["11/06/2026","M-51730","Somali","","(name not recorded)"],
+      ["11/12/2026","M-47219","Cantonese","Wai-Lin Chu","video"],
+      ["11/19/2026","M-60144","Chuukese","family member interpreted","patient's son, age 16"],
+      ["11/26/2026","M-39902","Spanish","R. Delgado","cert expired?"]
+    ],
+    flag:"One blank interpreter name; one family-member entry."
+  },
+  {
+    name:"member_visit_roster.csv", meta:"1,842 visits • Nov 2026",
+    cols:["Member ID","Visit date","Clinic","Care setting"],
+    rows:[
+      ["M-44821","11/02/26","Eastside Clinic","Primary care"],
+      ["M-51201","11/03/26","Riverbend Family","Primary care"],
+      ["M-47219","11/12/26","Eastside Clinic","Behavioral health"],
+      ["…1,839 more rows","","",""]
+    ],
+    flag:"Source of truth for Member ID and care setting."
+  }
+];
+
+/* ---------- 15 reconciled rows ---------- */
+var ROWS = [
+  {d:"02 Nov 2026",c:"Eastside Clinic",m:"M-44821",l:"Spanish",mo:"In person",i:"J. Ortega",r:"OHA-HCI-20417",set:"Primary care",cert:"Certified",k:"ready"},
+  {d:"03 Nov 2026",c:"Riverbend Family",m:"M-51201",l:"Spanish",mo:"Phone",i:"M. Alvarez",r:"OHA-HCI-18862",set:"Primary care",cert:"Certified",k:"fuzzy",
+   fuzzy:"Maria Alvarez-Ruiz, Spanish, Certified"},
+  {d:"04 Nov 2026",c:"Riverbend Family",m:"M-52884",l:"Spanish",mo:"In person",i:"Maria Alvarez-Ruiz",r:"OHA-HCI-18862",set:"Prenatal",cert:"Certified",k:"ready"},
+  {d:"05 Nov 2026",c:"Eastside Clinic",m:"M-48330",l:"Vietnamese",mo:"Video",i:"Thanh Nguyen",r:"OHA-HCI-21105",set:"Primary care",cert:"Qualified",k:"ready"},
+  {d:"06 Nov 2026",c:"Eastside Clinic",m:"M-51730",l:"Somali",mo:"In person",i:"(blank on clinic log)",r:"—",set:"Primary care",cert:"—",k:"novisit",
+   note:"Interpreter name missing — cannot verify registry"},
+  {d:"09 Nov 2026",c:"Northgate Peds",m:"M-49007",l:"Vietnamese",mo:"Phone",i:"Thanh Nguyen",r:"OHA-HCI-21105",set:"Pediatrics",cert:"Qualified",k:"ready"},
+  {d:"10 Nov 2026",c:"Eastside Clinic",m:"M-53416",l:"Somali",mo:"In person",i:"Yusuf Abdi",r:"Not found",set:"Primary care",cert:"—",k:"gfe"},
+  {d:"12 Nov 2026",c:"Eastside Clinic",m:"M-47219",l:"Cantonese",mo:"Video",i:"Wai-Lin Chu",r:"OHA-HCI-19773",set:"Behavioral health",cert:"Certified",k:"ready"},
+  {d:"14 Nov 2026",c:"Riverbend Family",m:"M-50118",l:"Spanish",mo:"Video",i:"M. Alvarez",r:"OHA-HCI-18862",set:"Primary care",cert:"Certified",k:"ready"},
+  {d:"17 Nov 2026",c:"Eastside Clinic",m:"M-53416",l:"Somali",mo:"In person",i:"Yusuf Abdi",r:"Not found",set:"Specialty",cert:"—",k:"gfe"},
+  {d:"18 Nov 2026",c:"Northgate Peds",m:"M-45562",l:"Russian",mo:"Phone",i:"L. Petrova",r:"OHA-HCI-20089",set:"Pediatrics",cert:"Qualified",k:"ready"},
+  {d:"19 Nov 2026",c:"Eastside Clinic",m:"M-60144",l:"Chuukese",mo:"In person",i:"Family member (son, 16)",r:"—",set:"Primary care",cert:"—",k:"family"},
+  {d:"20 Nov 2026",c:"Riverbend Family",m:"—",l:"Mam",mo:"In person",i:"Ana X. Perez",r:"OHA-HCI-22310",set:"—",cert:"Qualified",k:"novisit",
+   note:"No roster visit on this date"},
+  {d:"24 Nov 2026",c:"Northgate Peds",m:"M-46688",l:"Arabic",mo:"Video",i:"H. Saleh",r:"OHA-HCI-20946",set:"Pediatrics",cert:"Certified",k:"ready"},
+  {d:"26 Nov 2026",c:"Eastside Clinic",m:"M-39902",l:"Spanish",mo:"In person",i:"R. Delgado",r:"OHA-HCI-17204",set:"Primary care",cert:"Expired",k:"expired"}
+];
+
+/* state per row */
+ROWS.forEach(function(r){ r.state = r.k; });
+
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- Left pane ---------- */
+(function buildSources(){
+  var wrap = $("srcList");
+  SOURCES.forEach(function(s,idx){
+    var card = document.createElement("div");
+    card.className = "src";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("aria-expanded","false");
+    var txt = document.createElement("span");
+    var n = document.createElement("span"); n.className="fname"; n.textContent = s.name;
+    var m = document.createElement("span"); m.className="meta"; m.textContent = s.meta;
+    txt.appendChild(n); txt.appendChild(m);
+    var chev = document.createElement("span"); chev.className="chev"; chev.textContent="›";
+    btn.appendChild(txt); btn.appendChild(chev);
+    var raw = document.createElement("div"); raw.className="raw";
+    var sc = document.createElement("div"); sc.className="scroll";
+    var t = document.createElement("table"); t.className="mini";
+    var thead = document.createElement("thead"); var tr = document.createElement("tr");
+    s.cols.forEach(function(c){ var th=document.createElement("th"); th.textContent=c; tr.appendChild(th); });
+    thead.appendChild(tr); t.appendChild(thead);
+    var tb = document.createElement("tbody");
+    s.rows.forEach(function(r){
+      var row = document.createElement("tr");
+      r.forEach(function(cell){
+        var td = document.createElement("td");
+        td.textContent = cell === "" ? "—" : cell;
+        if(/family member|not recorded|expired/i.test(String(cell))) td.className="flag";
+        row.appendChild(td);
+      });
+      tb.appendChild(row);
+    });
+    t.appendChild(tb); sc.appendChild(t); raw.appendChild(sc);
+    var fl = document.createElement("div");
+    fl.className="meta"; fl.style.marginTop="6px"; fl.textContent = s.flag;
+    raw.appendChild(fl);
+    card.appendChild(btn); card.appendChild(raw);
+    btn.addEventListener("click", function(){
+      var open = card.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    wrap.appendChild(card);
+    if(idx===3) card.style.borderStyle="dashed";
+  });
+})();
+
+/* ---------- Reconcile ---------- */
+var reconciled = false;
+$("btnReconcile").addEventListener("click", function(){
+  if(reconciled){ toast("Already reconciled", "15 invoice lines matched. Resolve the amber rows to raise the qualifying rate."); return; }
+  var b = this; b.disabled = true; b.textContent = "Reconciling…";
+  $("midEmpty").hidden = true; $("midProg").hidden = false;
+  var steps = [
+    "Reading 3 vendor files (15 lines)…",
+    "Matching to 1,842 roster visits…",
+    "Checking OHA interpreter registry…",
+    "Scoring 1 fuzzy name match…",
+    "Done — 15 rows reconciled."
+  ];
+  var start = Date.now(), dur = 2000;
+  var tick = setInterval(function(){
+    var p = Math.min(1,(Date.now()-start)/dur);
+    $("pbarFill").style.width = (p*100).toFixed(0)+"%";
+    $("pLabel").textContent = steps[Math.min(steps.length-1, Math.floor(p*steps.length))];
+    if(p>=1){
+      clearInterval(tick);
+      setTimeout(function(){
+        $("midProg").hidden = true;
+        $("midResult").hidden = false;
+        $("outEmpty").hidden = true;
+        $("outBody").hidden = false;
+        reconciled = true;
+        b.textContent = "Reconciled ✓";
+        b.classList.remove("primary");
+        b.disabled = false;
+        render();
+        toast("Reconciliation complete","15 visit lines matched. 4 need action.");
+      }, 180);
+    }
+  }, 60);
+});
+
+/* ---------- Rendering ---------- */
+function statusInfo(r){
+  switch(r.state){
+    case "ready":     return {cls:"r-green", pill:"greeno", label:"Ready"};
+    case "fuzzy":     return {cls:"r-green", pill:"greeno", label:"Ready — needs confirmation"};
+    case "confirmed": return {cls:"r-green", pill:"green",  label:"Ready — confirmed"};
+    case "gfe":       return {cls:"r-amber", pill:"amber",  label:"Interpreter not on registry"};
+    case "gfedone":   return {cls:"r-green", pill:"green",  label:"Excluded — GFE documented"};
+    case "novisit":   return {cls:"r-amber", pill:"amber",  label:"No matching visit"};
+    case "chased":    return {cls:"r-amber", pill:"amber",  label:"Chased 2 Jan"};
+    case "family":    return {cls:"r-red",   pill:"red",    label:"Family member interpreted — does not qualify"};
+    case "expired":   return {cls:"r-red",   pill:"red",    label:"Registry number expired 14 Oct 2026"};
+  }
+  return {cls:"", pill:"amber", label:"—"};
+}
+function qualifies(r){ return r.state==="ready"||r.state==="fuzzy"||r.state==="confirmed"||r.state==="gfedone"; }
+function inFile(r){ return r.state==="ready"||r.state==="confirmed"||r.state==="fuzzy"; }
+
+function cell(text){ var td=document.createElement("td"); td.textContent=text; return td; }
+
+function render(){
+  var tb = $("rows"); tb.textContent = "";
+  ROWS.forEach(function(r,i){
+    var info = statusInfo(r);
+    var tr = document.createElement("tr"); tr.className = info.cls;
+    tr.appendChild(cell(r.d));
+    tr.appendChild(cell(r.c));
+    tr.appendChild(cell(r.m));
+    tr.appendChild(cell(r.l));
+    tr.appendChild(cell(r.mo));
+
+    var tdI = document.createElement("td");
+    tdI.appendChild(document.createTextNode(r.i));
+    if(r.state==="fuzzy"||r.state==="confirmed"){
+      var s = document.createElement("span"); s.className="sub2"; s.textContent = "→ "+r.fuzzy; tdI.appendChild(s);
+      var chip = document.createElement("span"); chip.className="chip";
+      chip.textContent = r.state==="confirmed" ? "fuzzy match, 94% — confirmed" : "fuzzy match, 94%";
+      tdI.appendChild(document.createElement("br")); tdI.appendChild(chip);
+    }
+    tr.appendChild(tdI);
+
+    var tdR = document.createElement("td"); tdR.className="mono"; tdR.textContent = r.r; tr.appendChild(tdR);
+
+    var tdS = document.createElement("td");
+    var p = document.createElement("span"); p.className = "pill "+info.pill; p.textContent = info.label;
+    tdS.appendChild(p);
+    if(r.note){ var nn=document.createElement("span"); nn.className="sub2"; nn.textContent=r.note; tdS.appendChild(nn); }
+
+    var acts = document.createElement("div"); acts.className="rowacts";
+    if(r.state==="fuzzy"){
+      acts.appendChild(mkBtn("Confirm","btn sm ok",function(){ r.state="confirmed"; render(); toast("Match confirmed","M. Alvarez → Maria Alvarez-Ruiz (OHA-HCI-18862)."); }));
+      acts.appendChild(mkBtn("Reject","btn sm",function(){ r.state="novisit"; r.note="Match rejected — needs manual review"; render(); toast("Match rejected","Row moved to the chase list."); }));
+    } else if(r.state==="gfe"){
+      acts.appendChild(mkBtn("Request good-faith-effort record","btn sm",function(){ openGfe(i); }));
+    } else if(r.state==="novisit"){
+      acts.appendChild(mkBtn("Send to "+(r.c==="Eastside Clinic"?"Eastside Clinic":r.c),"btn sm",function(){ r.state="chased"; render(); toast("Query sent","Gap query sent to "+r.c+" — marked Chased 2 Jan."); }));
+    }
+    if(acts.childNodes.length) tdS.appendChild(acts);
+    tr.appendChild(tdS);
+    tb.appendChild(tr);
+  });
+  updateCounter();
+  renderOutput();
+}
+
+function mkBtn(label,cls,fn){
+  var b = document.createElement("button"); b.type="button"; b.className=cls; b.textContent=label;
+  b.addEventListener("click",fn); return b;
+}
+
+function updateCounter(){
+  var q = ROWS.filter(qualifies).length;
+  var pct = Math.round(q/ROWS.length*100);
+  $("cRate").textContent = "Qualifying rate: "+q+" of "+ROWS.length+" visits ("+pct+"%)";
+  $("cBar").style.width = pct+"%";
+}
+
+/* ---------- Output pane ---------- */
+function renderOutput(){
+  var tb = $("xlRows"); tb.textContent = "";
+  var list = ROWS.filter(inFile);
+  list.forEach(function(r){
+    var tr = document.createElement("tr");
+    [r.m, r.d, r.set, r.mo, r.cert, r.r, "No"].forEach(function(v){
+      var td=document.createElement("td"); td.textContent=v; tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  var gfe = ROWS.filter(function(r){return r.state==="gfedone";}).length;
+  $("xlCount").textContent = list.length+" rows"+(gfe?" + "+gfe+" GFE exclusions":"");
+  var unconfirmed = ROWS.some(function(r){return r.state==="fuzzy";});
+  $("badgeText").textContent = unconfirmed
+    ? "Validated — 1 fuzzy match awaiting confirmation"
+    : "All registry numbers validated";
+}
+
+$("btnXlsx").addEventListener("click", function(){
+  toast("Download .xlsx","Demo only — no file is generated in this prototype.");
+});
+$("btnEmail").addEventListener("click", function(){
+  var open = ROWS.filter(function(r){ return !qualifies(r); });
+  if(!open.length){ toast("Nothing to chase","Every row is resolved. Gap list is empty."); return; }
+  var items = open.map(function(r){
+    return r.c+" — "+r.d+" ("+r.l+"): "+statusInfo(r).label;
+  });
+  toast("Gap list emailed to 3 clinics", items);
+});
+
+/* ---------- GFE modal ---------- */
+var gfeIdx = -1;
+var dlg = $("gfe");
+function openGfe(i){
+  gfeIdx = i;
+  var r = ROWS[i];
+  $("gfeCtx").textContent = r.d+" • "+r.c+" • "+r.i+" ("+r.l+") — not found on OHA registry.";
+  $("gfeLang").value = r.l;
+  $("gfeErr").textContent = "";
+  if(typeof dlg.showModal === "function"){ dlg.showModal(); }
+  else { dlg.setAttribute("open",""); }
+}
+$("gfeSave").addEventListener("click", function(){
+  var date = $("gfeDate").value.trim();
+  var ag = $("gfeAgencies").value.trim();
+  var resp = $("gfeResp").value.trim();
+  if(!date){ $("gfeErr").textContent = "Add the date and time the interpreter was requested."; return; }
+  if(ag.length < 3){ $("gfeErr").textContent = "List at least one agency you contacted."; return; }
+  if(resp.length < 5){ $("gfeErr").textContent = "Add the response you received — OHA requires it."; return; }
+  if(gfeIdx > -1){
+    ROWS[gfeIdx].state = "gfedone";
+    ROWS[gfeIdx].note = "GFE: "+ag.split(",").length+" agencies contacted";
+  }
+  closeDlg();
+  render();
+  toast("Good-faith-effort record saved","Visit excluded from the denominator with documentation attached.");
+});
+function closeDlg(){
+  if(typeof dlg.close === "function" && dlg.open){ dlg.close(); }
+  else { dlg.removeAttribute("open"); }
+}
+$("gfeForm").addEventListener("submit", function(e){ e.preventDefault(); closeDlg(); });
+
+/* ---------- Toasts ---------- */
+function toast(title, body){
+  var wrap = $("toasts");
+  var el = document.createElement("div"); el.className="toast";
+  var b = document.createElement("b"); b.textContent = title; el.appendChild(b);
+  if(Array.isArray(body)){
+    var ul = document.createElement("ul");
+    body.forEach(function(x){ var li=document.createElement("li"); li.textContent=x; ul.appendChild(li); });
+    el.appendChild(ul);
+  } else if(body){
+    el.appendChild(document.createTextNode(body));
+  }
+  wrap.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, Array.isArray(body)?7000:3600);
+}
+
+})();
+</script>
+</body>
+</html>

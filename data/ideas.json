@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T20:49:41.011Z",
+  "updated": "2027-01-02T20:49:30.626Z",
   "ideas": [
     {
       "id": "2026-10-22-agentgauntlet",
@@ -2436,6 +2436,66 @@
       "sources_count": 16,
       "superseded_by": null,
       "sibling": "2027-01-01-errand"
+    },
+    {
+      "id": "2027-01-02-registry",
+      "number": 84,
+      "date": "2027-01-02",
+      "track": "venture",
+      "short_name": "Registry",
+      "verdict": "dig_deeper",
+      "score": 7.6,
+      "scores": {
+        "pain": 8,
+        "market_pull": 7.5,
+        "timing": 8.5,
+        "gap": 8,
+        "wedge": 6
+      },
+      "effort": "3+ months",
+      "category": "Healthcare operations",
+      "tags": [
+        "healthcare",
+        "compliance",
+        "agents",
+        "medicaid"
+      ],
+      "pain_type": "expressed",
+      "one_liner": "For the quality/health-equity metrics lead at an Oregon coordinated care organization (and the clinic networks reporting to them), Registry is an agent that pulls interpreter evidence out of language-vendor invoices, scheduling exports and clinic spreadsheets, validates every interpreter against the OHA Health Care Interpreter registry, matches each session to a member and visit, and emits the exact visit-level Excel file OHA's Meaningful Language Access measure requires — with a chase list of the rows that are still missing a registry number.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2027-01-02-registry/",
+      "sources_count": 18,
+      "superseded_by": null,
+      "sibling": "2027-01-02-toolshelf"
+    },
+    {
+      "id": "2027-01-02-toolshelf",
+      "number": 85,
+      "date": "2027-01-02",
+      "track": "build",
+      "short_name": "Toolshelf",
+      "verdict": "watch",
+      "score": 7.4,
+      "scores": {
+        "wow": 8,
+        "shareability": 7,
+        "buildability": 9,
+        "freshness": 7,
+        "usefulness": 6
+      },
+      "effort": "a weekend",
+      "category": "Public data tools",
+      "tags": [
+        "mcp",
+        "agents",
+        "public-data",
+        "developer-tools"
+      ],
+      "pain_type": "latent",
+      "one_liner": "Paste your package.json (or a GitHub repo URL) and Toolshelf turns the 113k-server official MCP Registry into a browsable shelf of spines — the ~12 servers that actually match the libraries and SaaS in your project, each with its context-token weight, last-published date and a deprecated/alive stamp — plus a new \"arrivals\" shelf every Monday and a shareable \"my agent's shelf\" card.",
+      "prototype_url": "https://yashsharma1911.github.io/granted/ideas/2027-01-02-toolshelf/",
+      "sources_count": 12,
+      "superseded_by": null,
+      "sibling": "2027-01-02-registry"
     }
   ]
 }
